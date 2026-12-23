@@ -68,12 +68,21 @@ MOUNTAINS = {
             "Slalom hill": "Slalom Hill",
             "Grass Hopper": "Grasshopper",
             "S-turn": "S-Turn",
-            "Rockefellers": "Rockefeller's",
             "Callie's Corner Handle Tow": "Handle Tow",
+            "Practice Slope Double": "Practice Slope Chair",
+            "Sunnyside Double": "Sunnyside Chair",
+            "Birdland Double": "Birdland Chair",
+            "Ben's Glade": "",                     # not on the resort's map
         },
         "skip_ways": set(),
         "glades": set(),
-        "runs": {"Paradise", "Upper Glade", "Lower Glade"},   # not glades, whatever the tags or name say
+        # not glades, whatever the tags or name say: the resort's map shows them as plain trails
+        "runs": {"Paradise", "Upper Glade", "Lower Glade", "Ferret", "Marten", "Gazelle Glades"},
+        "levels": {"Gazelle Glades": "hard"},      # ratings OSM lacks
+        # OSM ways with the wrong name: both are tagged Lark
+        "ways": {1447285299: "Chipmunk Bowl", 1451774348: "Chipmunk Bowl"},
+        # OSM way that is really two trails: (lat, lon) where the second starts, and its name.
+        "split": {31478031: (44.19854, -72.92247, "Lower Lift Line")},   # at the Bunny crossing
         "margin": 260, "foreground": 900, "trees": (13, 1.25),
     },
     "plattekill": {
@@ -112,6 +121,26 @@ def load_osm(mid, bbox):
     p = fetch("https://overpass-api.de/api/interpreter", CACHE / f"{mid}.osm.json",
               urllib.parse.urlencode({"data": q}).encode())
     return [e for e in json.loads(p.read_text("utf8"))["elements"] if e["type"] == "way"]
+
+
+def split_ways(ways, splits):
+    """Cuts a way in two at the point on it nearest to the given spot."""
+    for w in ways:
+        if w["id"] not in splits:
+            yield w; continue
+        lat, lon, name = splits[w["id"]]
+        g, k = w["geometry"], math.cos(math.radians(lat))
+        best = None
+        for i in range(len(g) - 1):
+            ax, ay, bx, by = g[i]["lon"] * k, g[i]["lat"], g[i+1]["lon"] * k, g[i+1]["lat"]
+            u = ((lon * k - ax) * (bx - ax) + (lat - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)
+            u = max(0, min(1, u))
+            d = math.hypot(ax + u * (bx - ax) - lon * k, ay + u * (by - ay) - lat)
+            if best is None or d < best[0]:
+                best = d, i, {c: g[i][c] + u * (g[i+1][c] - g[i][c]) for c in ("lat", "lon")}
+        _, i, cut = best
+        yield {**w, "geometry": g[:i+1] + [cut]}
+        yield {**w, "geometry": [cut] + g[i+1:], "tags": {**w["tags"], "name": name}}
 
 
 def tile_xy(lat, lon):
@@ -172,10 +201,11 @@ def build(mid):
         return lat0 + n / ky, lon0 + e / kx
 
     trails, lifts = OrderedDict(), []
-    for w in load_osm(mid, cfg["bbox"]):
+    for w in split_ways(load_osm(mid, cfg["bbox"]), cfg.get("split", {})):
         t = w.get("tags", {})
         raw = " ".join((t.get("name") or t.get("piste:name", "")).split())
         names = cfg["rename"].get(raw, raw)
+        names = cfg.get("ways", {}).get(w["id"], names)
         names = names if isinstance(names, tuple) else (names,)
         lat = np.array([p["lat"] for p in w["geometry"]]); lon = np.array([p["lon"] for p in w["geometry"]])
         if "aerialway" in t:
@@ -198,7 +228,8 @@ def build(mid):
             rec["length"] += length / 2 if area else length      # an outline runs down and back up
             rec["parts"].append((area, lat, lon))
     for t in trails.values():        # rated by most of its length; "none" if OSM has no rating
-        t["level"] = max(t["levels"], key=t["levels"].get) if t["levels"] else "none"
+        t["level"] = cfg.get("levels", {}).get(t["name"]) or (
+            max(t["levels"], key=t["levels"].get) if t["levels"] else "none")
 
     allr, allf = zip(*[ground(la, lo) for t in trails.values() for _, la, lo in t["parts"]])
     allr, allf = np.concatenate(allr), np.concatenate(allf)
