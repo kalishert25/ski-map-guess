@@ -191,10 +191,11 @@ def build(mid):
             glade = name not in cfg.get("runs", ()) and (
                 "Glade" in name or name in cfg["glades"] or t.get("gladed") == "yes")
             rec = trails.setdefault(name or f"_{w['id']}", {
-                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "levels": {}})
+                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "levels": {}, "length": 0})
             level = "expert" if slide else LEVEL.get(t.get("piste:difficulty"))
             if level:
                 rec["levels"][level] = rec["levels"].get(level, 0) + length
+            rec["length"] += length / 2 if area else length      # an outline runs down and back up
             rec["parts"].append((area, lat, lon))
     for t in trails.values():        # rated by most of its length; "none" if OSM has no rating
         t["level"] = max(t["levels"], key=t["levels"].get) if t["levels"] else "none"
@@ -296,6 +297,7 @@ def build(mid):
            "width": WIDTH, "height": HEIGHT,
            "extras": cfg.get("extras", "glades"),
            "trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
+                       "length": round(t["length"]),          # metres on the ground
                        **({"slide": True} if t["slide"] else {}),
                        "parts": [{"area": bool(a), "pts": poly(la, lo)} for a, la, lo in t["parts"]]}
                       for t in trails.values()],

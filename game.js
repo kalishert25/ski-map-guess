@@ -1,6 +1,7 @@
 'use strict';
 (() => {
   const MISS = 5000, SKIP = 15000, TRIES = 3, REACH = 16; // ms, ms, guesses, click radius in px
+  const LENGTH_BIAS = 0.5; // how much longer trails are favoured: 0 = not at all, 0.5 = 4x as long is about 2x as likely, 1 = about 4x
   const LEVELS = { easy: 'Easier', mid: 'More difficult', hard: 'Most difficult', expert: 'Expert', park: 'Freestyle', none: 'Unrated' };
   const DIAMOND = x => `<path d="M${x} 1l7 9-7 9-7-9z"/>`;
   const SYMBOLS = { // [width, shape], all 20 tall
@@ -220,13 +221,20 @@
   }
   function screen(name) { document.body.dataset.screen = name; fit(); }
 
-  function start() {
-    const list = pool();
+  function shuffle(list) {
     for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]];
     }
-    const len = options().len;
-    const queue = len === 'all' ? list : list.slice(0, +len);
+    return list;
+  }
+  // n different trails, longer ones more likely: each draw is weighted by length
+  function sample(list, n) {
+    return list.map(t => ({ t, key: -Math.log(1 - Math.random()) / t.length ** LENGTH_BIAS }))
+      .sort((a, b) => a.key - b.key).slice(0, n).map(x => x.t);
+  }
+  function start() {
+    const len = options().len, list = pool();
+    const queue = shuffle(len === 'all' ? list : sample(list, +len));
     $('labels').replaceChildren();
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal'));
     game = { queue, i: 0, now: queue[0], tries: 0, misses: 0, penalty: 0, lost: [], t0: performance.now() };
