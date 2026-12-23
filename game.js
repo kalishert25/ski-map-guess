@@ -38,6 +38,55 @@
   };
   const path = (pts, close) => 'M' + pts.map(p => p.join(' ')).join('L') + (close ? 'Z' : '');
 
+  // Trails come as straight steps. This gives each piece a smooth curve through its main points instead. Points that
+  // pieces share stay put, so junctions still meet, and a piece that leads into another bends into it.
+  const gap = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  function smooth(trails) {
+    const lines = [...new Map(trails.flatMap(t => t.parts).map(p => [p.pts.join(), p.pts])).values()];
+    const uses = {}, nexts = {}; // how many pieces touch a point, and the way on from each end
+    for (const pts of lines) {
+      for (const k of new Set(pts.map(String))) uses[k] = (uses[k] || 0) + 1;
+      if (String(pts[0]) === String(pts.at(-1))) continue;
+      (nexts[pts[0]] ||= []).push(pts[Math.min(2, pts.length - 1)]);
+      (nexts[pts.at(-1)] ||= []).push(pts.at(-Math.min(3, pts.length)));
+    }
+    const onward = (from, end) => { // the straightest way on, if there is one
+      const turn = q => ((end[0] - from[0]) * (q[0] - end[0]) + (end[1] - from[1]) * (q[1] - end[1])) / (gap(from, end) * gap(end, q) || 1);
+      const best = (nexts[end] || []).reduce((a, q) => (!a || turn(q) > turn(a) ? q : a), null);
+      return best && turn(best) > .6 ? best : [2 * end[0] - from[0], 2 * end[1] - from[1]];
+    };
+    const thin = pts => { // drop points that barely bend the line, but leave none more than STEP apart
+      const STEP = 60, keep = [pts[0]];
+      for (let i = 1, from = 0; i < pts.length; i++) {
+        const [a, b] = [pts[from], pts[i + 1]];
+        const off = b && pts.slice(from + 1, i + 1).some(q =>
+          Math.abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / (gap(a, b) || 1) > 1.5);
+        if (!b || off || uses[pts[i]] > 1 || gap(a, b) > STEP) { keep.push(pts[i]); from = i; }
+      }
+      return keep;
+    };
+    const curve = (pts, area) => {
+      const k = thin(pts.filter((p, i) => !i || String(p) !== String(pts[i - 1])));
+      if (k.length < 3) return pts;
+      const all = area ? [k.at(-2), ...k, k[1]] : [onward(k[1], k[0]), ...k, onward(k.at(-2), k.at(-1))];
+      const out = [k[0]];
+      for (let i = 1; i < all.length - 2; i++) { // centripetal Catmull-Rom: no loops or overshoot at tight bends
+        const [a, b, c, d] = all.slice(i - 1, i + 3), [u, v, w] = [[a, b], [b, c], [c, d]].map(([p, q]) => Math.sqrt(gap(p, q)) || 1);
+        const [m, n] = [0, 1].map(e => [0, 1].map(x => e
+          ? c[x] - b[x] + v * ((d[x] - c[x]) / w - (d[x] - b[x]) / (v + w))
+          : c[x] - b[x] + v * ((b[x] - a[x]) / u - (c[x] - a[x]) / (u + v))));
+        const steps = Math.max(1, Math.ceil(gap(b, c) / 6));
+        for (let j = 1; j <= steps; j++) {
+          const t = j / steps, t2 = t * t, t3 = t2 * t;
+          out.push(j === steps ? c : [0, 1].map(x => +((2 * t3 - 3 * t2 + 1) * b[x] + (t3 - 2 * t2 + t) * m[x] +
+            (3 * t2 - 2 * t3) * c[x] + (t3 - t2) * n[x]).toFixed(1)));
+        }
+      }
+      return out;
+    };
+    return trails.map(t => ({ ...t, parts: t.parts.map(p => ({ ...p, pts: curve(p.pts, p.area) })) }));
+  }
+
   function loadMap(m) {
     map = m;
     for (const id of ['lifts', 'trails', 'liftnames', 'labels']) $(id).replaceChildren();
@@ -49,7 +98,7 @@
       el('path', { d: path(l.pts), class: 'lift' }, $('lifts'));
       if (l.name) addLabel(l.name, l.pts, 'liftname', $('liftnames'));
     }
-    trails = m.trails.map(t => {
+    trails = smooth(m.trails).map(t => {
       const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}` }, $('trails'));
       for (const c of ['casing', 'line'])
         for (const p of t.parts)
