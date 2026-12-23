@@ -280,7 +280,7 @@
     const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
     let hit = null, near = REACH;
     for (const t of trails) {
-      if ((!t.name && !study) || t.g.classList.contains('done') || t.g.classList.contains('off')) continue;
+      if ((!t.name && !study) || ['done', 'off', 'ruled-out'].some(c => t.g.classList.contains(c))) continue;
       const d = distance(t, x, y);
       if (d < near) { near = d; hit = t; }
     }
@@ -413,8 +413,11 @@
     const best = Math.min(...near.map(([, d]) => d));
     return near.filter(([, d]) => d <= best + 1).map(([t]) => describe(t)).join(' + ');
   }
+  const ruleOut = test => trails.forEach(t => t.g.classList.toggle('ruled-out', test(t)));
   function hint() {
     $('marker').innerHTML = levels(game.now).map(symbol).join('') + rating(game.now);
+    $('tag').innerHTML = describe({ ...game.now, estimated: false }); // the name at the pointer gets the symbols too
+    ruleOut(t => rating(t) !== rating(game.now)); // now that the type is known, only trails of that type stay in play
   }
   function penalise(ms) {
     game.penalty += ms;
@@ -436,7 +439,7 @@
     const t = game.now;
     const p = longest(t);
     addName(t.name, p.pts, ok ? p.level || t.level : 'miss'); paintNames(); // in the color of the line it sits on
-    t.g.classList.add('done'); hover(null);
+    t.g.classList.add('done'); hover(null); ruleOut(() => false);
     if (++game.i < game.queue.length) ask(); else finish();
   }
   function finish() {
@@ -451,7 +454,7 @@
   }
   function leave() {
     game = null; study = false; document.body.classList.remove('study'); $('quit').textContent = 'Quit';
-    pointers.clear(); hover(null); svg.classList.remove('drag');
+    pointers.clear(); hover(null); ruleOut(() => false); svg.classList.remove('drag');
     $('tag').classList.remove('on'); $('penalty').textContent = '';
   }
   function menu() { if (study) clearNames(); leave(); screen('menu'); board(); }

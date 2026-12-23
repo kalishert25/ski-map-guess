@@ -26,6 +26,7 @@ button, input, select { font: inherit; color: inherit; }
 .trail.hover .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; }
 .trail.off { opacity: .4; }
 .trail.done { opacity: .62; }
+.trail.ruled-out:not(.done, .wrong) { opacity: .13; }
 .trail.wrong .casing { stroke: var(--flag); stroke-width: 13; opacity: 1; }
 .trail.right .casing { stroke: #6fdc8c; stroke-width: 14; opacity: 1; }
 .trail.reveal { opacity: 1; }
