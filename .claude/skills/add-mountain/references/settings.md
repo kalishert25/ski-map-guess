@@ -51,7 +51,7 @@ Things that catch people out:
 | `view` | `(ground depth, height)`. Raise the second, lower the first, for a steeper, more head-on mountain | `(.56, 1.10)` |
 | `margin` | Metres around the trails | `330` |
 | `foreground`, `backdrop` | Metres of terrain in front of the base and behind the top | from `margin` |
-| `village` | `True` draws real buildings, roads, parking, ponds and lift towers from OSM (cached as `<id>.scene.json`). See Stowe | off |
+| `village` | `True` draws the real buildings, roads, parking, ponds and lift towers from OSM. `(south, west, north, east)` draws buildings, roads, parking and ponds only in that box; lifts are always drawn. Cached as `<id>.scene.json`: delete it after changing `bbox`. Standard for new mountains | off |
 | `layout` | `True` bends the picture to the resort map's arrangement, using `tools/layouts/<id>.json` (step 3 of the skill). Lifts are drawn straight. Standard for new mountains; needs a larger `margin`, `foreground` and `backdrop` | off |
 
 Values in use: Gore `(14, 1.1)`, Whiteface `(10.5, 1.1)`, Mad River Glen `(9, 1.35)`, Plattekill `(10, 1.5)`,

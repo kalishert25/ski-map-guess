@@ -116,6 +116,19 @@ stay easy to see. Bright specks of snow between trees and pale trees both compet
 that is too dark swallows the black runs. Spacing depends on scale and angle, so numbers don't carry over from
 another mountain. To tune, build two or three variants in scratch copies and compare them with trails drawn on.
 
+Then add the base area: set `"village": True`, which draws the resort's real buildings, roads, parking, ponds and lift
+towers from OSM. Do this for every new mountain, since it makes the picture look like a place people know. They're part
+of the picture and can't block clicks, but they can hide a trail from view. After building, check:
+
+- **Coverage.** The build prints how many buildings it drew and their names. Compare with the lodges on the resort's
+  map. If a main lodge is missing, OSM doesn't have it: tell the user rather than inventing one. With almost no
+  buildings, keep the setting anyway, as the lift towers and stations still help.
+- **Trails.** Zoom in on the base. Every run should still be easy to follow to its end, and no road should pass for one.
+- **Surroundings.** A town beside the resort is fine at the edge of the picture. If it draws attention away from the
+  trails, give `village` a box around the resort instead of `True`.
+
+Mountains already in the game without buildings stay that way unless the user asks.
+
 ## 5. Add it to the game and test
 
 1. Add `<script src="maps/<id>.js"></script>` beside the others in `index.html`.
