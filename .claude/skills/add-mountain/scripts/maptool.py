@@ -5,6 +5,9 @@
     maptool.py label   <id> <out> [x0,y0,x1,y1 ...]  our map with every piece named -> <out>0.png ...
     maptool.py crop    <image> <out> x0,y0,x1,y1 ... enlarge parts of any image     -> <out>0.png ...
     maptool.py check   <id> <list.txt>               compare with the resort's names and ratings
+    maptool.py landmarks <id> <points.txt>           list junctions and lift ends, to fill in from the resort's map
+    maptool.py layout  <id> <points.txt>             turn the filled-in list into tools/layouts/<id>.json
+    maptool.py compare <id> <image> <out.png>        the resort's map above ours with its trails drawn on
     maptool.py regress [<id to skip> ...]            rebuild the other mountains, confirm they're identical
 """
 import filecmp, json, math, shutil, subprocess, sys, tempfile
@@ -92,7 +95,7 @@ def label(mid, out, *args):
 def crop(image, out, *args):
     im = Image.open(image).convert("RGB"); print("full size", *im.size)
     for n, b in enumerate(boxes(args)):
-        c = im.crop(b)
+        c = im.crop(b); print(f"in the original: x = {b[0]} + X * {c.width / 1500:.4f}, y = {b[1]} + Y * {c.width / 1500:.4f}")
         c.resize((1500, round(c.height * 1500 / c.width)), Image.LANCZOS).save(f"{out}{n}.png"); print(f"{out}{n}.png")
 
 
@@ -115,6 +118,88 @@ def check(mid, path):
     return bool(wrong or theirs.keys() ^ ours.keys())
 
 
+def landmarks(mid, path):
+    cfg, at = bm.MOUNTAINS[mid], {}
+    if Path(path).exists(): sys.exit(f"{path} exists; delete it first if you want a new list")
+    k = math.cos(math.radians(cfg["bbox"][0]))
+    lines = ["# Fill in x, y: the pixel on the resort's map. Leave out what you can't place for certain.", "# lat, lon, x, y | what"]
+    for w in osm(mid):
+        t, g = w["tags"], [(p["lat"], p["lon"]) for p in w["geometry"]]
+        name = t.get("name", "")
+        name = cfg["rename"].get(name, name)
+        if w["id"] in cfg["skip_ways"] or not name: continue
+        if t.get("aerialway"):
+            if len(g) > 1 and t["aerialway"] not in ("station", "pylon"):
+                lines += [f"{a:.5f}, {b:.5f}, , | lift {name} | {n} end" for n, (a, b) in (("first", g[0]), ("last", g[-1]))]
+        elif "piste:type" in t:
+            for p in g: at.setdefault(p, set()).add(name)
+    apart = lambda p, q: math.hypot(p[0] - q[0], (p[1] - q[1]) * k) * 111320
+    outer = {}                                       # the outermost bends hold the edges in place
+    for turn in range(0, 360, 20):
+        n, e = math.cos(math.radians(turn)), math.sin(math.radians(turn)) * k
+        p = max(at, key=lambda p: p[0] * n + p[1] * e)
+        if all(apart(p, q) > 150 for q in outer): outer[p] = at[p]
+    lines += [f"{a:.5f}, {b:.5f}, , | {' / '.join(sorted(names))}: outermost point" for (a, b), names in outer.items()]
+    kept = list(outer)
+    for p, names in sorted(at.items(), key=lambda i: (-len(i[1]), i[0])):
+        if len(names) < 2: break
+        if all(apart(p, q) > 60 for q in kept):
+            kept.append(p); lines.append(f"{p[0]:.5f}, {p[1]:.5f}, , | {' / '.join(sorted(names))}")
+    Path(path).write_text("\n".join(lines) + "\n", "utf8")
+    print(f"{len(lines) - 2} possible landmarks in {path}")
+
+
+def layout(mid, path):
+    points, ends = [], {}
+    for line in Path(path).read_text("utf-8-sig").splitlines():
+        spot, *what = [c.strip() for c in line.split("#")[0].split("|")]
+        spot = [c.strip() for c in spot.split(",")]
+        if len(spot) != 4 or not all(spot): continue
+        p = [float(c) for c in spot]; points.append(p)
+        if len(what) == 2: ends.setdefault(what[0], []).append(p)
+    if len(points) < 12: sys.exit(f"only {len(points)} filled in; a dozen is the least that can work, 40 or more is better")
+    for e in ends.values():                          # lifts are straight on both maps, so points along them count too
+        if len(e) == 2: points += [[a + (b - a) * u for a, b in zip(*e)] for u in (1 / 3, 2 / 3)]
+    points = [[round(a, 5), round(b, 5), round(x), round(y)] for a, b, x, y in points]
+    out = ROOT / "tools" / "layouts" / f"{mid}.json"; out.parent.mkdir(exist_ok=True)
+    if out.exists():
+        d = json.loads(out.read_text("utf8")); d["points"] = points
+        print("kept the size, scale, shift and ridge already there")
+    else:
+        xs, ys = [p[2] for p in points], [p[3] for p in points]
+        wide, left, top, below, W = max(xs) - min(xs), 250, 330, 280, 2800
+        kx = (W - 2 * left) / wide
+        ky = min(kx * 1.3, max(kx, (1860 - top - below) / (max(ys) - min(ys))))      # wide maps get some height
+        shift = [round(left - min(xs) * kx), round(top - min(ys) * ky)]
+        spots = [(x * kx + shift[0], y * ky + shift[1]) for x, y in zip(xs, ys)]
+        ridge = []
+        for x in range(0, W + 1, 350):
+            around = [q for q in spots if abs(q[0] - x) < 700] or [min(spots, key=lambda q: abs(q[0] - x))]
+            start = min(q[1] for q in around) - 40
+            ridge.append([x, round(max(120, start - 180)), round(start)])
+        d = {"about": "Where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y. "
+                      "ridge: x, height of the ridge line, and where the trails begin below it, in our picture.",
+             "size": [W, round(top + below + (max(ys) - min(ys)) * ky)], "scale": [round(kx, 3), round(ky, 3)],
+             "shift": shift, "ridge": ridge, "points": points}
+    rows = ",\n".join("    " + json.dumps(p) for p in d["points"])
+    head = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in d.items() if k != "points")
+    out.write_text(f'{{\n{head},\n  "points": [\n{rows}\n  ]\n}}\n', "utf8")
+    print(len(points), "points in", out)
+
+
+def compare(mid, image, out):
+    d = baked(mid)
+    ours = Image.open(ROOT / d["image"]).convert("RGB"); g = ImageDraw.Draw(ours)
+    for l in d["lifts"]: g.line([tuple(p) for p in l["pts"]], fill="#b3261e", width=4)
+    for t in d["trails"]:
+        for p in t["parts"]:
+            pts = [tuple(q) for q in p["pts"]]
+            g.line(pts, fill="white", width=12); g.line(pts, fill=COLORS[p.get("level", t["level"])], width=6)
+    both = [im.resize((1500, round(im.height * 1500 / im.width)), Image.LANCZOS) for im in (Image.open(image).convert("RGB"), ours)]
+    page = Image.new("RGB", (1500, both[0].height + both[1].height + 10), "white")
+    page.paste(both[0], (0, 0)); page.paste(both[1], (0, both[0].height + 10)); page.save(out); print(out)
+
+
 def regress(*skip):
     bad = False
     with tempfile.TemporaryDirectory() as tmp:
@@ -128,6 +213,6 @@ def regress(*skip):
 
 
 if __name__ == "__main__":
-    commands = {f.__name__: f for f in (survey, near, label, crop, check, regress)}
+    commands = {f.__name__: f for f in (survey, near, label, crop, check, landmarks, layout, compare, regress)}
     if len(sys.argv) < 2 or sys.argv[1] not in commands: sys.exit(__doc__)
     sys.exit(commands[sys.argv[1]](*sys.argv[2:]))
