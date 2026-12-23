@@ -140,7 +140,7 @@
     const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
     let hit = null, near = REACH;
     for (const t of trails) {
-      if (!t.name || t.g.classList.contains('done') || t.g.classList.contains('off')) continue;
+      if ((!t.name && !study) || t.g.classList.contains('done') || t.g.classList.contains('off')) continue;
       const d = distance(t, x, y);
       if (d < near) { near = d; hit = t; }
     }
@@ -164,15 +164,19 @@
     return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   };
   svg.addEventListener('pointerdown', e => {
-    if (!game || e.button) return;
+    if (!(game || study) || e.button) return;
     svg.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { moved = false; origin = { x: e.clientX, y: e.clientY }; } else moved = true;
   });
   svg.addEventListener('pointermove', e => {
-    if (!game) return;
+    if (!(game || study)) return;
     const tag = $('tag');
-    tag.classList.toggle('on', e.pointerType === 'mouse');
+    if (study && !pointers.size) { // set the tag's text before it is placed
+      hover(pick(e.clientX, e.clientY));
+      tag.textContent = describeAt(e.clientX, e.clientY);
+    }
+    tag.classList.toggle('on', e.pointerType === 'mouse' && !!(game || hovered));
     const flip = e.clientX + tag.offsetWidth + 24 > innerWidth;
     tag.style.transform = `translate(${flip ? e.clientX - tag.offsetWidth - 14 : e.clientX + 14}px, ${e.clientY + 16}px)`;
     const p = pointers.get(e.pointerId);
@@ -189,14 +193,16 @@
   const lift = e => {
     if (!pointers.delete(e.pointerId)) return;
     svg.classList.remove('drag');
-    if (e.type === 'pointerup' && !moved && game) guess(pick(origin.x, origin.y));
+    if (e.type !== 'pointerup' || moved) return;
+    if (game) guess(pick(origin.x, origin.y));
+    else if (study && pick(origin.x, origin.y)) toast(describeAt(origin.x, origin.y), 'good');
   };
   svg.addEventListener('pointerup', lift);
   svg.addEventListener('pointercancel', lift);
   svg.addEventListener('pointerleave', () => { hover(null); $('tag').classList.remove('on'); });
   svg.addEventListener('wheel', e => {
     e.preventDefault();
-    if (game) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY);
+    if (game || study) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY);
   }, { passive: false });
   $('zoom').addEventListener('click', e => {
     const z = e.target.dataset.zoom;
@@ -204,7 +210,7 @@
   });
 
   /* ---------- the round ---------- */
-  let game = null, last = null, toastTimer;
+  let game = null, study = false, last = null, toastTimer;
   const options = () => ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
   const pool = () => trails.filter(t => t.name && ($('glades').checked || !t.glade));
   const boardKey = () => { const o = options(); return `${map.id}|${o.len}|${o.glades ? 'glades' : 'runs'}`; };
@@ -252,9 +258,16 @@
     $('progress').textContent = `${game.i + 1} of ${game.queue.length}`;
     $('marker').textContent = ''; // the difficulty hint waits for a miss
   }
+  const rating = t => LEVELS[t.level] + (t.slide ? ' slide' : t.glade ? ' glade' : '');
+  const describe = t => `${t.name || 'No name in the data'} (${rating(t)})`;
+  function describeAt(cx, cy) { // every trail here, since some share a stretch
+    const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
+    const near = trails.map(t => [t, distance(t, x, y)]).filter(([, d]) => d < REACH);
+    const best = Math.min(...near.map(([, d]) => d));
+    return near.filter(([, d]) => d <= best + 1).map(([t]) => describe(t)).join(' + ');
+  }
   function hint() {
-    const t = game.now;
-    $('marker').innerHTML = symbol(t.level) + LEVELS[t.level] + (t.slide ? ' slide' : t.glade ? ' glade' : '');
+    $('marker').innerHTML = symbol(game.now.level) + rating(game.now);
   }
   function penalise(ms) {
     game.penalty += ms;
@@ -289,10 +302,25 @@
     screen('result'); board(); $('player').focus();
   }
   function leave() {
-    game = null; pointers.clear(); hover(null); svg.classList.remove('drag');
+    game = null; study = false; document.body.classList.remove('study'); $('quit').textContent = 'Quit';
+    pointers.clear(); hover(null); svg.classList.remove('drag');
     $('tag').classList.remove('on'); $('penalty').textContent = '';
   }
-  function menu() { leave(); screen('menu'); board(); }
+  function menu() { if (study) $('labels').replaceChildren(); leave(); screen('menu'); board(); }
+
+  /* ---------- every name on the map, for checking the data ---------- */
+  function showNames() {
+    study = true; document.body.classList.add('study');
+    $('labels').replaceChildren();
+    for (const t of trails) {
+      t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off');
+      if (t.name) for (const p of t.parts) addLabel(t.name, p.pts, 'name', $('labels')); // each piece, so strays show up
+    }
+    $('target').textContent = map.name; $('progress').textContent = '';
+    $('marker').textContent = `${trails.filter(t => t.name).length} named trails`;
+    $('tag').textContent = ''; $('quit').textContent = 'Back to menu';
+    screen('play');
+  }
 
   /* ---------- leaderboard ---------- */
   function board(fresh) {
@@ -331,6 +359,7 @@
 
   /* ---------- wiring ---------- */
   $('start').onclick = $('again').onclick = start;
+  $('study').onclick = showNames;
   $('toMenu').onclick = $('quit').onclick = menu;
   $('skip').onclick = () => { penalise(SKIP); giveUp(); };
   $('lengths').onchange = $('glades').onchange = () => board();
