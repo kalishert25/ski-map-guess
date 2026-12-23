@@ -223,7 +223,7 @@
     const tag = $('tag');
     if (study && !pointers.size) { // set the tag's text before it is placed
       hover(pick(e.clientX, e.clientY));
-      tag.textContent = describeAt(e.clientX, e.clientY);
+      tag.innerHTML = describeAt(e.clientX, e.clientY);
     }
     tag.classList.toggle('on', e.pointerType === 'mouse' && !!(game || hovered));
     const flip = e.clientX + tag.offsetWidth + 24 > innerWidth;
@@ -244,7 +244,7 @@
     svg.classList.remove('drag');
     if (e.type !== 'pointerup' || moved) return;
     if (game) guess(pick(origin.x, origin.y));
-    else if (study && pick(origin.x, origin.y)) toast(describeAt(origin.x, origin.y), 'good');
+    else if (study && pick(origin.x, origin.y)) { toast('', 'good'); $('toast').innerHTML = describeAt(origin.x, origin.y); }
   };
   svg.addEventListener('pointerup', lift);
   svg.addEventListener('pointercancel', lift);
@@ -310,7 +310,12 @@
   const levels = t => ['expert', 'hard', 'park', 'mid', 'easy', 'none'] // hardest first: that's how they run, top to bottom
     .filter(l => t.parts.some(p => (p.level || t.level) === l));
   const rating = t => levels(t).map(l => LEVELS[l]).join(', then ') + (t.slide ? ' slide' : t.glade ? ' glade' : '');
-  const describe = t => `${t.name || 'No name in the data'} (${rating(t)}${t.estimated ? ', estimated position' : ''})`;
+  const describe = t => { // HTML: the name, its rating symbols, then anything the symbols can't say
+    const marks = levels(t).map(l => symbol(l).replace('aria-hidden="true"', `role="img" aria-label="${LEVELS[l]}"`)).join('');
+    const notes = [!marks && 'unrated', t.slide ? 'slide' : t.glade && !/glade/i.test(t.name) && 'glade', t.estimated && 'estimated position'];
+    const name = (t.name || 'No name in the data').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return `<span class="about">${name}${marks}${notes.some(Boolean) ? ` (${notes.filter(Boolean).join(', ')})` : ''}</span>`;
+  };
   function describeAt(cx, cy) { // every trail here, since some share a stretch
     const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
     const near = trails.map(t => [t, distance(t, x, y)]).filter(([, d]) => d < REACH);

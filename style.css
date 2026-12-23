@@ -46,6 +46,7 @@ button, input, select { font: inherit; color: inherit; }
 .symbol { flex: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
 .symbol.easy { fill: var(--easy); } .symbol.mid { fill: var(--mid); } .symbol.park { fill: var(--park); }
 .symbol.hard, .symbol.expert { fill: #000; }
+.about .symbol { width: auto; height: .95em; margin-left: .35em; vertical-align: -.12em; }
 .clock { display: flex; align-items: baseline; gap: 10px; }
 #time { font-size: 28px; font-variant-numeric: tabular-nums; }
 #penalty { color: #ffb4a6; }
