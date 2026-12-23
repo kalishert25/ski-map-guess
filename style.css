@@ -20,6 +20,7 @@ button, input, select { font: inherit; color: inherit; }
 .easy .line { stroke: var(--easy); } .mid .line { stroke: var(--mid); }
 .hard .line, .expert .line { stroke: var(--hard); } .park .line { stroke: var(--park); }
 .none .line { stroke: #66757b; }
+.line.easy { stroke: var(--easy); } .line.mid { stroke: var(--mid); } .line.hard, .line.expert { stroke: var(--hard); } /* a stretch rated differently */
 .glade .line { stroke-dasharray: 1 6; stroke-width: 4; }
 #map .area .casing, #map .area .line { fill: rgba(255,255,255,.25); }
 .trail.hover .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; }

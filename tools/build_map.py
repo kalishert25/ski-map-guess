@@ -144,6 +144,41 @@ MOUNTAINS = {
         "glades": set(),
         "margin": 200, "foreground": 700, "trees": (10, 1.5), "evergreens": (0, .04),
     },
+    "belleayre": {
+        "name": "Belleayre Mountain",
+        "place": "Highmount, New York",
+        "bbox": (42.11, -74.54, 42.16, -74.475),
+        "bearing": 230,
+        "rename": {
+            "Winisook": "Winnisook",
+            "Winnisook Glade": "Winnisook Glades",
+            "Chippewa Glade": "Chippewa Glades",
+            "Lift Line Glade": "Lift Line Glades",
+            "Dreamcatcher Glade": "Dreamcatcher Glades",
+            "Deer Run Lower": "Lower Deer Run",
+            # not named as trails on the resort's map
+            **dict.fromkeys(["Connector", "Skier Bridge", "Easy Out", "Papoose Landing Learning Area",
+                             "Teepee Flats Learning Area"], ""),
+        },
+        # Highmount, the closed ski area next door, and the link to it
+        "skip_ways": {*range(1362769392, 1362769419), 158017195},
+        "split": {
+            158022260: (42.12774, -74.50986, "Onteora"),        # at Howes Highway
+            158022248: (42.12563, -74.51076, "Wanatuska"),      # at the cross trail below the ridge
+        },
+        # many trails here start black and finish blue, so each piece keeps its own rating
+        "mixed": True,
+        "way_levels": {
+            158022260: ("expert", "mid"), 158022248: ("hard", "mid"),
+            158089779: "hard",                                  # Cathedral Brook
+            385864860: "easy",                                  # Chinook
+        },
+        # on the resort's map but not in OSM: the position is an estimate
+        "add": [("Area 15", "intermediate", [(42.13274, -74.50338), (42.13325, -74.50303), (42.13380, -74.50258),
+                                             (42.13418, -74.50219)])],
+        "glades": set(),
+        "trees": (10.5, 1.2), "evergreens": (.15, .50), "forest": (.86, .93), "snow": .3,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -185,7 +220,7 @@ def split_ways(ways, splits):
                 best = d, i, {c: g[i][c] + u * (g[i+1][c] - g[i][c]) for c in ("lat", "lon")}
         _, i, cut = best
         yield {**w, "geometry": g[:i+1] + [cut], "tags": {**w["tags"], **({"name": first[0]} if first else {})}}
-        yield {**w, "geometry": [cut] + g[i+1:], "tags": {**w["tags"], "name": name}}
+        yield {**w, "half": 1, "geometry": [cut] + g[i+1:], "tags": {**w["tags"], "name": name}}
 
 
 def tile_xy(lat, lon):
@@ -312,6 +347,8 @@ def build(mid):
               "tags": {"name": name, "piste:type": "downhill", "piste:difficulty": level}}
              for name, level, pts in cfg.get("add", [])]
     for w in [*split_ways(load_osm(mid, cfg["bbox"]), cfg.get("split", {})), *added]:
+        if w["id"] in cfg["skip_ways"]:
+            continue
         t = w.get("tags", {})
         raw = " ".join((t.get("name") or t.get("piste:name", "")).split())
         names = cfg["rename"].get(raw, raw)
@@ -323,7 +360,7 @@ def build(mid):
             if t["aerialway"] not in ("station", "pylon"):
                 lifts.append((names[0], t["aerialway"], lat, lon))
             continue
-        if t.get("piste:type") != "downhill" or w["id"] in cfg["skip_ways"]:
+        if t.get("piste:type") != "downhill":
             continue
         area = len(lat) > 3 and t.get("area") != "no" and lat[0] == lat[-1] and lon[0] == lon[-1]
         length = float(np.hypot(np.diff(lat) * ky, np.diff(lon) * kx).sum())
@@ -332,12 +369,15 @@ def build(mid):
             glade = name not in cfg.get("runs", ()) and (
                 "Glade" in name or name in cfg["glades"] or t.get("gladed") == "yes")
             rec = trails.setdefault(name or f"_{w['id']}", {
-                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "levels": {}, "length": 0, "estimated": w in added})
-            level = "expert" if slide else LEVEL.get(t.get("piste:difficulty"))
+                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "part_levels": [], "levels": {}, "length": 0, "estimated": w in added})
+            level = cfg.get("way_levels", {}).get(w["id"], LEVEL.get(t.get("piste:difficulty")))
+            if isinstance(level, tuple):         # one for each half of a split way
+                level = level[w.get("half", 0)]
+            if slide: level = "expert"
             if level:
                 rec["levels"][level] = rec["levels"].get(level, 0) + length
             rec["length"] += length / 2 if area else length      # an outline runs down and back up
-            rec["parts"].append((area, lat, lon))
+            rec["parts"].append((area, lat, lon)); rec["part_levels"].append(level)
     for t in trails.values():        # rated by most of its length; "none" if OSM has no rating
         t["level"] = cfg.get("levels", {}).get(t["name"]) or (
             max(t["levels"], key=t["levels"].get) if t["levels"] else "none")
@@ -457,7 +497,9 @@ def build(mid):
                        "length": round(t["length"]),          # metres on the ground
                        **({"slide": True} if t["slide"] else {}),
                        **({"estimated": True} if t["estimated"] else {}),
-                       "parts": [{"area": bool(a), "pts": poly(la, lo)} for a, la, lo in t["parts"]]}
+                       "parts": [{"area": bool(a), "pts": poly(la, lo),
+                                  **({"level": lv} if cfg.get("mixed") and lv and lv != t["level"] else {})}
+                                 for (a, la, lo), lv in zip(t["parts"], t["part_levels"])]}
                       for t in trails.values()],
            "lifts": [{"name": n, "pts": poly(la, lo)}
                      for n, kind, la, lo in lifts if kind != "magic_carpet"]}

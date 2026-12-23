@@ -2,5 +2,6 @@
 tools/cache/
 __pycache__/
 
-# Local editor and preview settings
-.claude/
+# Local editor and preview settings (skills are shared)
+.claude/*
+!.claude/skills/

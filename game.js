@@ -53,7 +53,7 @@
       const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}` }, $('trails'));
       for (const c of ['casing', 'line'])
         for (const p of t.parts)
-          el('path', { d: path(p.pts, p.area), class: c }, p.area ? el('g', { class: 'area' }, g) : g);
+          el('path', { d: path(p.pts, p.area), class: c === 'line' && p.level ? `line ${p.level}` : c }, p.area ? el('g', { class: 'area' }, g) : g);
       return { ...t, g };
     });
     $('place').textContent = maps.length > 1 ? m.place : `${m.name}, ${m.place}`;
@@ -258,7 +258,9 @@
     $('progress').textContent = `${game.i + 1} of ${game.queue.length}`;
     $('marker').textContent = ''; // the difficulty hint waits for a miss
   }
-  const rating = t => LEVELS[t.level] + (t.slide ? ' slide' : t.glade ? ' glade' : '');
+  const levels = t => ['expert', 'hard', 'park', 'mid', 'easy', 'none'] // hardest first: that's how they run, top to bottom
+    .filter(l => t.parts.some(p => (p.level || t.level) === l));
+  const rating = t => levels(t).map(l => LEVELS[l]).join(', then ') + (t.slide ? ' slide' : t.glade ? ' glade' : '');
   const describe = t => `${t.name || 'No name in the data'} (${rating(t)}${t.estimated ? ', estimated position' : ''})`;
   function describeAt(cx, cy) { // every trail here, since some share a stretch
     const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
@@ -267,7 +269,7 @@
     return near.filter(([, d]) => d <= best + 1).map(([t]) => describe(t)).join(' + ');
   }
   function hint() {
-    $('marker').innerHTML = symbol(game.now.level) + rating(game.now);
+    $('marker').innerHTML = levels(game.now).map(symbol).join('') + rating(game.now);
   }
   function penalise(ms) {
     game.penalty += ms;
