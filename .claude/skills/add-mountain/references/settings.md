@@ -22,12 +22,12 @@ area is used again.
 | Setting | Meaning |
 |---|---|
 | `ways` | `{id: name}` renames one piece. A tuple of names means trails share that stretch |
-| `split` | `{id: (lat, lon, second name)}` or `(lat, lon, second name, first name)`. "Second" is the part after the cut, in the way's own direction (see `survey`) |
+| `split` | `{id: (lat, lon, second name)}` or `(lat, lon, second name, first name)`. "Second" is the part after the cut, in the way's own direction (see `survey`). A list of these, in order, cuts it into more parts |
 | `extend` | `{id: [(lat, lon), ...]}` adds points after the way's last point |
 | `add` | `[(name, difficulty, [(lat, lon), ...])]` for trails missing from OSM. Difficulty is OSM's word: `easy`, `intermediate`, `advanced`, `expert`, `freeride` (park) |
 | `levels` | `{name: level}` sets a whole trail: `easy`, `mid`, `hard`, `expert`, `park` |
 | `mixed` | `True` draws each piece in its own rating, and the hint gives both |
-| `way_levels` | `{id: level}`, or `{id: (first, second)}` for a split way |
+| `way_levels` | `{id: level}`, or `{id: (first, second, ...)}` for a split way |
 | `runs` | Names that contain "Glade" but are ordinary runs |
 | `slides` | Off-piste names, always expert, played with the glades |
 | `extras` | Wording of the glades checkbox, e.g. "glades and slides" |

@@ -179,6 +179,67 @@ MOUNTAINS = {
         "glades": set(),
         "trees": (10.5, 1.2), "evergreens": (.15, .50), "forest": (.86, .93), "snow": .3,
     },
+    "hunter": {
+        "name": "Hunter Mountain",
+        "place": "Hunter, New York",
+        "bbox": (42.165, -74.265, 42.225, -74.185),
+        "bearing": 214, "view": (.80, 1.0), "backdrop": 250,
+        "rename": {
+            "Colonel's Alternate": "The Colonel's Alternative",
+            "Gun-Hill Road": "Gun Hill Road",
+            "Heuga Express": "Jimmy Huega",
+            "Woodstock": "Woodstock Glades",
+            "Broadway": "",                        # short link, not named on the resort's map
+            "Both Taylor's": ("Upper Taylor's Run", "Taylor's Run"),    # see "split"
+            "Otis": "Otis Quad",
+            "20th Century Quad": "20th Century Limited",
+            "PL Pony Lift": "",
+        },
+        "ways": {
+            48386088: "Upper East Side Drive",
+            1353840928: "Belt Parkway Bypass",
+        },
+        "split": {
+            47793902: (42.20022, -74.22564, "Milky Way", "Lower East Side Drive"),              # where it meets the F Lift
+            774855218: (42.20942, -74.23343, "Lower Sleepy Hollow", "Upper Sleepy Hollow"),     # at Overlook
+            386023555: (42.20247, -74.20769, "Madison Square"),                                 # at Briar Patch
+            386023561: (42.20352, -74.20849, "Gramercy Park"),                                  # at Grand Concourse
+            # OSM's Central Park is the run beside the Otis lift: Macombs. The real one is added below
+            386023558: (42.19757, -74.21105, "Macombs", ""),
+            386023554: (42.19724, -74.21048, "Rip Van Winkle"),                                 # at the top of the Otis
+            # the resort's map runs the two names together between the crossings with Clair's Way
+            547363341: [(42.20134, -74.23500, "Both Taylor's", "Upper Taylor's Run"), (42.20191, -74.23662, "Taylor's Run")],
+            # its ends are links across the slope
+            386023552: [(42.19797, -74.21027, "Rip Van Winkle", ""), (42.19955, -74.20980, "")],
+        },
+        # on the resort's map but not in OSM: traced from clearings in aerial photos, or estimated in open slopes and woods
+        "add": [
+            ("Central Park", "intermediate", [(42.19742, -74.21131), (42.19801, -74.21136), (42.19851, -74.21125),
+                                              (42.19883, -74.21117), (42.19922, -74.21103), (42.19960, -74.21091),
+                                              (42.19985, -74.21079), (42.20013, -74.21082), (42.20045, -74.21076),
+                                              (42.20069, -74.21065), (42.20093, -74.21028), (42.20126, -74.21012)]),
+            ("Mad Box", "advanced", [(42.20206, -74.22934), (42.20218, -74.22917), (42.20231, -74.22896),
+                                     (42.20242, -74.22872), (42.20250, -74.22851), (42.20253, -74.22839)]),
+            ("The Milky Glades", "advanced", [(42.20016, -74.22500), (42.19980, -74.22431), (42.19961, -74.22329),
+                                              (42.19953, -74.22243), (42.19945, -74.22186)]),
+            ("Park Avenue", "advanced", [(42.19971, -74.21603), (42.20003, -74.21566), (42.20041, -74.21514),
+                                         (42.20094, -74.21457), (42.20143, -74.21400), (42.20193, -74.21343),
+                                         (42.20234, -74.21297), (42.20276, -74.21246), (42.20323, -74.21194),
+                                         (42.20359, -74.21166)]),
+            ("Park Avenue West", "advanced", [(42.20193, -74.21403), (42.20236, -74.21371), (42.20274, -74.21331),
+                                              (42.20304, -74.21280), (42.20329, -74.21223)]),
+            ("KMC Drive", "easy", [(42.20352, -74.21589), (42.20389, -74.21619), (42.20410, -74.21589),
+                                   (42.20412, -74.21511), (42.20429, -74.21447), (42.20448, -74.21383),
+                                   (42.20448, -74.21325), (42.20448, -74.21277)]),
+            ("Bucky's Run", "easy", [(42.20356, -74.21083), (42.20385, -74.21025), (42.20402, -74.20979),
+                                     (42.20412, -74.20936), (42.20425, -74.20886)]),
+        ],
+        "levels": {"Grand Concourse": "easy", "Which Way Glades": "hard"},
+        "skip_ways": set(),
+        "glades": set(),
+        "runs": {"Empire Trail"},                  # tagged gladed, a plain trail on the resort's map
+        "margin": 220, "trees": (8, 1.5), "evergreens": (.40, .10), "forest": (.94, .84), "snow": .4,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -204,23 +265,23 @@ def load_osm(mid, bbox):
 
 def split_ways(ways, splits):
     """Cuts a way in two at the point on it nearest to the given spot, naming the second part
-    (and the first too, if a second name is given)."""
+    (and the first too, if a second name is given). A list of spots, in order, cuts it into more parts."""
     for w in ways:
-        if w["id"] not in splits:
-            yield w; continue
-        lat, lon, name, *first = splits[w["id"]]
-        g, k = w["geometry"], math.cos(math.radians(lat))
-        best = None
-        for i in range(len(g) - 1):
-            ax, ay, bx, by = g[i]["lon"] * k, g[i]["lat"], g[i+1]["lon"] * k, g[i+1]["lat"]
-            u = ((lon * k - ax) * (bx - ax) + (lat - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)
-            u = max(0, min(1, u))
-            d = math.hypot(ax + u * (bx - ax) - lon * k, ay + u * (by - ay) - lat)
-            if best is None or d < best[0]:
-                best = d, i, {c: g[i][c] + u * (g[i+1][c] - g[i][c]) for c in ("lat", "lon")}
-        _, i, cut = best
-        yield {**w, "geometry": g[:i+1] + [cut], "tags": {**w["tags"], **({"name": first[0]} if first else {})}}
-        yield {**w, "half": 1, "geometry": [cut] + g[i+1:], "tags": {**w["tags"], "name": name}}
+        cuts = splits.get(w["id"], [])
+        for lat, lon, name, *first in cuts if isinstance(cuts, list) else [cuts]:
+            g, k = w["geometry"], math.cos(math.radians(lat))
+            best = None
+            for i in range(len(g) - 1):
+                ax, ay, bx, by = g[i]["lon"] * k, g[i]["lat"], g[i+1]["lon"] * k, g[i+1]["lat"]
+                u = ((lon * k - ax) * (bx - ax) + (lat - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)
+                u = max(0, min(1, u))
+                d = math.hypot(ax + u * (bx - ax) - lon * k, ay + u * (by - ay) - lat)
+                if best is None or d < best[0]:
+                    best = d, i, {c: g[i][c] + u * (g[i+1][c] - g[i][c]) for c in ("lat", "lon")}
+            _, i, cut = best
+            yield {**w, "geometry": g[:i+1] + [cut], "tags": {**w["tags"], **({"name": first[0]} if first else {})}}
+            w = {**w, "half": w.get("half", 0) + 1, "geometry": [cut] + g[i+1:], "tags": {**w["tags"], "name": name}}
+        yield w
 
 
 def tile_xy(lat, lon):
