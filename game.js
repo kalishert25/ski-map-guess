@@ -130,7 +130,8 @@
     t.textContent = text;
   }
 
-  const longest = t => t.parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a)).pts;
+  const longest = t => t.parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a));
+  const nameClass = (t, p) => `name ${p.level || t.level}`; // the name takes the color of the line it sits on
 
   /* ---------- pan and zoom ---------- */
   function insets() {
@@ -339,11 +340,12 @@
   function giveUp() {
     const t = game.now;
     game.lost.push(t.name); toast(`${t.name} is here`, 'bad');
-    flash(t, 'reveal', 2200); bringIntoView(longest(t)); place(false);
+    flash(t, 'reveal', 2200); bringIntoView(longest(t).pts); place(false);
   }
   function place(ok) {
     const t = game.now;
-    addLabel(t.name, longest(t), ok ? 'name' : 'name miss', $('labels'));
+    const p = longest(t);
+    addLabel(t.name, p.pts, nameClass(t, p) + (ok ? '' : ' miss'), $('labels'));
     t.g.classList.add('done'); hover(null);
     if (++game.i < game.queue.length) ask(); else finish();
   }
@@ -370,7 +372,7 @@
     $('labels').replaceChildren();
     for (const t of trails) {
       t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off');
-      if (t.name) for (const p of t.parts) addLabel(t.name, p.pts, 'name', $('labels')); // each piece, so strays show up
+      if (t.name) for (const p of t.parts) addLabel(t.name, p.pts, nameClass(t, p), $('labels')); // each piece, so strays show up
     }
     $('target').textContent = map.name; $('progress').textContent = '';
     $('marker').textContent = `${trails.filter(t => t.name).length} named trails`;

@@ -33,7 +33,10 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes pulse { to { stroke-width: 24; } }
 .lift { stroke: #b3261e; stroke-width: 1.5; }
 #map text { text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-linejoin: round; pointer-events: none; }
-.name { fill: var(--ink); font-weight: 600; } .name.miss { fill: var(--flag); }
+.name { fill: var(--ink); font-weight: 600; }
+.name.easy { fill: var(--easy); } .name.mid { fill: var(--mid); } .name.park { fill: var(--park); }
+.name.hard, .name.expert { fill: var(--hard); } .name.none { fill: #66757b; }
+.name.miss { fill: var(--flag); }
 .liftname { fill: #8d1d16; }
 
 #hud { position: fixed; inset: 0 0 auto; display: none; align-items: center; gap: 24px;
