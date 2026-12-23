@@ -1,0 +1,56 @@
+# Mountain settings
+
+Each entry in `MOUNTAINS` (`tools/build_map.py`). Coordinates are `(lat, lon)`. Trail names in every setting except
+`rename`'s keys are the final, corrected ones. Read existing entries for working examples.
+
+## Required
+
+| Setting | Meaning |
+|---|---|
+| `name`, `place` | Shown in the menu, e.g. "Belleayre Mountain", "Highmount, New York" |
+| `bbox` | `(south, west, north, east)` |
+| `bearing` | Compass direction you look, base to summit |
+| `rename` | `{OSM name: correct name}`, for trails and lifts. `""` keeps it drawn but unnamed |
+| `skip_ways` | OSM ids to leave out entirely, trails or lifts |
+| `glades` | Names to treat as glades when neither the name nor OSM says so |
+
+The download is cached as `tools/cache/<id>.osm.json`. After changing `bbox`, delete that one file, or the old
+area is used again.
+
+## Trails
+
+| Setting | Meaning |
+|---|---|
+| `ways` | `{id: name}` renames one piece. A tuple of names means trails share that stretch |
+| `split` | `{id: (lat, lon, second name)}` or `(lat, lon, second name, first name)`. "Second" is the part after the cut, in the way's own direction (see `survey`) |
+| `extend` | `{id: [(lat, lon), ...]}` adds points after the way's last point |
+| `add` | `[(name, difficulty, [(lat, lon), ...])]` for trails missing from OSM. Difficulty is OSM's word: `easy`, `intermediate`, `advanced`, `expert`, `freeride` (park) |
+| `levels` | `{name: level}` sets a whole trail: `easy`, `mid`, `hard`, `expert`, `park` |
+| `mixed` | `True` draws each piece in its own rating, and the hint gives both |
+| `way_levels` | `{id: level}`, or `{id: (first, second)}` for a split way |
+| `runs` | Names that contain "Glade" but are ordinary runs |
+| `slides` | Off-piste names, always expert, played with the glades |
+| `extras` | Wording of the glades checkbox, e.g. "glades and slides" |
+
+Things that catch people out:
+
+- Pieces that end up with one name become one trail, and any piece counts as correct in the game. The trail's
+  rating is that of most of its length, unless `levels` sets it.
+- Don't use `ways` and `split` on the same id: `ways` is applied afterwards and would rename both halves.
+- With `mixed`, a piece's own rating beats `levels`. Correct pieces through `way_levels`.
+- OSM `advanced` is a single black diamond (`hard`), `expert` a double.
+
+## Look
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `trees` | `(spacing, size)`; lower spacing is denser | `(19, 1)` |
+| `evergreens` | Share of evergreens at the `(base, top)` | `(.25, .75)` |
+| `forest` | Brightness of `(trees, snow under them)` | `(1, 1)` |
+| `snow` | 0 to 1, how much to brighten shaded snow | `0` |
+| `view` | `(ground depth, height)`. Raise the second, lower the first, for a steeper, more head-on mountain | `(.56, 1.10)` |
+| `margin` | Metres around the trails | `330` |
+| `foreground`, `backdrop` | Metres of terrain in front of the base and behind the top | from `margin` |
+
+Values in use: Gore `(14, 1.1)`, Whiteface `(10.5, 1.1)`, Mad River Glen `(9, 1.35)`, Plattekill `(10, 1.5)`,
+Belleayre `(10.5, 1.2)` for `trees`; `forest` runs from `(.82, .87)` for dense dark woods to `(1, 1)` at Plattekill.
