@@ -725,11 +725,16 @@ def build(mid):
                 foot = mid_ + (foot - mid_) / grown ** .7
             foot = [tuple(p) for p in foot.tolist()]
             stand(f.mean() - np.ptp(f) / 2, max(p[1] for p in foot), lambda im: draw_building(im, foot, tall * s, wall, lit))
+        area = cfg["village"]                    # True for everything, or (south, west, north, east) for just that part
+        count, known = 0, []
         for e in load_scene(mid, cfg["bbox"]):
             t = e.get("tags", {})
             if e["type"] == "node":
                 continue
-            r, f = ground(*np.array([(p["lat"], p["lon"]) for p in e["geometry"]]).T)
+            la, lo = np.array([(p["lat"], p["lon"]) for p in e["geometry"]]).T
+            if area is not True and not (area[0] < la.mean() < area[2] and area[1] < lo.mean() < area[3]):
+                continue
+            r, f = ground(la, lo)
             if t.get("highway") in ROADS and t.get("service") not in ("driveway", "parking_aisle"):
                 keep = (r > r0 + 5) & (r < r1 - 5) & (f > f0 + 5) & (f < f1 - 5)
                 if keep.sum() > 1:
@@ -739,7 +744,8 @@ def build(mid):
             elif "building" in t:
                 size = abs(np.dot(r[:-1], f[1:]) - np.dot(r[1:], f[:-1])) / 2
                 if size < 60: continue
-                clear(r, f, 22, True)
+                clear(r, f, 22, True); count += 1
+                if "name" in t: known.append(t["name"])
                 add_building(r[:-1], f[:-1], 11 if size < 350 else 15 if size < 1200 else 20, dice.choice(WALLS), size > 350)
             elif t.get("amenity") == "parking":
                 flat.append(("parking", r, f)); clear(r, f, 12, True)
@@ -766,6 +772,7 @@ def build(mid):
                              10, (96, 104, 112), False)
                 clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24)
         props.sort(key=lambda p: -p[0])
+        print(f"village: {count} buildings, named ones:", ", ".join(known) or "none")
     cut, thin = np.asarray(cut), np.asarray(thin)
 
     # --- terrain: paint far-to-near so ridges hide what is behind them
