@@ -11,7 +11,7 @@ import json, math, random, sys, urllib.parse, urllib.request
 from collections import OrderedDict
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "tools" / "cache"
@@ -240,6 +240,51 @@ MOUNTAINS = {
         "runs": {"Empire Trail"},                  # tagged gladed, a plain trail on the resort's map
         "margin": 220, "trees": (8, 1.5), "evergreens": (.40, .10), "forest": (.94, .84), "snow": .4,
     },
+    "stowe": {
+        "name": "Stowe",
+        "place": "Stowe, Vermont",
+        "bbox": (44.495, -72.835, 44.5545, -72.735),        # stops short of Smugglers' Notch, over the ridge
+        # Spruce Peak climbs across the view, so look down more steeply to keep its trails apart
+        "bearing": 270, "view": (1.0, .8), "margin": 500, "foreground": 1900, "backdrop": 700,
+        "rename": {
+            "Upper Toll Road": "Toll Road",
+            "Upper Lookout": "Lookout",
+            "Main Street": "Main Street Race",
+            "Gondola Skyride": "Gondola",
+            "Over Easy Transfer Gondola": "Over Easy Gondola",
+            # not named on the resort's map
+            **dict.fromkeys(["#1 Cut Across", "#2 Cut Across", "Armando's Alley", "Jug Handle"], ""),
+        },
+        "ways": {
+            458074740: "Upper Perry Merrill", 1241791978: "Upper Perry Merrill",
+            84506966: "Upper Smugglers", 84506967: "Smugglers",
+            203822052: "Football Fields",                       # OSM: Lower Main Street, which is the next run over
+            203937481: "", 203822061: "",                       # a link to Maiden Lane; the lift line below Spruce Line
+            46350308: "Sunrise Six",
+        },
+        "split": {
+            85361196: (44.52050, -72.79590, "Toll Road"),       # turns green at the top of the Sunrise Six
+            84506951: (44.54013, -72.77750, "Lower Main Street"),       # at Base Camp Road
+            84506952: (44.53966, -72.77782, ""),                # at Football Fields
+            84506953: (44.54774, -72.78235, ""),                # at Smugglers
+        },
+        "mixed": True,
+        "way_levels": {
+            85361196: ("mid", "easy"),                          # Toll Road
+            203936108: "mid",                                   # Lower National
+            84506951: ("hard", "mid"), 84506952: "hard", 203822058: "hard", 84506965: "hard",    # the Main Streets
+            84506966: "hard",
+            204474671: "park", 204474668: "park",               # Lower Standard, Lower Gulch
+        },
+        # on the resort's map but not in OSM: the position is an estimate
+        "add": [("Midway Park", "freeride", [(44.53045, -72.79000), (44.53048, -72.78930), (44.53042, -72.78860),
+                                             (44.53030, -72.78790)])],
+        # Gondola base building; the end of the Stowe Derby Trail, off to the cross-country center
+        "skip_ways": {448606064, 684185091, 684185092},
+        "glades": set(),
+        "trees": (12, 1.2), "evergreens": (.12, .85), "forest": (.86, .85), "snow": .5,
+        "village": True, "layout": True,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -261,6 +306,17 @@ def load_osm(mid, bbox):
     p = fetch("https://overpass-api.de/api/interpreter", CACHE / f"{mid}.osm.json",
               urllib.parse.urlencode({"data": q}).encode())
     return [e for e in json.loads(p.read_text("utf8"))["elements"] if e["type"] == "way"]
+
+
+def load_scene(mid, bbox):
+    """Buildings, roads, parking, ponds and lift towers, for mountains with "village" set."""
+    b = ",".join(map(str, bbox))
+    q = "".join(f'way["{k}"{v}]({b});' for k, v in (("building", ""), ("highway", ""), ("amenity", '="parking"'),
+                                                   ("natural", '="water"'), ("leisure", '="golf_course"')))
+    q = f'[out:json][timeout:90];({q}node["aerialway"="pylon"]({b}););out geom;'
+    p = fetch("https://overpass-api.de/api/interpreter", CACHE / f"{mid}.scene.json",
+              urllib.parse.urlencode({"data": q}).encode())
+    return json.loads(p.read_text("utf8"))["elements"]
 
 
 def split_ways(ways, splits):
@@ -378,6 +434,151 @@ def tree_sprites(size, rnd, bright=1, variants=14):
     return out
 
 
+WALLS = [(118, 82, 58), (134, 98, 70), (104, 78, 64), (126, 66, 52), (112, 110, 104)]    # timber, a red one, stone
+ROADS = {"secondary": 17, "residential": 10, "service": 8}                                # metres, drawn wide to be seen
+CARS = [(178, 52, 44), (52, 84, 132), (60, 64, 70), (226, 228, 230), (120, 126, 132), (70, 104, 88)]
+
+
+def sketch(im, box, paint, q=5):
+    """Lets `paint(draw, to_patch)` draw smoothly on a small part of the image."""
+    x0, y0 = math.floor(box[0]) - 2, math.floor(box[1]) - 2
+    w, h = math.ceil(box[2]) + 3 - x0, math.ceil(box[3]) + 3 - y0
+    patch = im.crop((x0, y0, x0 + w, y0 + h)).resize((w * q, h * q), Image.BICUBIC)
+    paint(ImageDraw.Draw(patch, "RGBA"), lambda pts: [((x - x0) * q, (y - y0) * q) for x, y in pts])
+    im.paste(patch.resize((w, h), Image.BOX), (x0, y0))
+
+
+def draw_building(im, foot, high, wall, windows):
+    """A snow-roofed building. `foot` is its outline on screen, clockwise as seen, `high` its wall height; both in pixels."""
+    cx, cy = (sum(p[i] for p in foot) / len(foot) for i in (0, 1))
+    up = lambda pts, h: [(x, y - h) for x, y in pts]
+    # the box that fits it closest, to tell a plain oblong, which gets a ridge, from anything more involved
+    def fit(a):
+        c, d = math.cos(a), math.sin(a)
+        u, v = [x * c + y * d for x, y in foot], [y * c - x * d for x, y in foot]
+        return (max(u) - min(u)) * (max(v) - min(v)), a, min(u), max(u), min(v), max(v)
+    size, a, u0, u1, v0, v1 = min(fit(math.atan2(q[1] - p[1], q[0] - p[0])) for p, q in zip(foot, foot[1:] + foot[:1]) if p != q)
+    area = abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(foot, foot[1:] + foot[:1]))) / 2
+    oblong, roof = area > .8 * size, high * .75
+    if oblong:
+        if u1 - u0 < v1 - v0:
+            a, u0, u1, v0, v1 = a + math.pi / 2, v0, v1, -u1, -u0
+        at = lambda u, v: (u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a))
+        foot = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]
+        ridge = up([at(u0, (v0 + v1) / 2), at(u1, (v0 + v1) / 2)], high + roof)
+    tone = lambda c, k: tuple(int(min(255, x * k)) for x in c) + (255,)
+
+    def paint(d, T):
+        d.polygon(T([(x - high * .8, y + high * .28) for x, y in foot]), fill=(70, 92, 124, 80))        # shadow
+        for p, q in sorted(zip(foot, foot[1:] + foot[:1]), key=lambda e: e[0][1] + e[1][1]):
+            if (p[1] + q[1]) / 2 < cy and oblong: continue                       # faces away
+            k = .82 + .34 * max(-1, min(1, ((p[0] + q[0]) / 2 - cx) / (abs(p[0] - q[0]) + abs(p[1] - q[1]) + 1)))
+            d.polygon(T([p, q, *up([q, p], high)]), fill=tone(wall, k))
+            n = int(math.dist(p, q) / 2.6) if windows else 0
+            for i in range(n):
+                for row in ([.34, .70] if high > 7 else [.5]):
+                    x, y = (p[j] + (q[j] - p[j]) * (i + .5) / n for j in (0, 1))
+                    d.rectangle(T([(x - .55, y - high * row - .6), (x + .55, y - high * row + .6)]), fill=(255, 214, 130, 235))
+        snow, shade, edge = (247, 250, 252, 255), (198, 212, 226, 255), (92, 76, 66, 255)
+        if oblong:
+            e = up(foot, high)
+            slopes = [([e[0], e[1], ridge[1], ridge[0]], snow), ([e[2], e[3], ridge[0], ridge[1]], snow)]
+            slopes = [(pts, snow if sum(x for x, _ in pts[:2]) / 2 > cx else shade) for pts, _ in slopes]
+            for side in ([e[1], e[2], ridge[1]], [e[3], e[0], ridge[0]]):
+                if (side[0][1] + side[1][1]) / 2 > cy - high: d.polygon(T(side), fill=tone(wall, .95))
+            for pts, c in sorted(slopes, key=lambda z: z[0][0][1] + z[0][1][1]):
+                d.polygon(T(pts), fill=c); d.line(T(pts[:2]), fill=edge, width=3)
+        else:
+            e = up(foot, high)                   # slopes in from the eaves all round, lit from the upper right
+            mask = Image.new("L", d.im.size); ImageDraw.Draw(mask).polygon(T(e), fill=255)
+            d.bitmap((0, 0), mask, fill=snow)
+            for wide, c in ((min(high * .5, 5) * 5, shade), (min(high * .18, 2) * 5, (172, 190, 208, 255))):
+                moved = ImageChops.offset(mask, int(wide), -int(wide * .8))
+                d.bitmap((0, 0), ImageChops.subtract(mask, moved), fill=c)
+            d.line(T(e + e[:1]), fill=edge, width=3)
+    xs, ys = [p[0] for p in foot], [p[1] for p in foot]
+    sketch(im, (min(xs) - high, min(ys) - high * 2, max(xs) + 1, max(ys) + high * .4), paint)
+
+
+def draw_tower(im, x, y, tall, across):
+    """A lift tower whose crossarm is at (x, y), where the game draws the cable. `across` is the arm, in pixels."""
+    ax, ay = across
+    sketch(im, (x - abs(ax) - 1, y - abs(ay) - 1, x + abs(ax) + 1, y + tall + 1), lambda d, T: (
+        d.line(T([(x, y), (x, y + tall)]), fill=(74, 82, 90, 255), width=6),
+        d.line(T([(x - ax, y - ay), (x + ax, y + ay)]), fill=(58, 66, 74, 255), width=6)))
+
+
+def draw_chair(im, x, y, size, cabin):
+    sketch(im, (x - size, y, x + size, y + size * 2.4), lambda d, T: (
+        d.line(T([(x, y), (x, y + size)]), fill=(70, 74, 80, 255), width=3),
+        d.rectangle(T([(x - size * .7, y + size), (x + size * .7, y + size * (2.2 if cabin else 1.6))]),
+                    fill=(168, 38, 40, 255) if cabin else (62, 66, 72, 255))))
+
+
+def fit_bend(src, dst, size, slack=.004):
+    """A smooth bend of the picture that carries the points `src` to `dst` (nearly: `slack` evens out odd ones).
+    Returns both directions: `there` for places on the plain picture, `back` for pixels of the bent one."""
+    unit, cell = float(size[0]), 10
+    a, b = np.asarray(dst, float) / unit, np.asarray(src, float) / unit
+
+    def kernel(p, q):
+        d = ((p[:, None] - q[None]) ** 2).sum(-1)
+        return np.where(d > 0, d * np.log(d + 1e-12), 0) / 2
+
+    def spline(a, b):                        # thin-plate spline
+        side = np.c_[np.ones(len(a)), a]
+        m = np.block([[kernel(a, a) + slack * np.eye(len(a)), side], [side.T, np.zeros((3, 3))]])
+        c = np.linalg.solve(m, np.r_[b, np.zeros((3, 2))])
+        return lambda p: np.concatenate([np.c_[kernel(q, a), np.ones(len(q)), q] @ c for q in np.array_split(p, len(p) // 4000 + 1)])
+    exact, guess = spline(a, b), spline(b, a)
+    # worked out on a grid reaching past the edges, then read off in between
+    edge = 200
+    gx, gy = np.arange(-edge, size[0] // cell + edge + 2), np.arange(-edge, size[1] // cell + edge + 2)
+    X, Y = np.meshgrid(gx * cell / unit, gy * cell / unit)
+    grid = exact(np.c_[X.ravel(), Y.ravel()]).reshape(*X.shape, 2) * unit
+    turn = np.cross(np.diff(grid, axis=1)[:-1], np.diff(grid, axis=0)[:, :-1])[edge:-edge, edge:-edge]
+    print(f"bend: {(turn <= 0).mean():.1%} of the picture folded over")
+
+    def back(x, y):
+        u = np.clip(np.asarray(x, float) / cell + edge, 0, len(gx) - 1.01); v = np.clip(np.asarray(y, float) / cell + edge, 0, len(gy) - 1.01)
+        i, j = v.astype(int), u.astype(int); u, v = (u - j)[..., None], (v - i)[..., None]
+        g = grid[i, j] * (1-u) * (1-v) + grid[i, j+1] * u * (1-v) + grid[i+1, j] * (1-u) * v + grid[i+1, j+1] * u * v
+        return g[..., 0], g[..., 1]
+
+    def there(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float); shape = x.shape
+        goal = np.c_[x.ravel(), y.ravel()]; p = guess(goal / unit) * unit
+        for _ in range(25):                  # Newton's method: step until `back` lands on the goal
+            f0, fx, fy = (np.stack(back(p[:, 0] + dx, p[:, 1] + dy), -1) for dx, dy in ((0, 0), (4, 0), (0, 4)))
+            e, a, b = goal - f0, (fx - f0) / 4, (fy - f0) / 4
+            det = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]; det = np.where(abs(det) < .02, .02, det)
+            move = np.c_[e[:, 0] * b[:, 1] - e[:, 1] * b[:, 0], a[:, 0] * e[:, 1] - a[:, 1] * e[:, 0]] / det[:, None]
+            p += np.clip(move, -40, 40)
+        return p[:, 0].reshape(shape), p[:, 1].reshape(shape)
+    return there, back
+
+
+def level_ridge(there, back, crest, aim, size):
+    """Adds to a bend: moves the ridge line `crest` (points on the plain picture) to a chosen height by squeezing or
+    stretching only what's above the trails. `aim` lists x, the ridge's height there, and where the trails begin."""
+    pad = 600; xs = np.arange(-pad, size[0] + pad)
+    even = lambda v: np.convolve(np.pad(v, 120, "edge"), np.ones(241) / 241, "valid")
+    x, y = there(*crest); o = np.argsort(x)
+    old = even(np.interp(xs, x[o], y[o]))
+    x, new, start = np.array(aim, float).T
+    new, start = even(np.interp(xs, x, new)), even(np.interp(xs, x, start))
+    tall = np.maximum(start - old, 20), np.maximum(start - new, 20)      # room above the trails, before and after
+
+    def move(x, y, a, b):                    # a height d above the trails, out of a, becomes one out of b
+        i = np.clip(np.asarray(x, float) + pad, 0, len(xs) - 1).astype(int)
+        a, b, d = a[i], b[i], start[i] - np.asarray(y, float)
+        u = np.clip(d / a, 0, 1); q = a / b
+        return np.where(d <= 0, y, start[i] - np.where(d < a, b * q * u / (1 + (q - 1) * u), b + d - a))
+    def there2(x, y):
+        x, y = there(x, y); return x, move(x, y, *tall)
+    return there2, lambda x, y: back(x, move(x, y, *tall[::-1]))
+
+
 def patches(rng, shape, cell):
     """Smooth noise from 0 to 1, evenly spread, varying over about `cell` pixels."""
     a = rng.random((shape[0] // cell + 3, shape[1] // cell + 3))
@@ -462,9 +663,25 @@ def build(mid):
     up = lambda f, h: f * forward + h * rise
     vtop = up(F, H).max() + 170
     tr, tf = allr, allf
-    vbot = up(tf, height(tr, tf)).min() - 150
+    vbot = up(tf, height(tr, tf)).min() - (1500 if cfg.get("layout") else 150)      # a bend needs some to spare
     HEIGHT = int((vtop - vbot) * s)
-    screen = lambda r, f: ((np.asarray(r) - r0) * s, (vtop - up(np.asarray(f), height(r, f))) * s)
+    screen = plain = lambda r, f: ((np.asarray(r) - r0) * s, (vtop - up(np.asarray(f), height(r, f))) * s)
+    bent = lambda x, y: (x, y)
+    layout = ROOT / "tools" / "layouts" / f"{mid}.json"
+    layout = json.loads(layout.read_text("utf8")) if cfg.get("layout") else None
+    if layout:                               # bend the picture so landmarks sit where the resort's map has them
+        la, lo, x, y = np.array(layout["points"]).T
+        (wider, taller), (dx, dy) = layout["scale"], layout["shift"]
+        src, dst = np.c_[plain(*ground(la, lo))], np.c_[x * wider + dx, y * taller + dy]
+        sky_y = (vtop - up(F, H).max(0)) * s
+        bent, unbent = fit_bend(src, dst, layout["size"])
+        off = np.hypot(*(np.c_[bent(*src.T)] - dst).T)
+        print(f"landmarks: {off.mean():.0f} px off on average, the worst are")
+        for i in np.argsort(-off)[:5]: print(f"  {off[i]:.0f} px: {la[i]}, {lo[i]} at {x[i]:.0f}, {y[i]:.0f} on the resort's map")
+        crest = np.linspace(0, WIDTH, 200)
+        bent, unbent = level_ridge(bent, unbent, (crest, np.interp(crest, np.arange(len(sky_y)) * step * s, sky_y)),
+                                   layout["ridge"], layout["size"])
+        screen = lambda r, f: bent(*plain(r, f))
 
     # --- cut mask on the ground plane: no trees on runs, thin trees in glades
     ms = 1 / 3.0
@@ -480,6 +697,75 @@ def build(mid):
             else: d.line(p, fill=255, width=int((70 if t["glade"] else 46) * ms), joint="curve")
     for _, _, la, lo in lifts:
         dc.line(G(la, lo), fill=255, width=int(24 * ms))
+    def cable(r, f):                             # lifts stay straight, whatever the bend does to the ground below
+        x, y = screen(r, f)
+        if layout:
+            u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))]); u /= u[-1]
+            x, y = x[0] + (x[-1] - x[0]) * u, y[0] + (y[-1] - y[0]) * u
+        return x, y
+
+    # --- the base village, for mountains that ask for it
+    props, flat = [], []                         # props stand up and are drawn among the trees: (distance, draw)
+    if cfg.get("village"):
+        dice = random.Random(11)
+        stand = lambda f, y, draw: props.append((-y if layout else f, draw))
+        pole = lambda r, f: tuple(map(float, screen(r, f)))
+        inside = lambda r, f: r.min() > r0 + 20 and r.max() < r1 - 20 and f.min() > f0 + 20 and f.max() < f1 - 20
+        def clear(r, f, wide, area=False):       # no trees here, nor just in front, where they'd hide it
+            for near in (0, 12, 24):
+                p = [((a - r0) * ms, (c - near - f0) * ms) for a, c in zip(r, f)]
+                if area: dc.polygon(p, fill=255)
+                dc.line(p, fill=255, width=max(1, int(wide * ms)))
+        def add_building(r, f, tall, wall, lit):     # stands level, at the height of its middle; drawn larger than life
+            x, y = map(float, plain(r.mean(), f.mean()))
+            foot = np.c_[bent(x + (r - r.mean()) * s * 1.25, y - (f - f.mean()) * s * 1.25 * forward)]
+            if layout:                           # turned by the bend, but only partly stretched
+                room = lambda a, c: abs(np.dot(a, np.roll(c, 1)) - np.dot(c, np.roll(a, 1)))
+                mid_, grown = foot.mean(0), math.sqrt(room(*foot.T) / (room(r - r.mean(), f - f.mean()) * (s * 1.25) ** 2 * forward))
+                foot = mid_ + (foot - mid_) / grown ** .7
+            foot = [tuple(p) for p in foot.tolist()]
+            stand(f.mean() - np.ptp(f) / 2, max(p[1] for p in foot), lambda im: draw_building(im, foot, tall * s, wall, lit))
+        for e in load_scene(mid, cfg["bbox"]):
+            t = e.get("tags", {})
+            if e["type"] == "node":
+                continue
+            r, f = ground(*np.array([(p["lat"], p["lon"]) for p in e["geometry"]]).T)
+            if t.get("highway") in ROADS and t.get("service") not in ("driveway", "parking_aisle"):
+                keep = (r > r0 + 5) & (r < r1 - 5) & (f > f0 + 5) & (f < f1 - 5)
+                if keep.sum() > 1:
+                    flat.append((t["highway"], r[keep], f[keep])); clear(r[keep], f[keep], 26 if t["highway"] == "secondary" else 18)
+            elif not inside(r, f):
+                continue
+            elif "building" in t:
+                size = abs(np.dot(r[:-1], f[1:]) - np.dot(r[1:], f[:-1])) / 2
+                if size < 60: continue
+                clear(r, f, 22, True)
+                add_building(r[:-1], f[:-1], 11 if size < 350 else 15 if size < 1200 else 20, dice.choice(WALLS), size > 350)
+            elif t.get("amenity") == "parking":
+                flat.append(("parking", r, f)); clear(r, f, 12, True)
+            elif t.get("natural") == "water":
+                flat.append(("water", r, f)); clear(r, f, 14, True)
+            elif t.get("leisure") == "golf_course":
+                dt.polygon([((a - r0) * ms, (c - f0) * ms) for a, c in zip(r, f)], fill=255)
+        for name, kind, la, lo in lifts:
+            if kind == "magic_carpet": continue
+            r, f = ground(la, lo)
+            x, y = cable(r, f)
+            run = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+            for i in range(1, len(r) - 1):       # OSM has a point for each tower
+                dx, dy = x[i+1] - x[i-1], y[i+1] - y[i-1]; k = 3.4 / (math.hypot(dx, dy) or 1)
+                stand(f[i] - 8, y[i] + 9, lambda im, a=(x[i], y[i], 9, (-dy * k, dx * k * .6)): draw_tower(im, *a))
+            for far in np.arange(14, run[-1] - 10, 24):
+                a, b, c = np.interp(far, run, x), np.interp(far, run, y), np.interp(far, run, f)
+                stand(c - 9, b + 9, lambda im, a=(a, b, 2.2, kind == "gondola"): draw_chair(im, *a))
+            for i, j in ((0, 1), (-1, -2)):      # a station at each end
+                dr, df = r[j] - r[i], f[j] - f[i]; k = math.hypot(dr, df)
+                dr, df = dr / k, df / k
+                box = [(-16, -8), (10, -8), (10, 8), (-16, 8)]
+                add_building(np.array([r[i] + u * dr - v * df for u, v in box]), np.array([f[i] + u * df + v * dr for u, v in box]),
+                             10, (96, 104, 112), False)
+                clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24)
+        props.sort(key=lambda p: -p[0])
     cut, thin = np.asarray(cut), np.asarray(thin)
 
     # --- terrain: paint far-to-near so ridges hide what is behind them
@@ -498,6 +784,7 @@ def build(mid):
     sky = np.linspace(0, 1, HEIGHT)[:, None, None] * 3
     img = np.array([126, 172, 208.]) + (np.array([226, 238, 245.]) - np.array([126, 172, 208.])) * np.clip(sky, 0, 1)
     img = np.repeat(img, WIDTH, 1)
+    seen = np.full((HEIGHT, WIDTH), np.nan)      # how far away the ground in each pixel is
     xs = np.arange(WIDTH); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
     b = cj.astype(int); v = cj - b
     for i in range(H.shape[0] - 1, -1, -1):
@@ -508,7 +795,48 @@ def build(mid):
         for k in range(8):
             ok = (y + k >= 0) & (y + k < HEIGHT)
             img[y[ok] + k, xs[ok]] = c[ok]
+            seen[y[ok] + k, xs[ok]] = f0 + i * step
+    width, tall = WIDTH, HEIGHT
+    if layout:
+        width, tall = layout["size"]
+        x, y = unbent(*np.meshgrid(np.arange(width), np.arange(tall)))
+        x, y = np.clip(x, 0, WIDTH - 1.01), np.clip(y, 0, HEIGHT - 1.01)
+        i, j = y.astype(int), x.astype(int); u, v = (x - j)[..., None], (y - i)[..., None]
+        img = img[i, j] * (1-u) * (1-v) + img[i, j+1] * u * (1-v) + img[i+1, j] * (1-u) * v + img[i+1, j+1] * u * v
+        seen, across = seen[i, j], r0 + x / s
     im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
+
+    if flat:                                     # what lies on the ground: roads, parking, ponds
+        large = im.resize((width * 2, tall * 2), Image.BICUBIC); d = ImageDraw.Draw(large)
+        def trace(r, f):                         # with extra points, to follow the ground
+            u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))])
+            t = np.union1d(np.linspace(0, u[-1], max(2, int(u[-1] / 15))), u)
+            x, y = screen(np.interp(t, u, r), np.interp(t, u, f))
+            return [(float(a) * 2, float(c) * 2) for a, c in zip(x, y)]
+        order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "secondary": 4}
+        flat.sort(key=lambda z: order[z[0]])
+        for kind, r, f in flat:
+            p = trace(r, f)
+            if kind == "water":
+                d.polygon(p, fill=(176, 206, 224)); d.line(p, fill=(238, 245, 249), width=4)
+            elif kind == "parking":
+                d.polygon(p, fill=(158, 166, 174)); d.line(p, fill=(240, 245, 249), width=4)
+        roads = [(k, trace(r, f)) for k, r, f in flat if k in ROADS]
+        for grow, c in ((5, (240, 245, 249)), (0, (134, 142, 150))):         # snowbanks first
+            for k, p in roads: d.line(p, fill=c, width=max(2, round(ROADS[k] * s * 2)) + grow, joint="curve")
+        for k, p in roads:
+            if k == "secondary": d.line(p, fill=(214, 200, 140), width=1)
+        for kind, r, f in flat:
+            if kind != "parking": continue
+            spot = Image.new("L", (int(np.ptp(r)) + 1, int(np.ptp(f)) + 1))
+            ImageDraw.Draw(spot).polygon([(a - r.min(), c - f.min()) for a, c in zip(r, f)], fill=255)
+            spot = np.asarray(spot)
+            for c in np.arange(8, spot.shape[0] - 8, 13):
+                for a in np.arange(6, spot.shape[1] - 6, 6.5):
+                    if spot[int(c), int(a)] and spot[int(c) - 5, int(a)] and dice.random() < .62:
+                        x, y = pole(r.min() + a, f.min() + c)
+                        d.rectangle([x * 2 - 2, y * 2 - 3, x * 2 + 1, y * 2 + 2], fill=dice.choice(CARS))
+        im = large.resize((width, tall), Image.BOX)
 
     rnd = random.Random(7)
     gap, big = cfg.get("trees", (19, 1))
@@ -519,26 +847,44 @@ def build(mid):
     h0, h1 = height(tr, tf).min(), height(tr, tf).max()
     low, high = cfg.get("evergreens", (.25, .75))        # share of evergreens at the base and at the top
     back = allf.max() + 60
-    f = f1 - 5
-    while f > f0:
-        r = r0 + rnd.random() * 20
-        while r < r1:
-            a, c = r + rnd.uniform(-8, 8), f + rnd.uniform(-9, 9)
-            i, j = int((c - f0) * ms), int((a - r0) * ms)
-            r += gap
-            if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
-            if rnd.random() < (.72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
-            x, y = map(float, screen(a, c))
-            sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
-            up_hill = min(1, max(0, (float(height(a, c)) - h0) / (h1 - h0)))
-            z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
-            if rnd.random() < (c - back) / 260: kind = "far"
-            elif mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
-            else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
-            n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
-            sprite, fx, fy = rnd.choice(sprites[kind, n])
-            im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
-        f -= gap * 21 / 19
+
+    def spots():                                 # places for trees, far to near
+        if layout:                               # evenly over the bent picture
+            y, px = -5.0, gap * s
+            while y < tall + 20:
+                while props and props[0][0] > -y: props.pop(0)[1](im)
+                x = rnd.random() * px
+                while x < width:
+                    a, c = x + rnd.uniform(-.4, .4) * px, y + rnd.uniform(-.45, .45) * px
+                    i, j = min(tall - 1, max(0, int(c))), min(width - 1, max(0, int(a)))
+                    x += px
+                    if seen[i, j] == seen[i, j]: yield float(across[i, j]), float(seen[i, j]), a, c
+                y += px * .9
+            return
+        f = f1 - 5
+        while f > f0:
+            while props and props[0][0] > f: props.pop(0)[1](im)
+            r = r0 + rnd.random() * 20
+            while r < r1:
+                a, c = r + rnd.uniform(-8, 8), f + rnd.uniform(-9, 9)
+                r += gap
+                yield a, c, None, None
+            f -= gap * 21 / 19
+
+    for a, c, x, y in spots():
+        i, j = int((c - f0) * ms), int((a - r0) * ms)
+        if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
+        if rnd.random() < (.72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
+        if x is None: x, y = map(float, screen(a, c))
+        sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
+        up_hill = min(1, max(0, (float(height(a, c)) - h0) / (h1 - h0)))
+        z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
+        if rnd.random() < (c - back) / 260: kind = "far"
+        elif mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
+        else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
+        n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
+        sprite, fx, fy = rnd.choice(sprites[kind, n])
+        im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
     im.save(ROOT / "maps" / f"{mid}.webp", quality=84, method=6)
 
     # --- vectors
@@ -552,7 +898,7 @@ def build(mid):
         return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
 
     out = {"id": mid, "name": cfg["name"], "place": cfg["place"], "image": f"maps/{mid}.webp",
-           "width": WIDTH, "height": HEIGHT,
+           "width": width, "height": tall,
            "extras": cfg.get("extras", "glades"),
            "trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
                        "length": round(t["length"]),          # metres on the ground
@@ -562,12 +908,16 @@ def build(mid):
                                   **({"level": lv} if cfg.get("mixed") and lv and lv != t["level"] else {})}
                                  for (a, la, lo), lv in zip(t["parts"], t["part_levels"])]}
                       for t in trails.values()],
-           "lifts": [{"name": n, "pts": poly(la, lo)}
+           "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*cable(*ground(la, lo)))]
+                      if layout else poly(la, lo)}
                      for n, kind, la, lo in lifts if kind != "magic_carpet"]}
     js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
     (ROOT / "maps" / f"{mid}.js").write_text(js, "utf8")
     named = [t for t in trails.values() if t["name"]]
-    print(mid, WIDTH, HEIGHT, "named", len(named), "glades", sum(t["glade"] for t in named), "js", len(js))
+    lost = {t["name"] or "(no name)" for t in out["trails"] for p in t["parts"] for x, y in p["pts"]
+            if not (20 < x < width - 20 and 20 < y < tall - 20)}
+    if lost: print("trails that run off the picture:", ", ".join(sorted(lost)))
+    print(mid, width, tall, "named", len(named), "glades", sum(t["glade"] for t in named), "js", len(js))
 
 
 if __name__ == "__main__":

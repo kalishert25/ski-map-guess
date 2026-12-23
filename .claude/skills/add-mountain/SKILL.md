@@ -74,10 +74,40 @@ real gap, put both ends on existing trails and keep the middle clear of its neig
 "estimated position" in the game. Tell the user which trails are estimates.
 
 Resort maps are paintings: distances and angles are distorted. Trust them for names, ratings, order and what
-connects to what; trust OSM for shape. When the two can't be reconciled, or the picture is unreadable, leave it
-and tell the user rather than guessing quietly.
+connects to what; trust OSM for the shape of each trail. Step 3 then matches the overall arrangement. When the two
+can't be reconciled, or the picture is unreadable, leave it and tell the user rather than guessing quietly.
 
-## 3. Match the look
+## 3. Match the layout
+
+Do this for every new mountain whose resort map you have. Players know a mountain from that map, and the artist
+moved things to make it readable, so a plain view of the terrain can look unfamiliar. The build pins landmarks where
+the resort's map has them and bends the ground, trails and lifts smoothly in between. Only positions are taken from
+the map, never artwork. Finish step 2 first: a trail with the wrong name gives wrong landmarks.
+
+1. `maptool landmarks <id> <points.txt>` lists lift ends, the outermost points and trail junctions with their
+   coordinates.
+2. Fill in x and y, in pixels of the *whole* resort image. Read them from enlarged crops; `crop` prints how to convert
+   back. Aim for 40 or more, spread over the whole mountain. Always do the lift ends and every outermost point that is
+   on the map, since those hold the edges in place. Leave blank what you can't place for certain: resort maps often
+   simplify junctions, and one wrong point drags everything near it.
+3. `maptool layout <id> <points.txt>` writes `tools/layouts/<id>.json`. In the entry, set `"layout": True` and
+   start with `"margin": 500, "foreground": 1900, "backdrop": 700`, because the bend needs spare terrain on all sides.
+4. Build, then read what it prints:
+   - *landmarks off*: about 20 px on average is normal. Recheck the worst ones on the resort's map and fix or blank
+     the misread ones, then repeat from 3. A correct point can still be off where the artist squeezed an area.
+   - *folded over*: must be 0.0%. If it isn't, two landmarks near each other are probably swapped or misread.
+   - *trails that run off the picture*: add a landmark at their far end, or give more room (below).
+5. `maptool compare <id> <image> <out.png>` puts the resort's map above ours. Check that the trails sit alike, the
+   ridge runs a little above the lift tops, there is clear space on every side, and no ground looks smeared.
+
+Tune in the JSON file; `layout` keeps these when you run it again. `size` is the picture, `shift` moves everything
+(more room at the left or top), `scale` stretches it, and `ridge` lists x, the height of the ridge line, and where the
+trails begin below it.
+
+Skip this step without a resort map, and tell the user so. For a mountain already in the game, ask before bending it:
+players have learned the old picture.
+
+## 4. Match the look
 
 The defaults give a sparse forest and pale snow that no finished mountain uses as is, so expect to set at least
 `trees`. Look at the finished image and at the existing mountains. Aim for continuous woods with the runs reading as
@@ -86,7 +116,7 @@ stay easy to see. Bright specks of snow between trees and pale trees both compet
 that is too dark swallows the black runs. Spacing depends on scale and angle, so numbers don't carry over from
 another mountain. To tune, build two or three variants in scratch copies and compare them with trails drawn on.
 
-## 4. Add it to the game and test
+## 5. Add it to the game and test
 
 1. Add `<script src="maps/<id>.js"></script>` beside the others in `index.html`.
 2. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
@@ -97,7 +127,7 @@ another mountain. To tune, build two or three variants in scratch copies and com
    leaderboard there belongs to the user.
 4. Take screenshots of a round and of **Show all names**, and check the console for errors.
 
-## 5. Report
+## 6. Report
 
 Say how many trails there are, what you corrected, which positions are estimates, and what you couldn't settle.
-Don't commit unless asked; when you do, include the entry, both map files and `index.html`.
+Don't commit unless asked; when you do, include the entry, both map files, its file in `tools/layouts` and `index.html`.
