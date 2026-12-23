@@ -259,7 +259,7 @@
     $('marker').textContent = ''; // the difficulty hint waits for a miss
   }
   const rating = t => LEVELS[t.level] + (t.slide ? ' slide' : t.glade ? ' glade' : '');
-  const describe = t => `${t.name || 'No name in the data'} (${rating(t)})`;
+  const describe = t => `${t.name || 'No name in the data'} (${rating(t)}${t.estimated ? ', estimated position' : ''})`;
   function describeAt(cx, cy) { // every trail here, since some share a stretch
     const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
     const near = trails.map(t => [t, distance(t, x, y)]).filter(([, d]) => d < REACH);

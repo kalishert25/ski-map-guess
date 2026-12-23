@@ -24,6 +24,7 @@ MOUNTAINS = {
         "bbox": (43.62, -74.08, 43.73, -73.94),   # south, west, north, east
         "bearing": 288,                            # compass direction you look, base to summit
         # OSM spellings to tidy; segments that end up with one name become one trail
+        "trees": (14, 1.1), "forest": (.82, .92), "snow": .35,
         "rename": {
             "Double Barrel(Left Barrell)": "Double Barrel",
             "Double Barrell(Right Barrel)": "Double Barrel",
@@ -35,6 +36,8 @@ MOUNTAINS = {
             "Eagles Nest Crossover": "Eagle's Nest Crossover",
             "Straigh Brook Quad": "Straight Brook Quad",
         },
+        # OSM ways that stop short: points to add to the end
+        "extend": {1138455067: [(43.6759984, -74.0078775)]},   # Sagamore Glades, to the top of The Gully
         "skip_ways": {1218301451},                 # stub line duplicating the Darby Woods area
         "glades": {"Darby Woods", "Forever Wild", "Double Barrel", "High Pines", "Birch Bark Alley",
                    "The Narrows", "Rabbit Run"},
@@ -47,15 +50,39 @@ MOUNTAINS = {
         "view": (0.30, 0.68),                      # overrides FORWARD, LIFT for this mountain
         "backdrop": 500,                           # metres of terrain painted behind the top
         "foreground": 2200,                        # metres of terrain painted in front of the base
+        "trees": (10.5, 1.1), "forest": (.82, .87),
         "rename": {
             "U. Valley": "Upper Valley",
             "L. Valley": "Lower Valley",
             "Flying squirrel": "Flying Squirrel",
+            "1,900 Road": "1900 Road",
+            "2,200 Road": "2200 Road",
+            "Bobcat Shoot": "Bobcat Chute",
+            "Connector": "Victoria Connector",
+            "Round-A-Bout": "Round-a-bout",
+            "Lookout Mountain Triple": "Lookout Mountain",
+            **{f"Slide {n}": "The Slides" for n in range(1, 6)},   # one name on the resort's map
         },
-        "skip_ways": set(),
+        "skip_ways": {205297074, 205297077},       # Slides 6 and 7: over the back, not on the resort's map
+        "split": {1155877290: (44.3609702, -73.884194, "High Country Road")},   # at Lower Empire
+        # on the resort's map but not in OSM: ends sit on real junctions, the line between is an estimate
+        "add": [
+            ("Pipe Dream", "advanced", [(44.35647, -73.89208), (44.35657, -73.89165), (44.35675, -73.89120),
+                                        (44.35695, -73.89080)]),
+            ("Toll House", "intermediate", [(44.35666, -73.87332), (44.35640, -73.87290), (44.35612, -73.87259)]),
+            ("Fox Island", "easy", [(44.35609, -73.86808), (44.35583, -73.86740), (44.35542, -73.86650),
+                                    (44.35505, -73.86565), (44.35460, -73.86485), (44.35410, -73.86420),
+                                    (44.35365, -73.86362), (44.35320, -73.86279)]),
+        ],
+        # the resort's ratings, where OSM differs
+        "levels": {
+            **dict.fromkeys(["Ausable Run", "Wolf", "Wolf Run", "Brookside", "Danny's Bridge", "Valvehouse Road"], "easy"),
+            **dict.fromkeys(["2200 Road", "On Ramp", "Lower Mackenzie", "Broadway", "Off Broadway"], "mid"),
+            **dict.fromkeys(["Blazer's Bluff", "Lookout Below"], "expert"),
+        },
         "glades": set(),
         # off-piste slides: played with the glades, always rated expert
-        "slides": {f"Slide {n}" for n in range(1, 8)} | {"Slide Out"},
+        "slides": {"The Slides", "Slide Out"},
         "extras": "glades and slides",
     },
     "madriver": {
@@ -83,7 +110,7 @@ MOUNTAINS = {
         "ways": {1447285299: "Chipmunk Bowl", 1451774348: "Chipmunk Bowl"},
         # OSM way that is really two trails: (lat, lon) where the second starts, and its name.
         "split": {31478031: (44.19854, -72.92247, "Lower Lift Line")},   # at the Bunny crossing
-        "margin": 260, "foreground": 900, "trees": (13, 1.25),
+        "margin": 260, "foreground": 900, "trees": (9, 1.35), "evergreens": (.10, .45), "forest": (.91, .96), "snow": .2,
     },
     "plattekill": {
         "name": "Plattekill Mountain",
@@ -96,9 +123,26 @@ MOUNTAINS = {
             "Wing it": "Wing It",
             "Shredded Mozzeralla": "Shredded Mozzarella",
         },
+        "ways": {882156013: "Switchback"},      # its second entrance, from the top of Blockbuster
+        "split": {
+            827925421: (42.28507, -74.66150, "Overlook", "Express Lane"),   # at Northface
+            827924012: (42.29347, -74.65511, "Lower Powder Puff"),          # at Crossover
+            882156020: (42.29100, -74.65981, "Rocket"),                     # at Bail Out
+        },
+        # on the resort's map but not in OSM: ends sit on real trails, the line between is an estimate
+        "add": [
+            ("Drop In", "intermediate", [(42.28513, -74.65819), (42.28555, -74.65808), (42.28597, -74.65787)]),
+            ("Whiskey's Way", "intermediate", [(42.29265, -74.65650), (42.29235, -74.65600), (42.29205, -74.65555),
+                                               (42.29178, -74.65500), (42.29155, -74.65455), (42.29118, -74.65425),
+                                               (42.29084, -74.65386)]),
+            ("Rascal's Flats", "easy", [(42.29344, -74.65549), (42.29315, -74.65500), (42.29293, -74.65420),
+                                        (42.29283, -74.65330), (42.29280, -74.65240), (42.29282, -74.65150),
+                                        (42.29287, -74.65090), (42.29294, -74.65053)]),
+        ],
+        "levels": {"Home Run": "mid"},
         "skip_ways": set(),
         "glades": set(),
-        "margin": 200, "foreground": 700, "trees": (10, 1.5),
+        "margin": 200, "foreground": 700, "trees": (10, 1.5), "evergreens": (0, .04),
     },
 }
 
@@ -124,11 +168,12 @@ def load_osm(mid, bbox):
 
 
 def split_ways(ways, splits):
-    """Cuts a way in two at the point on it nearest to the given spot."""
+    """Cuts a way in two at the point on it nearest to the given spot, naming the second part
+    (and the first too, if a second name is given)."""
     for w in ways:
         if w["id"] not in splits:
             yield w; continue
-        lat, lon, name = splits[w["id"]]
+        lat, lon, name, *first = splits[w["id"]]
         g, k = w["geometry"], math.cos(math.radians(lat))
         best = None
         for i in range(len(g) - 1):
@@ -139,7 +184,7 @@ def split_ways(ways, splits):
             if best is None or d < best[0]:
                 best = d, i, {c: g[i][c] + u * (g[i+1][c] - g[i][c]) for c in ("lat", "lon")}
         _, i, cut = best
-        yield {**w, "geometry": g[:i+1] + [cut]}
+        yield {**w, "geometry": g[:i+1] + [cut], "tags": {**w["tags"], **({"name": first[0]} if first else {})}}
         yield {**w, "geometry": [cut] + g[i+1:], "tags": {**w["tags"], "name": name}}
 
 
@@ -183,6 +228,68 @@ def blur(a, r):
     return a
 
 
+# tree colours: crown, lit side of the crown, trunk
+TREES = {
+    "slim":  ((172, 176, 116), (198, 200, 146), (128, 116, 84)),    # pale olive, tall and narrow
+    "olive": ((110, 117, 80), (142, 148, 106), (84, 76, 58)),       # dark olive, rounded
+    "brown": ((122, 106, 78), (156, 138, 104), (86, 72, 54)),       # bare hardwoods
+    "fir":   ((58, 92, 74), (98, 132, 104), (74, 62, 50)),          # evergreens
+    "far":   ((122, 168, 166), (150, 192, 188), (122, 160, 160)),   # evergreens on distant hills
+}
+SHADES = (.80, .90, 1.0, 1.08)
+
+
+def tree_sprites(size, rnd, bright=1, variants=14):
+    """Small antialiased trees, {(kind, shade): [(image, foot x, foot y)]}, drawn large and shrunk."""
+    q, out = 6, {}
+    for kind, tones in TREES.items():
+        for v in range(variants):
+            hgt = size * rnd.uniform(.72, 1.28) * {"slim": 1.2, "olive": 1.05, "brown": 1.0, "fir": 1.2, "far": .85}[kind]
+            wide = hgt * {"slim": rnd.uniform(.26, .40), "olive": rnd.uniform(.46, .66), "brown": rnd.uniform(.38, .60),
+                          "fir": rnd.uniform(.38, .52), "far": rnd.uniform(.40, .55)}[kind]
+            W, T = int(hgt * 1.5) + 4, int(hgt * 1.25) + 4
+            fx, fy = W // 2, T - 3
+            lean = rnd.uniform(-.05, .05) * hgt
+            lobes = [(rnd.uniform(-.24, .24), rnd.uniform(-.8, .8), rnd.uniform(.62, .86)) for _ in range(4)]
+            tone, warm = rnd.uniform(-9, 9), rnd.uniform(-6, 6)
+            tint = tone + warm, tone, tone - warm
+            for n, k in enumerate(SHADES):
+                k *= bright if kind != "far" else 1
+                im = Image.new("RGBA", (W * q, T * q), tuple(tones[0]) + (0,))
+                d = ImageDraw.Draw(im)
+                body, lit, trunk = [tuple(int(max(0, min(255, (c + e) * k))) for c, e in zip(t, tint)) for t in tones]
+                P = lambda x, y: ((fx + x) * q, (fy - y) * q)
+                oval = lambda x, y, a, b, c: d.ellipse([*P(x - a, y + b), *P(x + a, y - b)], fill=c)
+                if kind != "far":                        # soft shadow, falling to the lower left
+                    d.polygon([P(-.05 * hgt, 0), P(-.52 * hgt, .02 * hgt), P(-.60 * hgt, .16 * hgt),
+                               P(-.42 * hgt, .22 * hgt), P(.05 * hgt, .04 * hgt)], fill=(88, 108, 138, 62))
+                tw = max(.55, hgt * .035)
+                d.polygon([P(-tw, 0), P(tw, 0), P(lean + tw * .6, hgt * .6), P(lean - tw * .6, hgt * .6)], fill=trunk + (255,))
+                if kind in ("fir", "far"):
+                    for lo, hi, w in ((.10, .56, 1), (.32, .78, .76), (.54, 1, .52)):
+                        w *= wide / 2
+                        d.polygon([P(-w, lo * hgt), P(lean * hi, hi * hgt), P(w, lo * hgt)], fill=body + (255,))
+                        d.polygon([P(w * .1, lo * hgt), P(lean * hi, hi * hgt), P(w, lo * hgt)], fill=lit + (255,))
+                else:
+                    base = {"slim": .26, "olive": .34, "brown": .30}[kind]
+                    cy, ry = hgt * (1 + base) / 2, hgt * (1 - base) / 2
+                    for a, b, c in lobes:
+                        oval(lean + a * wide, cy + b * ry * .42, wide / 2 * c, ry * c * .80, body + (255,))
+                    oval(lean, cy, wide * .40, ry, body + (255,))
+                    for a, b, c in lobes[:2]:            # light from the upper right
+                        oval(lean + wide * (.12 + a * .4), cy + ry * (.26 + b * .2), wide * .22 * c, ry * .42 * c, lit + (255,))
+                out.setdefault((kind, n), []).append((im.resize((W, T), Image.BOX), fx, fy))
+    return out
+
+
+def patches(rng, shape, cell):
+    """Smooth noise from 0 to 1, evenly spread, varying over about `cell` pixels."""
+    a = rng.random((shape[0] // cell + 3, shape[1] // cell + 3))
+    a = Image.fromarray((a * 255).astype("uint8")).resize((shape[1], shape[0]), Image.BICUBIC)
+    a = np.asarray(a).astype(int)
+    return (np.cumsum(np.bincount(a.ravel(), minlength=256)) / a.size)[a]
+
+
 def build(mid):
     cfg, dem = MOUNTAINS[mid], Dem()
     south, west, north, east = cfg["bbox"]
@@ -201,13 +308,17 @@ def build(mid):
         return lat0 + n / ky, lon0 + e / kx
 
     trails, lifts = OrderedDict(), []
-    for w in split_ways(load_osm(mid, cfg["bbox"]), cfg.get("split", {})):
+    added = [{"id": f"added {name}", "geometry": [{"lat": la, "lon": lo} for la, lo in pts],
+              "tags": {"name": name, "piste:type": "downhill", "piste:difficulty": level}}
+             for name, level, pts in cfg.get("add", [])]
+    for w in [*split_ways(load_osm(mid, cfg["bbox"]), cfg.get("split", {})), *added]:
         t = w.get("tags", {})
         raw = " ".join((t.get("name") or t.get("piste:name", "")).split())
         names = cfg["rename"].get(raw, raw)
         names = cfg.get("ways", {}).get(w["id"], names)
         names = names if isinstance(names, tuple) else (names,)
-        lat = np.array([p["lat"] for p in w["geometry"]]); lon = np.array([p["lon"] for p in w["geometry"]])
+        pts = [(p["lat"], p["lon"]) for p in w["geometry"]] + cfg.get("extend", {}).get(w["id"], [])
+        lat, lon = np.array(pts).T
         if "aerialway" in t:
             if t["aerialway"] not in ("station", "pylon"):
                 lifts.append((names[0], t["aerialway"], lat, lon))
@@ -221,7 +332,7 @@ def build(mid):
             glade = name not in cfg.get("runs", ()) and (
                 "Glade" in name or name in cfg["glades"] or t.get("gladed") == "yes")
             rec = trails.setdefault(name or f"_{w['id']}", {
-                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "levels": {}, "length": 0})
+                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "levels": {}, "length": 0, "estimated": w in added})
             level = "expert" if slide else LEVEL.get(t.get("piste:difficulty"))
             if level:
                 rec["levels"][level] = rec["levels"].get(level, 0) + length
@@ -254,28 +365,6 @@ def build(mid):
     HEIGHT = int((vtop - vbot) * s)
     screen = lambda r, f: ((np.asarray(r) - r0) * s, (vtop - up(np.asarray(f), height(r, f))) * s)
 
-    # --- terrain: paint far-to-near so ridges hide what is behind them
-    gy, gx = np.gradient(H, step)
-    light = np.array([-.55, .25, .62]); light /= np.linalg.norm(light)
-    shade = (-gx * light[0] - gy * light[1] + light[2]) / np.sqrt(gx**2 + gy**2 + 1)
-    shade = np.clip((shade - .35) / .6, 0, 1)
-    lo, hi = np.array([150, 180, 208.]), np.array([250, 252, 253.])
-    col = lo + (hi - lo) * shade[..., None]
-    sky = np.linspace(0, 1, HEIGHT)[:, None, None] * 3
-    img = np.array([126, 172, 208.]) + (np.array([226, 238, 245.]) - np.array([126, 172, 208.])) * np.clip(sky, 0, 1)
-    img = np.repeat(img, WIDTH, 1)
-    xs = np.arange(WIDTH); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
-    b = cj.astype(int); v = cj - b
-    for i in range(H.shape[0] - 1, -1, -1):
-        h = H[i, b] * (1 - v) + H[i, b + 1] * v
-        y = (vtop - up(f0 + i * step, h)) * s
-        c = col[i, b] * (1 - v)[:, None] + col[i, b + 1] * v[:, None]
-        y = np.floor(y).astype(int)
-        for k in range(8):
-            ok = (y + k >= 0) & (y + k < HEIGHT)
-            img[y[ok] + k, xs[ok]] = c[ok]
-    im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
-
     # --- cut mask on the ground plane: no trees on runs, thin trees in glades
     ms = 1 / 3.0
     size = (int((r1 - r0) * ms), int((f1 - f0) * ms))
@@ -292,9 +381,43 @@ def build(mid):
         dc.line(G(la, lo), fill=255, width=int(24 * ms))
     cut, thin = np.asarray(cut), np.asarray(thin)
 
+    # --- terrain: paint far-to-near so ridges hide what is behind them
+    gy, gx = np.gradient(H, step)
+    light = np.array([-.55, .25, .62]); light /= np.linalg.norm(light)
+    shade = (-gx * light[0] - gy * light[1] + light[2]) / np.sqrt(gx**2 + gy**2 + 1)
+    shade = np.clip((shade - .35) / .6, 0, 1)
+    lo, hi = np.array([150, 180, 208.]), np.array([250, 252, 253.])
+    lo = lo + (hi - lo) * cfg.get("snow", 0)     # 0 to 1: how much to brighten snow in the shade
+    col = lo + (hi - lo) * shade[..., None]
+    tone, floor = cfg.get("forest", (1, 1))      # brightness of the trees, and of the snow under them
+    if floor != 1:
+        open_ = Image.fromarray(cut).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
+        near = np.clip((allf.max() + 320 - F) / 260, 0, 1)       # distant hills stay pale
+        col = col * (1 - (1 - floor) * near * (1 - np.asarray(open_) / 255.))[..., None]
+    sky = np.linspace(0, 1, HEIGHT)[:, None, None] * 3
+    img = np.array([126, 172, 208.]) + (np.array([226, 238, 245.]) - np.array([126, 172, 208.])) * np.clip(sky, 0, 1)
+    img = np.repeat(img, WIDTH, 1)
+    xs = np.arange(WIDTH); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
+    b = cj.astype(int); v = cj - b
+    for i in range(H.shape[0] - 1, -1, -1):
+        h = H[i, b] * (1 - v) + H[i, b + 1] * v
+        y = (vtop - up(f0 + i * step, h)) * s
+        c = col[i, b] * (1 - v)[:, None] + col[i, b + 1] * v[:, None]
+        y = np.floor(y).astype(int)
+        for k in range(8):
+            ok = (y + k >= 0) & (y + k < HEIGHT)
+            img[y[ok] + k, xs[ok]] = c[ok]
+    im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
+
     rnd = random.Random(7)
     gap, big = cfg.get("trees", (19, 1))
-    dr = ImageDraw.Draw(im, "RGBA")
+    gap *= .88
+    sprites = tree_sprites(13 * big, rnd, tone)
+    rng = np.random.default_rng(7)
+    stand, mix, clear = (patches(rng, cut.shape, int(m * ms)) for m in (190, 70, 120))
+    h0, h1 = height(tr, tf).min(), height(tr, tf).max()
+    low, high = cfg.get("evergreens", (.25, .75))        # share of evergreens at the base and at the top
+    back = allf.max() + 60
     f = f1 - 5
     while f > f0:
         r = r0 + rnd.random() * 20
@@ -303,14 +426,17 @@ def build(mid):
             i, j = int((c - f0) * ms), int((a - r0) * ms)
             r += gap
             if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
-            if rnd.random() < (.72 if thin[i, j] else .10): continue
+            if rnd.random() < (.72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
             x, y = map(float, screen(a, c))
             sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
-            t = rnd.uniform(.8, 1.25); hgt, w = 12.5 * t * big, 3.5 * t * big
-            k = .72 + .4 * sh + rnd.uniform(-.07, .07)
-            g = (int(62 * k), int(98 * k), int(98 * k))
-            dr.polygon([(x - w, y), (x, y - hgt), (x + w, y)], fill=g + (255,))
-            dr.polygon([(x - w, y), (x, y - hgt), (x - w * .15, y)], fill=(int(120*k), int(156*k), int(158*k), 255))
+            up_hill = min(1, max(0, (float(height(a, c)) - h0) / (h1 - h0)))
+            z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
+            if rnd.random() < (c - back) / 260: kind = "far"
+            elif mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
+            else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
+            n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
+            sprite, fx, fy = rnd.choice(sprites[kind, n])
+            im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
         f -= gap * 21 / 19
     im.save(ROOT / "maps" / f"{mid}.webp", quality=84, method=6)
 
@@ -330,6 +456,7 @@ def build(mid):
            "trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
                        "length": round(t["length"]),          # metres on the ground
                        **({"slide": True} if t["slide"] else {}),
+                       **({"estimated": True} if t["estimated"] else {}),
                        "parts": [{"area": bool(a), "pts": poly(la, lo)} for a, la, lo in t["parts"]]}
                       for t in trails.values()],
            "lifts": [{"name": n, "pts": poly(la, lo)}
