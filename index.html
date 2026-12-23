@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name That Trail</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="menu">
+<svg id="map" aria-label="Trail map with the names removed">
+  <g id="world">
+    <image id="terrain"/>
+    <g id="lifts"></g>
+    <g id="trails"></g>
+    <g id="liftnames"></g>
+    <g id="labels"></g>
+  </g>
+</svg>
+
+<header id="hud">
+  <div class="prompt">
+    <span id="progress"></span>
+    <strong id="target"></strong>
+    <span id="marker"></span>
+  </div>
+  <div class="clock"><span id="time">0:00.0</span><span id="penalty"></span></div>
+  <div class="actions">
+    <button id="skip" type="button">Skip +15s</button>
+    <button id="quit" type="button">Quit</button>
+  </div>
+</header>
+
+<p id="toast" role="status"></p>
+<div id="tag" aria-hidden="true"></div>
+
+<div id="zoom">
+  <button type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
+  <button type="button" data-zoom="0.667" aria-label="Zoom out">&minus;</button>
+  <button type="button" data-zoom="fit" aria-label="Fit whole map">Fit</button>
+</div>
+<p id="credit">Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+
+<main id="panel">
+  <section id="menu">
+    <h1>Name That Trail</h1>
+    <p class="lede">The names have come off the map. Put each one back on its trail, as fast as you can.</p>
+    <label class="field" id="mapField">Mountain <select id="mapSelect"></select></label>
+    <p id="place"></p>
+    <fieldset>
+      <legend>Trails per round</legend>
+      <div class="seg" id="lengths">
+        <label><input type="radio" name="len" value="10" checked><span>10</span></label>
+        <label><input type="radio" name="len" value="25"><span>25</span></label>
+        <label><input type="radio" name="len" value="all"><span id="allLabel">All</span></label>
+      </div>
+    </fieldset>
+    <label class="check" id="gladesField"><input type="checkbox" id="glades"> <span>Include <span id="extras">glades</span></span></label>
+    <button id="start" class="primary" type="button">Start the clock</button>
+    <p class="rules">Click a trail to place the name. A wrong trail adds 5 seconds. Your first miss reveals the difficulty, and the third shows you the answer. Scroll to zoom, drag to move.</p>
+  </section>
+
+  <section id="result">
+    <h1 id="finalTime"></h1>
+    <p id="summary"></p>
+    <p id="missed"></p>
+    <form id="save">
+      <label for="player">Your name</label>
+      <div class="row"><input id="player" maxlength="16" autocomplete="off" required>
+      <button class="primary" type="submit">Save time</button></div>
+    </form>
+    <div class="row end">
+      <button id="again" class="primary" type="button">Play again</button>
+      <button id="toMenu" type="button">Change round</button>
+    </div>
+  </section>
+
+  <section id="board">
+    <h2>Best times <span id="boardName"></span></h2>
+    <ol id="scores"></ol>
+    <p id="empty">No times yet. Yours would be first.</p>
+    <button id="clear" class="quiet" type="button">Clear these times</button>
+  </section>
+</main>
+
+<script src="maps/gore.js"></script>
+<script src="maps/whiteface.js"></script>
+<script src="maps/madriver.js"></script>
+<script src="maps/plattekill.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
