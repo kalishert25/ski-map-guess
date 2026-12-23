@@ -89,14 +89,15 @@
 
   function loadMap(m) {
     map = m;
-    for (const id of ['lifts', 'trails', 'liftnames', 'labels']) $(id).replaceChildren();
+    for (const id of ['lifts', 'trails']) $(id).replaceChildren();
+    names = []; sized = 0;
     const img = $('terrain');
     img.style.visibility = 'hidden'; // don't show the last mountain while this one loads
     img.onload = () => { img.style.visibility = ''; };
     img.setAttribute('href', m.image); img.setAttribute('width', m.width); img.setAttribute('height', m.height);
     for (const l of m.lifts) {
       el('path', { d: path(l.pts), class: 'lift' }, $('lifts'));
-      if (l.name) addLabel(l.name, l.pts, 'liftname', $('liftnames'));
+      if (l.name) addName(l.name, l.pts, 'lift');
     }
     trails = smooth(m.trails).map(t => {
       const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}` }, $('trails'));
@@ -113,25 +114,112 @@
     fit();
   }
 
-  function addLabel(text, pts, cls, parent) {
-    const seg = [0];
-    for (let i = 1; i < pts.length; i++)
-      seg.push(seg[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    const at = f => {
-      const d = seg.at(-1) * f;
-      const i = Math.max(1, seg.findIndex(s => s >= d));
-      const u = (d - seg[i - 1]) / (seg[i] - seg[i - 1] || 1);
-      return [0, 1].map(a => pts[i - 1][a] + (pts[i][a] - pts[i - 1][a]) * u);
-    };
-    const [x, y] = at(.5), a = at(.35), b = at(.65);
-    let deg = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
-    if (deg > 90) deg -= 180; else if (deg < -90) deg += 180;
-    const t = el('text', { class: cls, transform: `translate(${x} ${y}) rotate(${deg})`, dy: '-.4em' }, parent);
-    t.textContent = text;
+  /* ---------- names, set into the lines ---------- */
+  // A name follows its line and sits in a gap in it: ---- Name ----. It starts from the middle and slides along only to
+  // dodge a sharp bend or another name. If the line is too short or too crooked for that at this zoom, the name goes beside it.
+  // The names are drawn on a canvas over the map. Curved, outlined letters are slow to draw, so while the map moves the
+  // finished picture just moves with it, and is drawn afresh on a pause.
+  const sheet = $('names'), pen = sheet.getContext('2d'), SPARE = 240; // drawn this far past the window's edges
+  const style = getComputedStyle(document.documentElement), family = style.fontFamily;
+  const ink = kind => ({ lift: '#8d1d16', none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
+    || style.getPropertyValue(`--${kind === 'expert' ? 'hard' : kind}`);
+  let names = [], taken = [], sized = 0, drawn = null, pause; // taken: the space in use; sized: text size it was laid out for
+  function addName(text, pts, kind) {
+    const ends = [0], lift = kind === 'lift', weight = lift ? 400 : 600;
+    for (let i = 1; i < pts.length; i++) ends.push(ends[i - 1] + gap(pts[i - 1], pts[i]));
+    pen.font = `${weight} 100px ${family}`;
+    const upTo = [...text].map((_, i, all) => pen.measureText(all.slice(0, i + 1).join('')).width / 100);
+    const name = { text, pts, ends, lift, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .9 : 1 };
+    names.push(name);
+    if (sized) setLabel(name, sized * name.size); // otherwise draw() does it
+  }
+  function along({ pts, ends }, d) { // the point this far down the line, carrying straight on past either end
+    let lo = 1, hi = pts.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (ends[mid] < d) lo = mid + 1; else hi = mid; }
+    const u = (d - ends[lo - 1]) / (ends[lo] - ends[lo - 1] || 1);
+    return [0, 1].map(i => pts[lo - 1][i] + (pts[lo][i] - pts[lo - 1][i]) * u);
+  }
+  function setLabel(label, em) {
+    const total = label.ends.at(-1), wide = label.ems * em, step = em / 2, n = Math.ceil(wide / step / 2) + 1;
+    const spare = (total - wide) / 2 - em, inline = spare > 0;
+    let best = null;
+    for (const slide of inline ? [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8, .95, -.95] : [0]) {
+      if (best && best.cost <= Math.abs(slide) * 1.5) break; // going further out can't beat this
+      const mid = total / 2 + slide * spare;
+      for (const side of !inline ? [-1, 1] : slide ? [0] : [0, -1, 1]) {
+        const raw = [];
+        for (let i = -n - 3; i <= n + 3; i++) raw.push(along(label, mid + i * step));
+        let line = raw.slice(3, -3).map((_, i) => [0, 1].map(a => { // evened out, so letters don't jostle on small kinks
+          let sum = 0; for (let j = 0; j < 7; j++) sum += raw[i + j][a]; return sum / 7;
+        }));
+        const across = line.at(-1)[0] - line[0][0], down = line.at(-1)[1] - line[0][1];
+        if (across + down * .2 < 0) line.reverse(); // read left to right, and down the steepest ones
+        if (side) { // straight, just off the middle of the line
+          const c = line[n], q = line[Math.max(0, n - 4)], r = line[Math.min(2 * n, n + 4)], len = gap(q, r) || 1;
+          const [ux, uy] = [(r[0] - q[0]) / len, (r[1] - q[1]) / len];
+          line = line.map((_, i) => [c[0] + ux * (i - n) * step - side * uy * em * .9, c[1] + uy * (i - n) * step + side * ux * em * .9]);
+        }
+        let bend = 0, sharp = 0;
+        for (let i = 1; i < line.length - 1; i++) {
+          const [p, q, r] = [line[i - 1], line[i], line[i + 1]], ax = q[0] - p[0], ay = q[1] - p[1], bx = r[0] - q[0], by = r[1] - q[1];
+          const turn = Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by));
+          bend += turn; sharp = Math.max(sharp, turn);
+        }
+        const xs = line.map(p => p[0]), ys = line.map(p => p[1]);
+        const box = [Math.min(...xs) - em, Math.min(...ys) - em, Math.max(...xs) + em, Math.max(...ys) + em];
+        let hits = 0;
+        for (const o of taken)
+          if (box[0] < o.box[2] && o.box[0] < box[2] && box[1] < o.box[3] && o.box[1] < box[3])
+            for (const p of line)
+              if (p[0] > o.box[0] && p[0] < o.box[2] && p[1] > o.box[1] && p[1] < o.box[3] && o.line.some(q => gap(p, q) < em)) hits++;
+        const cost = Math.abs(slide) * 1.5 + bend * bend + sharp * 4 + hits + (side ? 4 : 0) + (side > 0 ? .2 : 0);
+        if (!best || cost < best.cost) best = { cost, line, box, mid, side };
+      }
+    }
+    taken.push(best);
+    label.em = em;
+    label.cut = best.side ? null : Array.from({ length: 2 * n + 1 }, (_, i) => along(label, best.mid + (i / n - 1) * (wide / 2 + em * .3)));
+    const rail = { pts: best.line, ends: [0] }; // each letter stands on the line at its own angle
+    for (let i = 1; i < best.line.length; i++) rail.ends.push(rail.ends[i - 1] + gap(best.line[i - 1], best.line[i]));
+    const from = (rail.ends.at(-1) - wide) / 2;
+    label.letters = [...label.text].map((ch, i) => {
+      const a = from + (label.upTo[i - 1] || 0) * em, b = from + label.upTo[i] * em, p = along(rail, a), q = along(rail, b);
+      return { ch, at: along(rail, (a + b) / 2), turn: Math.atan2(q[1] - p[1], q[0] - p[0]) };
+    });
+  }
+  function setLabels(px) { // again for each zoom level, since the names keep their size on screen
+    sized = px; taken = [];
+    for (const name of names) setLabel(name, px * name.size);
+  }
+  function clearNames() { names = names.filter(n => n.lift); setLabels(sized); }
+  function paintNames() {
+    const dpr = devicePixelRatio || 1, { k } = view, w = Math.round((innerWidth + 2 * SPARE) * dpr), h = Math.round((innerHeight + 2 * SPARE) * dpr);
+    if (sheet.width !== w || sheet.height !== h) {
+      sheet.width = w; sheet.height = h; sheet.style.width = `${w / dpr}px`; sheet.style.height = `${h / dpr}px`;
+    } else { pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, w, h); }
+    drawn = { ...view }; sheet.style.transform = '';
+    const X = x => (view.x + x * k + SPARE) * dpr, Y = y => (view.y + y * k + SPARE) * dpr;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.lineCap = 'butt'; pen.lineJoin = 'round'; pen.strokeStyle = '#fff';
+    for (const { cut, lift } of names) if (cut) {
+      pen.lineWidth = (lift ? 3 : 6) * dpr;
+      pen.beginPath(); for (const [x, y] of cut) pen.lineTo(X(x), Y(y)); pen.stroke();
+    }
+    pen.textAlign = 'center'; pen.textBaseline = 'alphabetic';
+    for (const { letters, em, weight, color } of names) {
+      const size = em * k * dpr, seen = letters.filter(({ at }) => X(at[0]) > -size && X(at[0]) < w + size && Y(at[1]) > -size && Y(at[1]) < h + size);
+      if (!seen.length) continue;
+      pen.font = `${weight} ${size}px ${family}`; pen.fillStyle = color; pen.lineWidth = size * .28;
+      for (const pass of ['strokeText', 'fillText'])
+        for (const { ch, at, turn } of seen) {
+          const c = Math.cos(turn), d = Math.sin(turn);
+          pen.setTransform(c, d, -d, c, X(at[0]), Y(at[1]));
+          pen[pass](ch, 0, size * .35);
+        }
+    }
   }
 
   const longest = t => t.parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a));
-  const nameClass = (t, p) => `name ${p.level || t.level}`; // the name takes the color of the line it sits on
 
   /* ---------- pan and zoom ---------- */
   function insets() {
@@ -140,16 +228,18 @@
     const l = W > 900 ? $('panel').offsetWidth : 0;
     return { l, t: 0, w: W - l, h: H };
   }
-  function draw() {
+  function draw(moving) {
     const b = insets(), w = map.width * view.k, h = map.height * view.k;
     const hold = (v, start, size, len) => len <= size ? start + (size - len) / 2 : Math.min(start, Math.max(start + size - len, v));
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
     world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
     const px = Math.min(16, 11 * Math.sqrt(view.k / fitK)) / view.k;
-    for (const id of ['labels', 'liftnames']) {
-      $(id).setAttribute('font-size', px * (id === 'liftnames' ? .9 : 1));
-      $(id).setAttribute('stroke-width', px * .28);
-    }
+    const settle = () => { if (px !== sized) setLabels(px); paintNames(); };
+    clearTimeout(pause);
+    if (!moving || !drawn) return settle();
+    const f = view.k / drawn.k, left = view.x - drawn.x * f - SPARE * (f - 1), top = view.y - drawn.y * f - SPARE * (f - 1);
+    sheet.style.transform = `translate(${left}px, ${top}px) scale(${f})`;
+    pause = setTimeout(settle, 160);
   }
   function fit() {
     const b = insets();
@@ -161,7 +251,7 @@
   function zoomAt(f, x, y) {
     const k = Math.min(fitK * 9, Math.max(fitK, view.k * f));
     view.x = x - (x - view.x) * k / view.k; view.y = y - (y - view.y) * k / view.k; view.k = k;
-    draw();
+    draw(true);
   }
   function bringIntoView(pts) {
     const b = insets(), [x, y] = pts[pts.length >> 1];
@@ -238,7 +328,7 @@
     }
     if (!moved && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 6) return;
     moved = true; hover(null); svg.classList.add('drag');
-    view.x += e.clientX - p.x; view.y += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; draw();
+    view.x += e.clientX - p.x; view.y += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; draw(true);
   });
   const lift = e => {
     if (!pointers.delete(e.pointerId)) return;
@@ -291,7 +381,7 @@
   function start() {
     const len = options().len, list = pool();
     const queue = shuffle(len === 'all' ? list : sample(list, +len));
-    $('labels').replaceChildren();
+    clearNames();
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal'));
     game = { queue, i: 0, now: queue[0], tries: 0, misses: 0, penalty: 0, lost: [], t0: performance.now() };
     ask(); screen('play'); requestAnimationFrame(tick);
@@ -345,7 +435,7 @@
   function place(ok) {
     const t = game.now;
     const p = longest(t);
-    addLabel(t.name, p.pts, nameClass(t, p) + (ok ? '' : ' miss'), $('labels'));
+    addName(t.name, p.pts, ok ? p.level || t.level : 'miss'); paintNames(); // in the color of the line it sits on
     t.g.classList.add('done'); hover(null);
     if (++game.i < game.queue.length) ask(); else finish();
   }
@@ -364,16 +454,18 @@
     pointers.clear(); hover(null); svg.classList.remove('drag');
     $('tag').classList.remove('on'); $('penalty').textContent = '';
   }
-  function menu() { if (study) $('labels').replaceChildren(); leave(); screen('menu'); board(); }
+  function menu() { if (study) clearNames(); leave(); screen('menu'); board(); }
 
   /* ---------- every name on the map, for checking the data ---------- */
   function showNames() {
     study = true; document.body.classList.add('study');
-    $('labels').replaceChildren();
+    clearNames();
     for (const t of trails) {
       t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off');
-      if (t.name) for (const p of t.parts) addLabel(t.name, p.pts, nameClass(t, p), $('labels')); // each piece, so strays show up
     }
+    // each piece gets a name, so strays show up; the shortest first, since they have the least room to move
+    trails.filter(t => t.name).flatMap(t => t.parts.map(p => [t, p, p.pts.reduce((n, q, i) => n + (i && gap(p.pts[i - 1], q)), 0)]))
+      .sort((a, b) => a[2] - b[2]).forEach(([t, p]) => addName(t.name, p.pts, p.level || t.level));
     $('target').textContent = map.name; $('progress').textContent = '';
     $('marker').textContent = `${trails.filter(t => t.name).length} named trails`;
     $('tag').textContent = ''; $('quit').textContent = 'Back to menu';

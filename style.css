@@ -32,12 +32,7 @@ button, input, select { font: inherit; color: inherit; }
 .trail.reveal .casing { stroke: var(--flag); stroke-width: 14; opacity: 1; animation: pulse .5s 4 alternate; }
 @keyframes pulse { to { stroke-width: 24; } }
 .lift { stroke: #b3261e; stroke-width: 1.5; }
-#map text { text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-linejoin: round; pointer-events: none; }
-.name { fill: var(--ink); font-weight: 600; }
-.name.easy { fill: var(--easy); } .name.mid { fill: var(--mid); } .name.park { fill: var(--park); }
-.name.hard, .name.expert { fill: var(--hard); } .name.none { fill: #66757b; }
-.name.miss { fill: var(--flag); }
-.liftname { fill: #8d1d16; }
+#names { position: fixed; left: -240px; top: -240px; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 
 #hud { position: fixed; inset: 0 0 auto; display: none; align-items: center; gap: 24px;
   padding: 10px 18px; background: var(--spruce); color: var(--snow); }
