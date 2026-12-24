@@ -17,4 +17,6 @@ window.FAMOUS_TRAILS = {
             'Valhalla', 'Everglade', 'Beaver Pond Glade'],
   smuggs: ['The Black Hole', 'Freefall', 'Liftline', 'F.I.S.', "Doc Dempsey's Glades", "Robin's Run", 'Chilcoot', 'Drifter',
     'Rumrunner', "Smugglers' Alley"],
+  jackson: ["Corbet's Couloir", 'Rendezvous Bowl', 'North Hoback', 'Middle Hoback', 'South Hoback', 'Expert Chutes', 'Alta Chute 1',
+    'Headwall', 'Cirque', "Dick's Ditch", 'Sundance', 'Tower Three Chute', 'Laramie Bowl', 'Gros Ventre', 'Amphitheater'],
 };

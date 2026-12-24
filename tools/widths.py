@@ -11,7 +11,7 @@ import json, math, struct, urllib.request, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HEIGHTS = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{}.tif"
 HEIGHTS2 = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/{}.tif"
@@ -101,6 +101,19 @@ class Trees:
         x, y = pixel(lat, lon)
         return self.heights[np.clip(y.astype(int) - self.y, 0, self.heights.shape[0] - 1),
                             np.clip(x.astype(int) - self.x, 0, self.heights.shape[1] - 1)]
+
+
+def cover(path, lat, lon):
+    """The share of the ground under trees at each place, 0 to 1, from cells of about 7 m. Kept in tools/cache/<id>.woods.png."""
+    south, west, north, east = np.min(lat), np.min(lon), np.max(lat), np.max(lon); cell = 8
+    (x0, y0), (x1, y1) = (map(int, pixel(*p)) for p in ((north, west), (south, east)))
+    wide, tall = (x1 - x0) // cell + 1, (y1 - y0) // cell + 1
+    if not path.exists() or Image.open(path).size != (wide, tall):
+        high = version2(x0, y0, x0 + wide * cell, y0 + tall * cell) > 3
+        Image.fromarray((high.reshape(tall, cell, wide, cell).mean((1, 3)) * 255).round().astype("u1")).save(path)
+    share = np.asarray(Image.open(path).filter(ImageFilter.GaussianBlur(1.2))) / 255.
+    x, y = pixel(lat, lon)
+    return share[np.clip((y - y0) // cell, 0, tall - 1).astype(int), np.clip((x - x0) // cell, 0, wide - 1).astype(int)]
 
 
 def distance(x, y):

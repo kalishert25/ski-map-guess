@@ -19,8 +19,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_map as bm
 from PIL import Image, ImageDraw, ImageFont
 
-ORDER = ["triple", "expert", "hard", "park", "mid", "easy", "none"]
-COLORS = {"easy": "#1a9a40", "mid": "#1b67c9", "hard": "#111", "expert": "#a0a", "triple": "#f0f", "park": "#e07a00", "none": "#888"}
+ORDER = ["triple", "expert", "hard", "park", "mid2", "mid", "easy", "none"]
+COLORS = {"easy": "#1a9a40", "mid": "#1b67c9", "mid2": "#0bc", "hard": "#111", "expert": "#a0a", "triple": "#f0f", "park": "#e07a00", "none": "#888"}
 
 
 def osm(mid):

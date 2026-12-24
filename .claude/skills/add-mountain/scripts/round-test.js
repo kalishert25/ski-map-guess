@@ -7,7 +7,7 @@
     for (const m of TRAIL_MAPS) {
       $('mapSelect').value = m.id;
       $('mapSelect').dispatchEvent(new Event('change'));
-      const list = window.FAMOUS_TRAILS?.[m.id] || [], base = t => t.name?.replace(/^(Upper|Middle|Lower) /, '');
+      const list = window.FAMOUS_TRAILS?.[m.id] || [], base = t => list.includes(t.name) ? t.name : t.name?.replace(/^(Upper|Middle|Lower) /, '');
       const rounds = [...(m.trails.some(t => t.name && t.glade) ? [' with glades'] : []), '', ...(list.length ? [' famous'] : [])];
       for (const round of rounds) {
         const famous = round === ' famous';
