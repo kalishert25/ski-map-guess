@@ -658,7 +658,7 @@
   });
 
   /* ---------- steepest trails ---------- */
-  // Find the ten steepest, in any order. t.steep, from the map builder, is the angle of a trail's steepest 100 m.
+  // Find the ten steepest, in any order. t.steep, from the map builder, is the angle of a trail's steepest 50 m.
   const angle = t => `${t.steep.toFixed(1)}\u00b0`;
   function openSteep() {
     if (map.id !== $('mapSelect').value) loadMap(maps.find(m => m.id === $('mapSelect').value));

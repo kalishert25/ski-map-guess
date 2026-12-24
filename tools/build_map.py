@@ -628,6 +628,7 @@ MOUNTAINS = {
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
 WIDTH, MARGIN, Z = 2800, 330, 13
+FINE = 15                                        # elevation tiles 4x as detailed, for how steep the trails are
 LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "hard",
          "expert": "expert", "freeride": "park"}
 
@@ -702,26 +703,26 @@ def split_ways(ways, splits):
         yield w
 
 
-def tile_xy(lat, lon):
-    n = 2 ** Z
+def tile_xy(lat, lon, zoom=Z):
+    n = 2 ** zoom
     return ((lon + 180) / 360 * n,
             (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * n)
 
 
 class Dem:
-    def __init__(self):
-        self.tiles = {}
+    def __init__(self, zoom=Z):
+        self.tiles, self.zoom = {}, zoom          # tiles at different zooms never share a file name, since their numbers differ
 
     def tile(self, x, y):
         if (x, y) not in self.tiles:
-            p = fetch(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{x}/{y}.png",
+            p = fetch(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{self.zoom}/{x}/{y}.png",
                       CACHE / f"{x}-{y}.png")
             a = np.asarray(Image.open(p).convert("RGB")).astype(float)
             self.tiles[x, y] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
         return self.tiles[x, y]
 
     def at(self, lat, lon):
-        fx, fy = tile_xy(np.asarray(lat, float), np.asarray(lon, float))
+        fx, fy = tile_xy(np.asarray(lat, float), np.asarray(lon, float), self.zoom)
         px, py = fx * 256 - .5, fy * 256 - .5
         x0, y0 = np.floor(px).astype(int), np.floor(py).astype(int)
         u, v = px - x0, py - y0
@@ -734,7 +735,7 @@ class Dem:
                 + m[y0+1, x0] * (1-u) * v + m[y0+1, x0+1] * u * v)
 
 
-def steepness(parts, dem, over=100):
+def steepness(parts, dem, over=50):
     """The angle, in degrees, of a trail's steepest stretch of `over` metres (all of it, if it's shorter), measured on the ground."""
     lines, ky = [], 111320.0
     kx = ky * math.cos(math.radians(parts[0][1][0]))
@@ -767,7 +768,7 @@ def steepness(parts, dem, over=100):
                 if ay != by: hit ^= ((ay > py) != (by > py)) & (px < ax + (py - ay) * (bx - ax) / (by - ay))
             return hit
         height = lambda px, py: dem.at(la[0] + py / ky, lo[0] + px / kx)
-        for far in (over, over / 2, over / 4):
+        for far in (over, over / 2):
             drops = [0]
             for turn in np.arange(0, 2 * math.pi, math.pi / 12):
                 dx, dy = far * math.cos(turn), far * math.sin(turn)
@@ -1860,12 +1861,13 @@ def build(mid):
         x, y = place(*finer(*ground(la, lo), 30))      # extra points so lines follow the terrain
         return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
 
+    fine = Dem(FINE)
     out = {"id": mid, "name": cfg["name"], "place": cfg["place"], "image": f"maps/{mid}.webp",
            "width": width, "height": tall,
            "extras": cfg.get("extras", "glades"),
            "trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
                        "length": round(t["length"]),          # metres on the ground
-                       **({"steep": steepness(t["parts"], dem)} if t["name"] else {}),       # for the steepest trails game
+                       **({"steep": steepness(t["parts"], fine)} if t["name"] else {}),       # for the steepest trails game
                        **({"slide": True} if t["slide"] else {}),
                        **({"estimated": True} if t["estimated"] else {}),
                        "parts": [{"area": bool(a), "pts": poly(la, lo),
