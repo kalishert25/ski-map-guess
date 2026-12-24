@@ -164,10 +164,12 @@ Mountains already in the game without buildings stay that way unless the user as
    covers its Upper and Lower pieces, so write "Goat", not "Upper Goat". Tell the user which well-known runs you left out
    and which facts rest on one weak source. If the mountain already has a list, the user may have edited it: ask before
    changing it. With no facts at all, leave the mountain out of the file; it just won't have a Famous round.
+   Do the same for its lifts in `lifts.js`, which **Name the lifts** uses: type, opening year, maker, size and a sourced fun
+   fact for each. Lift Blog has a table of current and removed lifts for most mountains. Leave out what you can't source.
 3. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
    mountains in a temporary folder and confirms they're identical, which matters because they're already checked.
 4. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
-   without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain by clicking
+   without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain (or every lift, if you open `#lifts` first) by clicking
    its middle; each `missed` list should be empty, and so should `unknown`, which lists famous
    names that aren't on the map. It doesn't save scores. Never clear localStorage: the leaderboard there belongs to the user.
 5. Take screenshots of a round and of **Show all names**, and check the console for errors.
@@ -177,4 +179,4 @@ Mountains already in the game without buildings stay that way unless the user as
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
 what you couldn't settle.
 Don't commit unless asked; when you do, include the entry, both map files, its files in `tools/layouts` and
-`tools/widths`, `famous.js` and `index.html`.
+`tools/widths`, `famous.js`, `lifts.js` and `index.html`.
