@@ -447,6 +447,10 @@ MOUNTAINS = {
                    [(43.47430, -73.8161), (43.47435, -73.8165), (43.47455, -73.8165), (43.47460, -73.8162)]],
         "trees": (8, 1.45), "evergreens": (.45, .40), "forest": (.92, .86), "snow": .4,
         "village": (43.465, -73.826, 43.480, -73.8155),            # leaves out the highway and pond to the east
+        "whole_roads": {20627560},                 # up to the lodge, beside the Pony Lift
+        # OSM has only a point for it: the gravel beside the road in the aerial photo
+        "parking": [[(43.47562, -73.81817), (43.47562, -73.81783), (43.47540, -73.81771), (43.47520, -73.81760),
+                     (43.47517, -73.81784), (43.47504, -73.81790), (43.47513, -73.81818), (43.47540, -73.81815)]],
         "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
     },
     "jaypeak": {
@@ -522,6 +526,29 @@ def load_scene(mid, bbox):
     p = fetch("https://overpass-api.de/api/interpreter", CACHE / f"{mid}.scene.json",
               urllib.parse.urlencode({"data": q}).encode())
     return json.loads(p.read_text("utf8"))["elements"]
+
+
+def missing_links(scene, is_road):
+    """The parts of tracks and driveways, not drawn otherwise, that join roads with no other connection."""
+    ways = [e for e in scene if e["type"] == "way" and "highway" in e.get("tags", {})]
+    up = {}
+    def group(p):
+        while up[p] != p: p = up[p]
+        return p
+    def join(points):
+        for p in points: up.setdefault(p, p)
+        for p in points: up[group(p)] = group(points[0])
+    line = lambda e: [(p["lat"], p["lon"]) for p in e["geometry"]]
+    for e in ways:
+        if is_road(e["tags"]): join(line(e))
+    roads, links = set(up), []
+    for e in sorted(ways, key=lambda e: np.hypot(*np.diff(line(e), axis=0).T).sum()):       # the shortest way round first
+        if is_road(e["tags"]) or e["tags"]["highway"] not in ("track", "service"): continue
+        on = [k for k, p in enumerate(line(e)) if p in roads]
+        if len({group(line(e)[k]) for k in on}) > 1:
+            join([line(e)[k] for k in on])
+            links.append({"type": "way", "tags": {"highway": "service"}, "geometry": e["geometry"][on[0]:on[-1] + 1]})
+    return links
 
 
 def split_ways(ways, splits):
@@ -640,7 +667,8 @@ def tree_sprites(size, rnd, bright=1, variants=14):
 
 
 WALLS = [(118, 82, 58), (134, 98, 70), (104, 78, 64), (126, 66, 52), (112, 110, 104)]    # timber, a red one, stone
-ROADS = {"secondary": 17, "residential": 10, "service": 8}                                # metres, drawn wide to be seen
+ROADS = {"secondary": 17, "tertiary": 13, "residential": 10, "service": 8}                # metres, drawn wide to be seen
+ROAD_LIKE = {"trunk": "secondary", "primary": "secondary", "unclassified": "tertiary"}     # OSM's other road types, drawn as these
 CARS = [(178, 52, 44), (52, 84, 132), (60, 64, 70), (226, 228, 230), (120, 126, 132), (70, 104, 88)]
 
 
@@ -1249,7 +1277,6 @@ def build(mid):
     # --- the base village, for mountains that ask for it
     if cfg.get("village"):
         dice = random.Random(11)
-        runs = np.asarray(cut) > 0
         stand = lambda f, y, draw: props.append((-y if layout else f, draw))
         pole = lambda r, f: tuple(map(float, screen(r, f)))
         inside = lambda r, f: r.min() > r0 + 20 and r.max() < r1 - 20 and f.min() > f0 + 20 and f.max() < f1 - 20
@@ -1330,7 +1357,18 @@ def build(mid):
                     for pts in raised(foot, tall * s * 1.75): d.polygon(pts, fill=1)
                     add_building(r, f, foot, tall, wall, lit); break
                 else: print(f"left out {name}: no clear spot near its terminal")
-        for e in load_scene(mid, cfg["bbox"]):
+        runs = np.asarray(cut) > 0
+        scene = load_scene(mid, cfg["bbox"])
+        is_road = lambda t: ROAD_LIKE.get(t.get("highway"), t.get("highway")) in ROADS and t.get("service") not in ("driveway", "parking_aisle")
+        spot_of = lambda p: (p["lat"], p["lon"])
+        scene = scene + missing_links(scene, is_road)
+        scene += [{"type": "way", "tags": {"amenity": "parking"}, "geometry": [{"lat": la, "lon": lo} for la, lo in [*lot, lot[0]]]}
+                  for lot in cfg.get("parking", [])]
+        meets = {}                               # how many roads pass each point
+        for e in scene:
+            if e["type"] == "way" and is_road(e.get("tags", {})):
+                for at in {spot_of(p) for p in e["geometry"]}: meets[at] = meets.get(at, 0) + 1
+        for e in scene:
             t = e.get("tags", {})
             if e["type"] == "node":
                 continue
@@ -1339,15 +1377,22 @@ def build(mid):
                 continue
             r, f = ground(la, lo)
             if f.min() > allf.max() + 250: continue       # lost in the hills behind
-            if t.get("highway") in ROADS and t.get("service") not in ("driveway", "parking_aisle"):
+            if is_road(t):
+                road = ROAD_LIKE.get(t["highway"], t["highway"])
+                joined = [meets[spot_of(e["geometry"][k])] > 1 for k in (0, -1)]
                 u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))])
                 every = np.union1d(u, np.arange(0, u[-1], 10)); r, f = np.interp(every, u, r), np.interp(every, u, f)
                 keep = (r > r0 + 5) & (r < r1 - 5) & (f > f0 + 5) & (f < min(f1 - 5, allf.max() + 250))
-                if t["highway"] == "service":     # a road along a run would look like a trail
+                if road == "service" and e.get("id") not in cfg.get("whole_roads", ()):     # a road along a run would look like a trail; one that just crosses it is fine
+                    seen = keep.copy()
                     keep[keep] = ~runs[((f[keep] - f0) * ms).astype(int), ((r[keep] - r0) * ms).astype(int)]
+                    for gap in np.split(np.arange(len(r)), np.flatnonzero(np.diff(keep.astype(int))) + 1)[1:-1]:
+                        if seen[gap].all() and every[gap[-1]] - every[gap[0]] < 100: keep[gap] = True
                 for some in np.split(np.arange(len(r)), np.flatnonzero(np.diff(keep.astype(int))) + 1):
-                    if keep[some[0]] and every[some[-1]] - every[some[0]] > 40:
-                        flat.append((t["highway"], r[some], f[some])); clear(r[some], f[some], 26 if t["highway"] == "secondary" else 18)
+                    # no scraps, but a short piece that joins other roads stays: OSM splits roads at bridges
+                    tied = [j for j, k, n in zip(joined, (0, -1), (0, len(r) - 1)) if some[k] == n]
+                    if keep[some[0]] and len(some) > 1 and (every[some[-1]] - every[some[0]] > 40 or tied and all(tied)):
+                        flat.append((road, r[some], f[some])); clear(r[some], f[some], {"secondary": 26, "tertiary": 22}.get(road, 18))
             elif not inside(r, f):
                 continue
             elif "building" in t:
@@ -1452,7 +1497,7 @@ def build(mid):
             t = np.union1d(np.linspace(0, u[-1], max(2, int(u[-1] / 15))), u)
             x, y = screen(np.interp(t, u, r), np.interp(t, u, f))
             return [(float(a) * 2, float(c) * 2) for a, c in zip(x, y)]
-        order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "secondary": 4}
+        order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "tertiary": 4, "secondary": 5}
         flat.sort(key=lambda z: order[z[0]])
         for kind, r, f in flat:
             p = trace(r, f)
@@ -1462,7 +1507,11 @@ def build(mid):
                 d.polygon(p, fill=(158, 166, 174)); d.line(p, fill=(240, 245, 249), width=4)
         roads = [(k, trace(r, f)) for k, r, f in flat if k in ROADS]
         for grow, c in ((5, (240, 245, 249)), (0, (134, 142, 150))):         # snowbanks first
-            for k, p in roads: d.line(p, fill=c, width=max(2, round(ROADS[k] * s * 2)) + grow, joint="curve")
+            if not grow:                         # traced lots open onto the road they touch, with no snowbank between
+                for lot in cfg.get("parking", []): d.polygon(trace(*ground(*np.array([*lot, lot[0]]).T)), fill=(158, 166, 174))
+            for k, p in roads:
+                wide = max(2, round(ROADS[k] * s * 2)) + grow; d.line(p, fill=c, width=wide, joint="curve")
+                for x, y in p: d.ellipse((x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2), fill=c)     # no cracks at bends or joins
         for k, p in roads:
             if k == "secondary": d.line(p, fill=(214, 200, 140), width=1)
         for kind, r, f in flat:
