@@ -5,32 +5,32 @@
 // Facts come from the same two unless a source is given.
 window.LIFTS = {
   gore: {
-    'Northwoods Gondola': ['Gondola for 8', 1999, 'Poma', 7208, 1703, 6.6, 'It opened a whole new peak. Bear Mountain got its first four trails along with the gondola in 1999. The old red gondola, a four-seat Von Roll from the 1960s, went to the top of Gore instead.'], // skimag.com, Gore's Encore; Wikipedia
-    'Adirondack Express': ['High-speed quad', 2014, 'Leitner-Poma', 7079, 1494, 6.4, 'The first lift up this side was the East Chair, called the longest in the East when Gore opened in 1964. Next came a real oddity from Von Roll: a high-speed triple, the only one in the East.'], // nyskiblog.com timeline; "East Chair": a regular Gore skier
-    'North Quad': ['Quad', 1997, 'Garaventa CTEC', 3750, 733, 8.3, 'It has a twin. The Straight Brook Quad, up near the summit, is almost exactly the same lift. This is also one of Gore\u2019s oldest lift lines, with chairs since the 1960s, soon after the original East Chair.'],
-    'Topridge Quad': ['Quad', 2025, 'Skytrac', 4037, 997, 9, 'It\u2019s a mix of two companies: Skytrac chairs and stations on Leitner-Poma towers. Once you ski down here, riding it is the only way back out.'],
-    'Village Chair': ['Triple', 2007, 'Partek', null, null, null, 'New York\u2019s first ski tow was built at the Ski Bowl in 1935. It was a rope pulled by a 1929 Buick. Ten rides cost a quarter, and a boy of about 13 ran it.'], // stories-from-open-space.org; adirondack.net
-    'Hudson Chair': ['High-speed quad', 2024, 'Leitner-Poma', 3550, 891, 3.2, 'It links the old Ski Bowl to the rest of Gore. People used to come here to ski by train. The first snow train brought 378 of them from Schenectady in March 1934.'], // adirondack.net; stories-from-open-space.org
+    'Northwoods Gondola': ['Gondola for 8', 1999, 'Poma', 7208, 1703, 6.6, 'When this opened in 1999, it took skiers to a whole new peak, Bear Mountain, with four new trails. The old red gondola, a four-seat Von Roll from the 1960s, went to the top of Gore instead.'], // skimag.com, Gore's Encore; Wikipedia
+    'Adirondack Express': ['High-speed quad', 2014, 'Leitner-Poma', 7079, 1494, 6.4, 'The first lift up here was a double called the East Chair, said to be the longest in the East in 1964. Next came a real oddity from a company called Von Roll: a high-speed triple, the only one in the East.'], // nyskiblog.com timeline; "East Chair": a regular Gore skier
+    'North Quad': ['Quad', 1997, 'Garaventa CTEC', 3750, 733, 8.3, 'The old double that it replaced was one of Gore\u2019s first lifts. It ran from 1963 to 1997. The new one has a twin: the Straight Brook Quad, up near the summit, is almost exactly the same.'],
+    'Topridge Quad': ['Quad', 2025, 'Skytrac', 4037, 997, 9, 'The chairs and stations were made by Skytrac, but the towers were made by another company, Leitner-Poma. If you ski down to the bottom of this lift, riding it is the only way back out.'],
+    'Village Chair': ['Triple', 2007, 'Partek', null, null, null, 'This is the beginner chair at the Ski Bowl, Gore\u2019s second base, down in town. New York\u2019s first ski tow was built there in 1935. It was a rope pulled by an old Buick, and ten rides cost a quarter.'], // stories-from-open-space.org; adirondack.net
+    'Hudson Chair': ['High-speed quad', 2024, 'Leitner-Poma', 3550, 891, 3.2, 'It goes up from the Ski Bowl, an old ski area down in town that\u2019s now part of Gore. People used to get there by train. The first snow train brought 378 skiers from Schenectady in March 1934.'], // adirondack.net; stories-from-open-space.org
     'Burnt Ridge Quad': ['High-speed quad', 2008, 'Leitner-Poma', 6096, 1437, 5.5, 'This was Gore\u2019s first high-speed quad. It\u2019s built to go about 12 miles an hour, and it often runs faster than the Adirondack Express because the skiers here are more advanced.'], // running speed: a regular Gore skier
-    'Sunway': ['Quad', 2020, 'Skytrac', 3232, 591, 7.2, 'The old double had a stop halfway up, so beginners could get off early. Then the trail at the top was made easier, and nobody needed the stop anymore.'],
+    'Sunway': ['Quad', 2020, 'Skytrac', 3232, 591, 7.2, 'The two-seat chair that used to run here had a stop halfway up, so beginners could get off early. Then a trail higher up was made easier, and nobody needed the stop anymore.'],
     'J-Bar': ['J-bar', 1963, 'Hall', 358, 35, null, 'A T-bar pulls two people at a time, but a J-bar pulls only one, so there aren\u2019t many left. This one is Gore\u2019s oldest lift that still runs. It climbs just 35 feet.'],
-    'Bear Cub': ['Quad', 2023, 'Skytrac', 1914, 226, 5.5, 'Beginners used to learn on the Gore-E Gully chair, a double from 1964, way over where The Gully is now. The Poma came to Bear Cub in 1997, but it was already an old lift that Gore had fixed up.'], // Gore's 2002 management plan, table 2-3 (extapps.dec.ny.gov); where the chair was: a regular Gore skier
-    'High Peaks Quad': ['Quad', 2020, 'Leitner-Poma', 3537, 902, 7.9, 'Only two chairs go up to the top of Gore, this one and Straight Brook. The old High Peaks chair was cut short in 1995. The new one goes all the way up again.'],
-    'Straight Brook Quad': ['Quad', 1995, 'Garaventa CTEC', 2755, 913, 6.1, 'This is the ride to The Rumor. It runs right beside the path of the old red gondola, which carried people up here until 1999.'], // Wikipedia
+    'Bear Cub': ['Quad', 2023, 'Skytrac', 1914, 226, 5.5, 'This is a beginner chair. Beginners also used to have a tiny chair called Gore-E Gully, over by the trail that\u2019s now The Gully. It was from the 1960s and ran until 2008. The ride took under two minutes.'], // Gore-E Gully: Lift Blog (1966 to 2008); the state's 2002 plan says 1964. Where it was: a regular Gore skier
+    'High Peaks Quad': ['Quad', 2020, 'Leitner-Poma', 3537, 902, 7.9, 'Only two chairs go up to the top of Gore, this one and Straight Brook. The old two-seater here was shortened in 1995, so it didn\u2019t go as high. The new one goes all the way up again.'],
+    'Straight Brook Quad': ['Quad', 1995, 'Garaventa CTEC', 2755, 913, 6.1, 'This is the ride to The Rumor, one of Gore\u2019s steepest trails. It runs right beside the path of the old red gondola, which carried people up here until 1999.'], // Wikipedia
   },
   whiteface: {
     'Freeway': ['Double', 1978, 'Hall', 3935, 1458, 8.5, 'It opened in time for the 1980 Winter Olympics, when the ski races were held here. It\u2019s now Whiteface\u2019s oldest lift.'],
     'Cloudsplitter Gondola': ['Gondola for 8', 1999, 'Doppelmayr', 8487, 2432, 7, 'You go down for a little while in the middle of the ride up. \u201cCloud-splitter\u201d is what people say Tahawus means, an old name for Mount Marcy, New York\u2019s highest peak.'], // Wikipedia, Mount Marcy
     'Warhorse': ['Quad', 2021, 'Skytrac', 1838, 322, 4.1, 'It\u2019s named after Andrew Weibrecht, a local skier who won two Olympic medals. His nickname is Warhorse because of how hard he attacks a race course.'], // lakeplacidlegacysites.com, Jan 2022
     'Little Whiteface': ['Double', 2025, 'Skytrac', 4497, 1555, 8.2, 'There used to be two chairlifts here, side by side on the same towers. Now it\u2019s just this one.'],
-    'Falcon Flyer': ['Quad', 2020, 'Skytrac', 1674, 249, 3.7, 'It has a moving carpet that carries you along as the chair comes around, which makes it much easier for beginners to get on.'], // whiteface.com
+    'Falcon Flyer': ['Quad', 2020, 'Skytrac', 1674, 249, 3.7, 'This is a good lift for beginners. It has a moving carpet that carries you along as the chair comes around, which makes it much easier to get on.'], // whiteface.com
     'Face Lift': ['High-speed quad', 2002, 'Doppelmayr CTEC', 6254, 1316, 6.3, 'Look down on the way up. One of the towers stands in a stream.'],
     'Summit Quad': ['Quad', 1997, 'Garaventa CTEC', 4290, 1852, 8.6, 'This one is steep. It climbs 1,852 feet, more than any other chairlift at Whiteface, and only the gondola beats it.'],
     'Lookout Mountain': ['Triple', 2008, 'Doppelmayr CTEC', 4125, 1560, 8.3, 'The hill is so rocky near the top that one tower is anchored right to the bedrock. The lift opened with three new trails of its own.'],
     'The Notch': ['High-speed quad', 2023, 'Doppelmayr', 4382, 719, 4.4, 'It turns a corner. A steep hillside was in the way, so the lift bends partway up, with one loop of cable below the turn and another above it.'],
   },
   madriver: {
-    'Practice Slope Chair': ['Double', 1972, 'Mueller', 1319, 288, 2.7, 'Mad River\u2019s lifts once had a porcupine problem. In 1957, workers had to fight them off because they kept chewing the rubber on the lift towers.'],
+    'Practice Slope Chair': ['Double', 1972, 'Mueller', 1319, 288, 2.7, 'This is the short lift for practicing near the bottom. Mad River\u2019s lifts once had a porcupine problem. In 1957, workers had to fight them off because they kept chewing the rubber on the towers.'],
     'Sunnyside Chair': ['Double', 1961, 'Mueller', 4300, 1405, null, 'Is it still the same lift? The bottom station was replaced in the 1980s, the towers and chairs in 1998, and the middle station in 2024.'],
     'Birdland Chair': ['Double', 1966, 'Mueller', 2400, 500, 4.8, 'The easier trails around it are named after birds: Duck, Robin, Wren, Lark, Loon and Partridge.'],
     'Single Chair': ['Single', 1948, 'American Steel & Wire', 5234, 1972, 8.7, 'You ride up alone, one person to a chair. When it needed rebuilding in 2007, a two-seat chair would have cost less. The skiers who own the mountain raised about $1.7 million to rebuild the single instead.'], // madriverglen.com; savingplaces.org
@@ -38,7 +38,7 @@ window.LIFTS = {
   },
   plattekill: {
     'Sunshine Triple Chair': ['Triple', 1974, 'Hall', 2668, 844, 5.6, 'For about 50 years, a big hanging weight kept this lift\u2019s cable tight. In 2026 it was finally swapped for hydraulics.'],
-    'Northface Double Chair': ['Double', 2002, 'Hall', null, null, null, 'It used to live just down the road. Until 1999, this chair carried skiers to the top of Belleayre.'],
+    'Northface Double Chair': ['Double', 2002, 'Hall', null, null, null, 'It used to be at Belleayre, another ski area just down the road. It carried skiers to the top there until 1999.'],
   },
   belleayre: {
     'Hawk Quad': ['Quad', 1999, 'Garaventa CTEC', 3635, 945, 8.1, 'It used to be called the Tomahawk. There\u2019s a stop partway up, so you can get off early.'],
@@ -59,15 +59,15 @@ window.LIFTS = {
     'Highlands Poma': ['Poma', null, 'Poma', null, null, null, 'It was a tiny one, with only three towers. It had been taken out by 2025.'],
   },
   stowe: {
-    'Sensation Quad': ['High-speed quad', 2005, 'Leitner-Poma', 5889, 1454, 5.4, 'Spruce Peak got a big makeover, with four new lifts between 2004 and 2006. This is the longest of the chairs.'],
+    'Sensation Quad': ['High-speed quad', 2005, 'Leitner-Poma', 5889, 1454, 5.4, 'Stowe has two mountains, Mount Mansfield and Spruce Peak. This one is on Spruce Peak, which got a big makeover with four new lifts between 2004 and 2006.'],
     'Gondola': ['Gondola for 8', 1991, 'Poma', 7664, 2100, 6.4, 'The cabins have Doppelmayr logos on them, but the lift was made by Poma, a rival company. The logos went on when the cabins were fixed up.'],
     'FourRunner Quad': ['High-speed quad', 2011, 'Doppelmayr', 5882, 2046, 5.9, 'The first chairlift on this side of Stowe opened in 1940 and was called the longest and highest in the world. It broke down on its first day, with dozens of reporters on it.'],
     'Toll House Double': ['Double', 1983, 'Doppelmayr', 6400, 890, 12.8, 'Bring a snack. At almost 13 minutes, it\u2019s the longest ride at Stowe. This is also where Stowe\u2019s first lift started, a rope tow in 1937.'],
     'Sunrise Six': ['High-speed six-seater', 2022, 'Doppelmayr', 4476, 1214, 4.5, 'It\u2019s Stowe\u2019s first chair with six seats. At the end of the day, all the chairs can come off the cable and park at the bottom.'],
     'Lookout Double': ['Double', 1979, 'Riblet', 5341, 1750, 10.7, 'This lift is so big that its top station needed two extra legs. The ride takes almost 11 minutes, while the FourRunner next door goes higher in six.'],
     'Over Easy Gondola': ['Gondola', 2006, 'Leitner-Poma', 1483, 15, 1.9, 'It climbs 15 feet. That\u2019s it. It\u2019s only there to carry people across the road between Mount Mansfield and Spruce Peak.'],
-    'Sunny Spruce Quad': ['High-speed quad', 2004, 'Leitner-Poma', 3769, 865, 3.4, 'It was the first high-speed chair on the Spruce Peak side of Stowe.'],
-    'Meadows Quad': ['Quad', 2014, 'Doppelmayr', 1734, 432, 4.3, 'Stowe used to have an alpine slide on this side of the road. In the summer, you rode a sled down a track.'],
+    'Sunny Spruce Quad': ['High-speed quad', 2004, 'Leitner-Poma', 3769, 865, 3.4, 'Stowe has two mountains, Mount Mansfield and Spruce Peak. This was the first high-speed chair on the Spruce Peak side.'],
+    'Meadows Quad': ['Quad', 2014, 'Doppelmayr', 1734, 432, 4.3, 'It\u2019s on Spruce Peak, across the road from Stowe\u2019s main mountain. There used to be an alpine slide on that side. In the summer, you rode a sled down a track.'],
     'Adventure Triple': ['Triple', 2004, 'Leitner-Poma', 980, 127, 3.3, 'It\u2019s the slowest lift at Stowe, on purpose. It moves at 300 feet a minute so beginners can get on and off.'],
   },
   killington: {
@@ -76,27 +76,27 @@ window.LIFTS = {
     'K-1 Express Gondola': ['Gondola for 8', 1997, 'Poma', 6453, 1642, 6.5, 'Killington Peak\u2019s first lift was a chairlift from 1960. That summer they hung two gondola cabins on it for sightseers, and stopped the whole lift every time one got to the end.'],
     'Ramshead Express Quad': ['High-speed quad', 1996, 'Poma', 5499, 1073, 5, 'The first Ramshead chair broke down in its first winter. Workers called three cities to find parts, then drove through a snowstorm to meet the planes. The parts got here before sunrise.'],
     'North Ridge Quad': ['Quad', 2019, 'Leitner-Poma', 2295, 587, 5.1, 'Killington tries to open early every year, and it starts up high. The lift on this spot is usually one of the first to run in the whole country each winter.'],
-    'Skye Peak Express Quad': ['High-speed quad', 2008, 'Leitner-Poma', 4926, 1525, 4.9, 'If you\u2019re at the bottom of Bear Mountain, this is the best way to get back to the rest of Killington. That\u2019s why the line can get long.'],
-    'Snowshed Express Quad': ['High-speed quad', 1987, 'Yan', 3532, 549, 3.9, 'It\u2019s Killington\u2019s oldest high-speed chair. The company that built it was Yan, but in 1994 Poma came in and replaced the parts that grip the cable.'],
+    'Skye Peak Express Quad': ['High-speed quad', 2008, 'Leitner-Poma', 4926, 1525, 4.9, 'It starts at the bottom of Bear Mountain, off to one side of Killington. It\u2019s the best way to get back to the rest of the ski area, so the line can get long.'],
+    'Snowshed Express Quad': ['High-speed quad', 1987, 'Yan', 3532, 549, 3.9, 'This is the fast lift on Snowshed, the big beginner slope. It\u2019s Killington\u2019s oldest high-speed chair. A company called Yan built it, and in 1994 another one, Poma, replaced the parts that grip the cable.'],
     'Snowdon Six Express': ['High-speed six-seater', 2018, 'Leitner-Poma', 4428, 1114, 4.4, 'Each chair has a bubble you can pull down to stay out of the wind.'],
-    'Needle\u2019s Eye Express Quad': ['High-speed quad', 1996, 'Poma', 3590, 990, 4, 'It\u2019s one of three lifts that go up almost side by side from the middle of the Skyeship.'],
-    'Canyon Quad': ['Quad', 'Early 1990s', 'Yan', 3638, 1193, null, 'This one is a mix. The stations are Yan and came from Steamboat, in Colorado. The towers and chairs are Poma.'],
+    'Needle\u2019s Eye Express Quad': ['High-speed quad', 1996, 'Poma', 3590, 990, 4, 'It\u2019s one of three lifts that go up almost side by side. They all start by the middle station of the Skyeship, Killington\u2019s longest gondola.'],
+    'Canyon Quad': ['Quad', 'Early 1990s', 'Yan', 3638, 1193, null, 'This one is a mix. The stations were made by a company called Yan and came from Steamboat, a ski area in Colorado. The towers and chairs were made by another company, Poma.'],
     'Bear Mountain Quad': ['Quad', 1979, 'Yan', 2858, 1184, 5.2, 'This is the lift to Outer Limits, Killington\u2019s famous bump run. It was born a triple. In 1984 they rebuilt it with four seats to a chair.'],
-    'Snowshed Double': ['Double', 1987, 'Yan', 3280, 529, 7.3, 'Look at the towers. Some were made by Yan, and others are left over from an older Poma lift. In the 1960s there were three doubles on this slope, and this is the last.'],
+    'Snowshed Double': ['Double', 1987, 'Yan', 3280, 529, 7.3, 'Snowshed is Killington\u2019s big beginner slope. It has had several two-seat chairs over the years, and this is the only one left. Some of its towers are even left over from an older lift.'],
     'Superstar Express Six': ['High-speed six-seater', 2025, 'Doppelmayr', 3459, 1201, 3.5, 'It cost about $12 million. While it was being built, the World Cup ski races that Killington usually hosts went to Colorado for a year.'], // vermontbiz.com
     'Snowdon Triple': ['Triple', 1973, 'Heron-Poma', 4435, 1070, 9.9, 'It ran for 53 winters and took its last ride in March 2026. A new quad opened in its place that November.'], // unofficialnetworks.com, Nov 2026
-    'Northbrook Quad': ['Quad', 1996, 'Poma', 2279, 401, 5.1, 'It\u2019s a connector. It\u2019s here to get you from Skye Peak back over to Snowshed.'],
-    'South Ridge Quad': ['Quad', 2018, 'Poma', 3979, 863, null, 'The old lift here was shaped like a triangle. The chairs turned a corner halfway up, then came down a different way. This one is a plain straight line, built from the old Snowdon Quad.'],
-    'Alpine Training Venue Poma': ['Poma', 2018, 'Poma', 2000, 462, null, 'It\u2019s older than it looks. This was one of the two lifts running on Killington\u2019s first day in 1958, when the whole ski area took in $25.50.'],
+    'Northbrook Quad': ['Quad', 1996, 'Poma', 2279, 401, 5.1, 'It\u2019s a short connector between two parts of the ski area. It gets you from Skye Peak back over to Snowshed, the beginner slope.'],
+    'South Ridge Quad': ['Quad', 2018, 'Poma', 3979, 863, null, 'The old lift here was shaped like a triangle. The chairs turned a corner halfway up, then came down a different way. This one is a plain straight line, and it used to run on another part of Killington.'],
+    'Alpine Training Venue Poma': ['Poma', 2018, 'Poma', 2000, 462, null, 'It\u2019s on the hill where ski racers train, and it\u2019s older than it looks. It was one of the two lifts running on Killington\u2019s first day in 1958, when the whole ski area took in $25.50.'],
   },
   snowridge: {
-    'Snow Pocket T-Bar': ['T-bar', 1958, 'Hall', null, null, null, 'Before the T-bar there was a Poma here, put up in 1954. It\u2019s said to be the first one sold in the United States.'], // tughill.org history of Snow Ridge
+    'Snow Pocket T-Bar': ['T-bar', 1958, 'Hall', null, null, null, 'Before the T-bar there was a Poma here, a lift that pulls you up by a disk between your legs. It was put up in 1954, and it\u2019s said to be the first one sold in the United States.'], // tughill.org history of Snow Ridge
     'North Chair': ['Double', 1960, 'Hall', null, null, null, 'Lift fans call it a Frankenlift, because it\u2019s put together with parts from several companies. After a tornado hit in 2023, it was the last lift to get running again.'],
     'Little Mountain Chair': ['Double', 1964, 'Hall', 1198, 218, null, 'A tornado with 140 mph winds hit Snow Ridge in August 2023, and this lift was one of the worst damaged. Volunteers and other ski areas helped put the mountain back together that fall.'],
     'Ridge Runner Chair': ['Double', 1996, 'Hall', null, null, null, 'For a while you could pick how to get up. The chair went in right next to a T-bar that went the same way.'],
   },
   hickory: {
-    'T-Bar': ['T-bar', 1964, 'Hall', 1734, 325, null, 'Skiers from the 10th Mountain Division, the Army\u2019s ski troops, started Hickory in 1946. It has never had a chairlift.'], // adirondackexplorer.org; nyskiblog.com
+    'T-Bar': ['T-bar', 1964, 'Hall', 1734, 325, null, 'Hickory has never had a chairlift, so every lift here pulls you up on your skis. It was started in 1946 by skiers from the 10th Mountain Division, the Army\u2019s ski troops.'], // adirondackexplorer.org; nyskiblog.com
     'Poma 1': ['Poma', null, 'Poma', 2200, null, 4.7, 'You can get off in the middle or ride to the end. Above the middle there are only three more towers. The lodge has a long front porch where you can sit and watch it.'], // nyskiblog.com; adirondackexplorer.org
     'Poma 2': ['Poma', null, 'Poma', 2400, null, null, 'This is the one that takes you to the top. The lifts sat still for about eight years, until fans helped get them running again in January 2024.'], // adktaste.com; snowbrains.com
     'Pony Lift': ['Rope tow', null, null, null, 45, 1.8, 'It\u2019s the beginner lift. It climbs about 45 feet, on a mountain known for being steep.'], // skiresort.info
@@ -107,12 +107,12 @@ window.LIFTS = {
     'Bonaventure Quad': ['Quad', 1987, 'Doppelmayr', 4650, 1370, 9.5, 'Look up when you get off. The tram\u2019s cables go right over the top of this lift.'],
     'Taxi Quad': ['Quad', 2012, 'Doppelmayr', 1778, 312, null, 'A short taxi ride can still be pricey. It\u2019s about a third of a mile long and cost a little over a million dollars.'],
     'Jet Triple Chair': ['Triple', 1985, 'Doppelmayr', 3500, 1160, 7.3, 'Before the chair there was the Jet T-bar. One skier remembers that it would launch you right off the ground at the start.'],
-    'Metro Quad': ['Quad', 2002, 'Doppelmayr', 2835, null, null, 'It\u2019s spent its whole life in Vermont. Before Jay Peak, it ran at Sugarbush.'],
+    'Metro Quad': ['Quad', 2002, 'Doppelmayr', 2835, null, null, 'It\u2019s spent its whole life in Vermont. Before Jay Peak, it ran at Sugarbush, another ski area.'],
     'Village Double Chair': ['Double', 1995, 'Hall and Borvig', 2396, null, null, 'It came from Camelback, in Pennsylvania. It\u2019s a mix of two companies: the stations at each end are Borvig, and the towers and chairs are Hall.'],
   },
   smuggs: {
     'Madonna 1 Lift': ['Double', 1963, 'Hall', 6719, 2150, null, 'It was put up by helicopter, and it climbs more than 2,000 feet. It\u2019s still just two seats wide, so it can only carry about 800 people an hour.'],
-    'Sterling Lift': ['Double', 1964, 'Hall', 5700, 1500, null, 'The Long Trail, which hikers follow all the way across Vermont, goes right through the top station. Stowe is just over the ridge, but in winter it\u2019s about an hour\u2019s drive.'],
+    'Sterling Lift': ['Double', 1964, 'Hall', 5700, 1500, null, 'The Long Trail, which hikers follow all the way across Vermont, goes right through the top station. Another big ski area, Stowe, is just over the ridge, but in winter it\u2019s about an hour\u2019s drive.'],
     'Madonna 2 Lift': ['Double', 1979, 'Hall', 4567, 1159, 9.1, 'In the 1960s the whole ski area was renamed Madonna Mountain, after a ski town in Italy called Madonna di Campiglio. The lifts kept the name.'],
     'Village Lift': ['Double', 1967, 'Hall', 5155, 1065, null, 'Beginners can hop off partway, right before it gets steep. The top station is anchored to solid rock.'],
     'Mogul Mouse\u2019s Magic Lift': ['Double', 1993, 'Hall', 4595, null, null, 'It came from Timber Ridge, a Vermont ski area that had closed.'],
@@ -126,12 +126,12 @@ window.LIFTS = {
     'Thunder Quad Chair': ['High-speed quad', 2022, 'Leitner-Poma', 3645, 1454, 3.6, 'It goes up right beside one of the tram\u2019s towers, so you might see the tram fly over. It was the first lift at Jackson with chairs made in Europe.'],
     'Teewinot High Speed Quad': ['High-speed quad', 1996, 'Poma', 2679, 405, 2.7, 'It was Jackson Hole\u2019s first high-speed chair. It\u2019s on the beginner slopes, not the steep stuff.'],
     'Casper Bowl High Speed Quad': ['High-speed quad', 2012, 'Leitner-Poma', 3389, 1041, 3.4, 'Jackson Hole is famous for steep, scary runs. This lift is where you go for the medium ones.'],
-    'Sublette Quad Chair': ['High-speed quad', 2024, 'Leitner-Poma', 4005, 1600, 4, 'After the old tram closed in 2006, this was part of the long way to the top. You rode the Bridger Gondola, then Thunder, then Sublette, and then one more chair.'],
+    'Sublette Quad Chair': ['High-speed quad', 2024, 'Leitner-Poma', 4005, 1600, 4, 'The tram is the quick way to the top of Jackson Hole. When the old one closed in 2006, you had to ride the Bridger Gondola, then Thunder, then Sublette, and then one more chair.'],
     'Marmot Double': ['Double', 2011, 'Doppelmayr CTEC', 3281, 1208, 6.9, 'It started out as a stand-in for the tram. When the old tram closed, this chair was built near the summit so people could still ski up there. Then the new tram opened, and it was moved down here.'], // Wikipedia
-    'Union Pass Quad': ['Quad', 2000, 'Garaventa CTEC', 1814, 255, 4, 'It took over from a Poma that pulled people up here through the 1990s.'],
+    'Union Pass Quad': ['Quad', 2000, 'Garaventa CTEC', 1814, 255, 4, 'It took over from a Poma, a lift that pulls you uphill by a disk between your legs. That one ran through the 1990s.'],
     'Moose Creek Quad': ['Quad', 2000, 'Garaventa CTEC', 1208, 187, 2.7, 'It\u2019s Jackson\u2019s shortest chairlift, with only 20 chairs.'],
     'Teton Lift': ['High-speed quad', 2015, 'Doppelmayr', 4069, 1722, 4.1, 'It opened for the resort\u2019s 50th birthday. Before that, you had to hike to ski here.'], // jacksonhole.com
-    'Eagle\u2019s Rest': ['Quad', 2019, 'Skytrac', 1584, 281, 4, 'It was the first Skytrac lift in Wyoming. It\u2019s squeezed in between two gondolas, the Bridger and the Sweetwater.'],
+    'Eagle\u2019s Rest': ['Quad', 2019, 'Skytrac', 1584, 281, 4, 'It was the first lift in Wyoming made by a company called Skytrac. It\u2019s squeezed in between two gondolas, the Bridger and the Sweetwater.'],
     'Sweetwater Gondola': ['Gondola for 8', 2016, 'Doppelmayr', 4339, 1275, 7.5, 'It stops partway at Solitude Station, which has its own beginner area up on the mountain. So first-timers can ride a gondola to their lesson.'],
   },
 };
