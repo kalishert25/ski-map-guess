@@ -249,6 +249,8 @@ MOUNTAINS = {
             ("Bucky's Run", "easy", [(42.20356, -74.21083), (42.20385, -74.21025), (42.20402, -74.20979),
                                      (42.20412, -74.20936), (42.20425, -74.20886)]),
         ],
+        # no longer runs (OSM: closed in 2016), kept on purpose. The ends are OSM's, the points between are for towers
+        "add_lifts": [("Highlands Poma", "platter", [(42.19688, -74.21050), (42.19641, -74.21065), (42.19594, -74.21081), (42.19547, -74.21096)])],
         "levels": {"Grand Concourse": "easy", "Which Way Glades": "hard"},
         "skip_ways": set(),
         "glades": set(),
@@ -1041,6 +1043,8 @@ def build(mid):
     added = [{"id": f"added {name}", "geometry": [{"lat": la, "lon": lo} for la, lo in pts],
               "tags": {"name": name, "piste:type": "downhill", "piste:difficulty": level}}
              for name, level, pts in cfg.get("add", [])]
+    added += [{"id": f"added {name}", "geometry": [{"lat": la, "lon": lo} for la, lo in pts], "tags": {"name": name, "aerialway": kind}}
+              for name, kind, pts in cfg.get("add_lifts", [])]
     for w in [*split_ways(load_osm(mid, cfg["bbox"]), cfg.get("split", {})), *added]:
         if w["id"] in cfg["skip_ways"]:
             continue
