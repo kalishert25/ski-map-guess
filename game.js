@@ -2,13 +2,14 @@
 (() => {
   const MISS = 5000, SKIP = 15000, TRIES = 3, REACH = 16; // ms, ms, guesses, click radius in px
   const LENGTH_BIAS = 0.5; // how much longer trails are favoured: 0 = not at all, 0.5 = 4x as long is about 2x as likely, 1 = about 4x
-  const LEVELS = { easy: 'Easier', mid: 'More difficult', hard: 'Most difficult', expert: 'Expert', park: 'Freestyle', none: 'Unrated' };
-  const DIAMOND = x => `<path d="M${x} 1l7 9-7 9-7-9z"/>`;
+  const LEVELS = { easy: 'Easier', mid: 'More difficult', hard: 'Most difficult', expert: 'Expert', triple: 'Extreme', park: 'Freestyle', none: 'Unrated' };
+  const DIAMONDS = (...xs) => `<path d="${xs.map(x => `M${x} 2.2l6.1 7.8-6.1 7.8-6.1-7.8z`).join('')}"/>`; // one shape, so only its outside is outlined
   const SYMBOLS = { // [width, shape], all 20 tall
     easy: [20, '<circle cx="10" cy="10" r="8.5"/>'],
     mid: [20, '<rect x="2" y="2" width="16" height="16"/>'],
-    hard: [16, DIAMOND(8)],
-    expert: [31, DIAMOND(8) + DIAMOND(23)],
+    hard: [16, DIAMONDS(8)],
+    expert: [25, DIAMONDS(8, 17)],
+    triple: [34, DIAMONDS(8, 17, 26)],
     park: [30, '<rect x="1.5" y="3" width="27" height="14" rx="7"/>'],
   };
   const symbol = level => {
@@ -122,7 +123,7 @@
   const sheet = $('names'), pen = sheet.getContext('2d'), SPARE = 240; // drawn this far past the window's edges
   const style = getComputedStyle(document.documentElement), family = style.fontFamily;
   const ink = kind => ({ lift: '#8d1d16', none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
-    || style.getPropertyValue(`--${kind === 'expert' ? 'hard' : kind}`);
+    || style.getPropertyValue(`--${kind === 'expert' || kind === 'triple' ? 'hard' : kind}`);
   let names = [], taken = [], sized = 0, drawn = null, pause; // taken: the space in use; sized: text size it was laid out for
   function addName(text, pts, kind) {
     const ends = [0], lift = kind === 'lift', weight = lift ? 400 : 600;

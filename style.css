@@ -18,9 +18,9 @@ button, input, select { font: inherit; color: inherit; }
 .casing { stroke: #fff; stroke-width: 6.5; opacity: .85; }
 .line { stroke-width: 3.2; }
 .easy .line { stroke: var(--easy); } .mid .line { stroke: var(--mid); }
-.hard .line, .expert .line { stroke: var(--hard); } .park .line { stroke: var(--park); }
+.hard .line, .expert .line, .triple .line { stroke: var(--hard); } .park .line { stroke: var(--park); }
 .none .line { stroke: #66757b; }
-.line.easy { stroke: var(--easy); } .line.mid { stroke: var(--mid); } .line.hard, .line.expert { stroke: var(--hard); } /* a stretch rated differently */
+.line.easy { stroke: var(--easy); } .line.mid { stroke: var(--mid); } .line.hard, .line.expert, .line.triple { stroke: var(--hard); } /* a stretch rated differently */
 .glade .line { stroke-dasharray: 1 6; stroke-width: 4; }
 #map .area .casing, #map .area .line { fill: rgba(255,255,255,.25); }
 .trail.hover .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; }
@@ -44,7 +44,7 @@ button, input, select { font: inherit; color: inherit; }
 #marker { display: inline-flex; align-items: center; gap: 8px; align-self: center; }
 .symbol { flex: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
 .symbol.easy { fill: var(--easy); } .symbol.mid { fill: var(--mid); } .symbol.park { fill: var(--park); }
-.symbol.hard, .symbol.expert { fill: #000; }
+.symbol.hard, .symbol.expert, .symbol.triple { fill: #000; stroke-width: 3; paint-order: stroke; } /* the fill hides the inner half of the outline */
 .about .symbol { width: auto; height: .95em; margin-left: .35em; vertical-align: -.12em; }
 .clock { display: flex; align-items: baseline; gap: 10px; }
 #time { font-size: 28px; font-variant-numeric: tabular-nums; }
