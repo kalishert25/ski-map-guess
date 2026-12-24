@@ -24,6 +24,7 @@ area is used again.
 | `ways` | `{id: name}` renames one piece. A tuple of names means trails share that stretch |
 | `split` | `{id: (lat, lon, second name)}` or `(lat, lon, second name, first name)`. "Second" is the part after the cut, in the way's own direction (see `survey`). A list of these, in order, cuts it into more parts |
 | `extend` | `{id: [(lat, lon), ...]}` adds points after the way's last point |
+| `begin` | `{id: [(lat, lon), ...]}` replaces the way's start: these points, then the way from where the last of them meets it. For a trail that begins somewhere else on the resort's map |
 | `add` | `[(name, difficulty, [(lat, lon), ...])]` for trails missing from OSM. Difficulty is OSM's word: `easy`, `intermediate`, `advanced`, `expert`, `freeride` (park) |
 | `levels` | `{name: level}` sets a whole trail: `easy`, `mid`, `hard`, `expert`, `park` |
 | `mixed` | `True` draws each piece in its own rating, and the hint gives both |
@@ -54,8 +55,10 @@ Things that catch people out:
 | `village` | `True` draws the real buildings, roads, parking, ponds and lift towers from OSM. `(south, west, north, east)` draws buildings, roads, parking and ponds only in that box; lifts are always drawn. A lodge in the way of a lift terminal is moved to the nearest spot clear of trails, roads and other buildings, a shed is left out, and a lift ending inside a very large lodge loses its terminal instead; the build prints what it moved and left out. Cached as `<id>.scene.json`: delete it after changing `bbox`. Standard for new mountains | off |
 | `clear` | `[[(lat, lon), ...], ...]` outlines of open snow to keep free of trees where no trail runs, such as a base area that joins two sides | none |
 | `clumps` | Outlines like `clear`, applied after it: trees that stand in open snow or inside a trail's width | none |
+| `cuts` | `[(metres wide, [(lat, lon), ...]), ...]` strips cut through the woods that have no name on the resort's map, such as links between trails: seen in the picture, never drawn as a line or asked | none |
 | `fast_lifts` | Names of the high-speed (detachable) chairs, drawn with a long enclosed terminal like the gondolas; the rest get an open bullwheel. Look each one up, as OSM doesn't say and names mislead: Whiteface's Falcon Flyer is fixed-grip | none |
 | `widths` | `True` clears each trail to its real width instead of 46 m everywhere, left and right separately. The first build measures it every 10 m from a public map of tree heights and saves it in `tools/widths/<id>.json`; edit the numbers there to change a trail at any point. Only pieces missing from the file are measured, so delete one (or the file) to measure it again. The build prints trails that are hidden by trees and get 20 m. Trails are never drawn thinner than 17 px, about 35 m on a map as zoomed out as Killington, so narrow ones stay in sight; the file keeps the real width. Glades keep their own look. Tree heights are cached as `<id>.trees.png`: delete it after changing `bbox` | off |
+| `heights` | `2` measures `widths` from version 2 of the tree heights, which is sharper and shows narrow or partly hidden trails better. Cached as `<id>.trees2.png`. Delete `tools/widths/<id>.json` after changing this, unless someone edited it by hand | 1 |
 | `layout` | `True` bends the picture to the resort map's arrangement, using `tools/layouts/<id>.json` (step 3 of the skill). Lifts are drawn straight. Standard for new mountains; needs a larger `margin`, `foreground` and `backdrop` | off |
 
 Values in use: Gore `(14, 1.1)`, Whiteface `(10.5, 1.1)`, Mad River Glen `(9, 1.35)`, Plattekill `(10, 1.5)`,

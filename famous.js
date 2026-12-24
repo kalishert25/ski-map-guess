@@ -12,4 +12,5 @@ window.FAMOUS_TRAILS = {
   killington: ['Outer Limits', 'Superstar', 'Ovation', 'Cascade', "Devil's Fiddle", 'Great Northern', 'Great Eastern',
     'Double Dipper', 'Downdraft'],
   snowridge: ['South Slope', 'North Slope', 'Snow Pocket', 'Kuersteiner', 'Johannsen', 'Cruikshank', 'Kneeknocker'],
+  hickory: ['Hare', 'Winfall', 'Ridge Run', 'Grand Teton', 'Top Notch'],
 };
