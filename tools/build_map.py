@@ -521,7 +521,7 @@ MOUNTAINS = {
         "mixed": True,
         "way_levels": {84505734: ("hard", "mid"), 841354958: "triple", 910849801: "expert", 84505711: ("expert", "hard"),
                        84505600: ("easy", "mid"), 904498968: "mid", 903451595: "hard", 84505594: "park"},
-        "runs": {"The Black Hole", "Full Nelson"},      # drawn as lines on the resort's map, not as glades
+        "runs": {"Full Nelson"},      # drawn as a line on the resort's map, not as a glade
         "skip_ways": set(),
         "glades": set(),
         # the open base that joins the Madonna and Sterling lifts
