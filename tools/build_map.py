@@ -447,6 +447,47 @@ MOUNTAINS = {
         "village": (43.465, -73.826, 43.480, -73.8155),            # leaves out the highway and pond to the east
         "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
     },
+    "jaypeak": {
+        "name": "Jay Peak",
+        "place": "Jay, Vermont",
+        "bbox": (44.900, -72.560, 44.965, -72.470),
+        "bearing": 230,
+        "rename": {
+            "The Flash": "Flash", "The Jet": "Jet", "Lower Jet": "Jet", "Upper U.N.": "U.N.", "Lower U.N.": "U.N.",
+            "The Subway": "Subway", "The Willard": "Willard", "Mont L'Entrepide": "Mont l'Entrepide", "Purgutory": "Purgatory",
+            "Kitzbuehel (alt)": "Kitzbuehel", "Lower Ullr's Dream": "Ullr's Dream", "Middle Can Am": "Lower Can Am",
+            **dict.fromkeys(["Upper Northway", "Middle Northway", "Lower Northway"], "Northway"),
+        },
+        "split": {236145591: (44.92820, -72.51476, "Lower Lift Line", "Lift Line")},
+        "mixed": True,
+        "way_levels": {**dict.fromkeys([236002525, 236002523, 201053485, 201053493], "mid"),     # Heaven's Road, Sweetheart, Taxi, Upper Milk Run
+                       236002524: "hard", 201053462: "mid", 1486314344: "easy", 236145591: ("hard", "mid")},          # Green Mountain Boys: blue on top, black below
+        "skip_ways": {1467834665, 1259260283, 1259260282},
+        "glades": set(),
+        # open snow on the resort's map: from the bottom of the Jet across to the Bonaventure Quad
+        "clear": [[(44.92745, -72.50390), (44.92750, -72.50600), (44.92800, -72.50600), (44.92880, -72.50570), (44.92905, -72.50520),
+                   (44.92860, -72.50470), (44.92800, -72.50400)]],
+        # the rocky face beside the tram: its outline, and two bands of cliff from steep ground in USGS laser elevation data
+        "cliffs": [([(44.92215, -72.5235), (44.92280, -72.5244), (44.92310, -72.52465), (44.92350, -72.5248), (44.92400, -72.5254),
+                     (44.92415, -72.5256), (44.92430, -72.5256), (44.92460, -72.5254), (44.92500, -72.5249), (44.92475, -72.5243),
+                     (44.92430, -72.5236), (44.92380, -72.5230), (44.92320, -72.5227), (44.92285, -72.52285), (44.92250, -72.5231)],
+                    [(52, [(44.92270, -72.52370), (44.92310, -72.52420), (44.92340, -72.52440), (44.92360, -72.52470), (44.92390, -72.52500),
+                           (44.92410, -72.52520), (44.92420, -72.52540)]),
+                     (52, [(44.92262, -72.52305), (44.92290, -72.52320), (44.92320, -72.52330), (44.92355, -72.52370), (44.92383, -72.52430),
+                           (44.92415, -72.52480), (44.92455, -72.52510)])])],
+        # under the tram, from a photo: an open face with clumps of scrub, then dense woods as far as Tuckerman's Chute
+        "scrub": [([(44.92456, -72.52580), (44.92470, -72.5254), (44.92500, -72.5249), (44.92505, -72.5246), (44.92535, -72.5243),
+                    (44.92552, -72.5245), (44.92545, -72.5249), (44.92520, -72.5252), (44.92495, -72.52555), (44.92475, -72.52585),
+                    (44.92462, -72.5263), (44.92445, -72.5264)],
+                   [(44.92447, -72.52628), (44.92454, -72.52602), (44.92461, -72.52573), (44.92471, -72.52552), (44.92487, -72.52531),
+                    (44.92506, -72.52510), (44.92526, -72.52485), (44.92551, -72.52457)])],
+        "clumps": [[(44.92455, -72.5266), (44.92470, -72.5262), (44.92480, -72.52595), (44.92500, -72.52565), (44.92525, -72.5253),
+                    (44.92548, -72.5250), (44.92560, -72.5262), (44.92555, -72.52665), (44.92530, -72.52683), (44.92505, -72.52695),
+                    (44.92480, -72.52705), (44.92465, -72.5270)]],
+        "firs": .86, "trees": (9, 1.2), "evergreens": (.40, .75), "forest": (.92, .87), "snow": .4,
+        "fast_lifts": {"Flyer Express Quad"},
+        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 800, "foreground": 2300, "backdrop": 700,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -670,7 +711,8 @@ def draw_tower(im, x, y, tall, across):
         d.line(T([(x - ax, y - ay), (x + ax, y + ay)]), fill=(58, 66, 74, 255), width=6)))
 
 
-TERMINAL = {"hood": (-.22, .78, .17), "wheel": (-.2, .56, .2), "post": (-.14, .14, .14)}      # from, to along the lift; half width
+TERMINAL = {"hood": (-.22, .78, .17), "wheel": (-.2, .56, .2), "post": (-.14, .14, .14),
+            "tram": (-.62, .22, .30)}      # from, to along the lift; half width
 
 
 def terminal_place(x, y, way, size, kind):
@@ -695,7 +737,7 @@ def overlap(a, b):
 
 def draw_terminal(im, x, y, way, size, kind, hut=1):
     """The end of a lift. The cable ends at (x, y) and leaves along `way`, a direction in the picture; `size` is the
-    length in pixels. `kind` is "hood" (a long enclosed one: gondolas and high-speed chairs), "wheel" (an open bullwheel
+    length in pixels. `kind` is "hood" (a long enclosed one: gondolas and high-speed chairs), "tram" (a hall the cabins dock in), "wheel" (an open bullwheel
     under a drive housing: fixed chairs) or "post" (surface lifts). `hut` is the side the operator's hut is on, 1 or -1."""
     at, gx, gy, high = terminal_place(x, y, way, size, kind)
     mix = lambda a, b, k: tuple(int(p + (q - p) * k) for p, q in zip(a, b)) + (255,)
@@ -740,6 +782,26 @@ def draw_terminal(im, x, y, way, size, kind, hut=1):
             d.polygon(T([at(u + (p - u) * e, v + (o - v) * e, tall) for p, o in foot]), fill=(176, 192, 208, 255))
             d.polygon(T([at(u + (p - u) * e, v + (o - v) * e, tall + 1) for p, o in foot]), fill=(248, 250, 252, 255))
 
+        if kind == "tram":
+            u0, u1, w = TERMINAL["tram"]; tall, peak, e = high * 1.25, high * 1.75, .06
+            d.polygon(T([(p[0][0] - high * .8, p[0][1] + high * .25) for p in ring(u0, u1, w, .02, 0)]), fill=(70, 92, 124, 85))
+            walls = [((u1, -w), (u1, w)), ((u0, w), (u0, -w)), ((u1, w), (u0, w)), ((u0, -w), (u1, -w))]
+            mid = at((u0 + u1) / 2, 0)[1]
+            for i, (p, o) in enumerate(walls):
+                P, O = at(*p), at(*o)
+                if (P[1] + O[1]) / 2 < mid: continue                     # faces away
+                c = mix((112, 118, 126), (176, 182, 188), max(0, min(1, .5 + ((P[0] + O[0]) / 2 - at((u0 + u1) / 2, 0)[0]) / size)))
+                top = [at((p[0] + o[0]) / 2, 0, peak)] if i < 2 else []
+                d.polygon(T([P, O, at(*o, tall), *top, at(*p, tall)]), fill=c)
+                m = lambda t, z: tuple(P[j] + (O[j] - P[j]) * t - (z if j else 0) for j in (0, 1))
+                for a, b in ((.12, .45), (.55, .88)) if i < 2 else ((.12, .30), (.41, .59), (.70, .88)):
+                    lo, hi = (tall * .22, tall * .92) if i == 0 else (tall * .5, tall * .74)         # docks in front, else windows
+                    d.polygon(T([m(a, lo), m(b, lo), m(b, hi), m(a, hi)]), fill=(40, 48, 58, 255) if i == 0 else (62, 84, 104, 255))
+            for v in sorted((-1, 1), key=lambda v: at(0, v)[1]):
+                roof = [at(u0 - e, v * (w + e), tall * .96), at(u1 + e, v * (w + e), tall * .96), at(u1 + e, 0, peak), at(u0 - e, 0, peak)]
+                d.polygon(T(roof), fill=(248, 250, 252, 255) if at(0, v)[0] >= at(0, 0)[0] else (204, 216, 228, 255))
+                d.line(T(roof[:2]), fill=(92, 98, 108, 255), width=4)
+            return
         side = .40 if kind == "hood" else .36
         shack = lambda: cabin(.34, side * hut, .085, .075, size * .13)
         behind = at(.3, side * hut)[1] < at(.3, 0)[1]
@@ -773,6 +835,32 @@ def draw_terminal(im, x, y, way, size, kind, hut=1):
                       lambda t, front: (54, 92, 78) if t < .75 else (70, 112, 96))
         if kind != "post" and not behind: shack()
     sketch(im, (x - size * 1.1, y - size * .9, x + size * 1.1, y + size * 1.1), paint)
+
+
+def draw_tram_tower(im, x, y, tall):
+    """One of the few tall steel towers of a tram, spreading towards the ground; the cable crosses its top at (x, y)."""
+    def paint(d, T):
+        steel, half = (78, 86, 95, 255), lambda t: tall * (.045 + .13 * t)           # t is 0 at the top, 1 at the foot
+        d.polygon(T([(x - tall * .5, y + tall * 1.05), (x + half(1), y + tall), (x - half(1), y + tall)]), fill=(70, 92, 124, 70))
+        for side in (-1, 1): d.line(T([(x + side * half(0), y), (x + side * half(1), y + tall)]), fill=steel, width=6)
+        steps = [0, .22, .46, .72, 1]
+        for n, (a, b) in enumerate(zip(steps, steps[1:])):
+            for k in (-1, 1): d.line(T([(x + k * half(a), y + a * tall), (x - k * half(b), y + b * tall)]), fill=steel, width=3)
+        d.line(T([(x - tall * .24, y), (x + tall * .24, y)]), fill=(58, 66, 74, 255), width=8)
+    sketch(im, (x - tall * .55, y - 2, x + tall * .55, y + tall * 1.1), paint)
+
+
+def draw_tram_cabin(im, x, y, size):
+    """A tram's large cabin, `size` pixels wide, hanging from the cable at (x, y)."""
+    def paint(d, T):
+        w, top, low = size / 2, y + size * .55, y + size * 1.2
+        d.line(T([(x - w * .4, y), (x + w * .4, y)]), fill=(58, 66, 74, 255), width=6)
+        d.line(T([(x, y), (x, top)]), fill=(58, 66, 74, 255), width=5)
+        d.rectangle(T([(x - w, top), (x + w, low)]), fill=(168, 38, 40, 255))
+        d.rectangle(T([(x + w * .55, top), (x + w, low)]), fill=(132, 30, 34, 255))
+        for a in (-.86, -.38, .10, .62): d.rectangle(T([(x + a * w, top + size * .12), (x + (a + .32) * w, top + size * .36)]), fill=(196, 216, 230, 255))
+        d.rectangle(T([(x - w, top - size * .07), (x + w, top)]), fill=(246, 249, 252, 255))
+    sketch(im, (x - size * .6, y - 2, x + size * .6, y + size * 1.3), paint)
 
 
 def draw_chair(im, x, y, size, cabin):
@@ -857,6 +945,77 @@ def patches(rng, shape, cell):
     a = Image.fromarray((a * 255).astype("uint8")).resize((shape[1], shape[0]), Image.BICUBIC)
     a = np.asarray(a).astype(int)
     return (np.cumsum(np.bincount(a.ravel(), minlength=256)) / a.size)[a]
+
+
+def cloud(rng, X, Y, wide, tall, slant=0.):
+    """Smooth noise, 0 to 1, in patches of that size; slant leans them to the right going down."""
+    u, v = (X - slant * Y) / wide, Y / tall; u = u - u.min()
+    g = rng.random((int(v.max()) + 3, int(u.max()) + 3)); i, j = v.astype(int), u.astype(int); u, v = u - j, v - i
+    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    return g[i, j] * (1-u) * (1-v) + g[i, j+1] * u * (1-v) + g[i+1, j] * (1-u) * v + g[i+1, j+1] * u * v
+
+
+def paint_scrub(im, outline, way, seed):
+    """Paints an open, windblown face onto the slope: brush poking through the snow, and small ledges of rock. Gives where trees
+    are scarce, as paint_cliffs does: they stand in clumps, away from the line `way`. All in pixels of the picture."""
+    rng = np.random.default_rng(seed); pad = 12
+    x0, y0 = (int(v) - pad for v in np.min(outline, 0)); x1, y1 = (int(v) + pad for v in np.max(outline, 0))
+    Y, X = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(float)
+    noise = lambda *size: cloud(rng, X, Y, *size)
+    m = Image.new("L", X.shape[::-1]); ImageDraw.Draw(m).polygon([(float(x - x0), float(y - y0)) for x, y in outline], fill=255)
+    face = np.asarray(m.filter(ImageFilter.GaussianBlur(4))) / 255.
+    far = np.min([np.hypot(X - x + x0, Y - y + y0) for x, y in way], 0)
+    clump = np.clip((noise(20, 30, -.15) * .7 + noise(8, 11) * .3 - .41) / .10, 0, 1) * np.clip((far - 6) / 5, 0, 1)
+    brush = np.clip((noise(2.6, 2.2) - .58) / .25, 0, 1) * np.clip((noise(15, 18) - .52) / .2 + clump * .5, 0, 1) * .42
+    ledge = np.clip((noise(15, 4.2, -.5) - .66) / .07, 0, 1) * np.clip((noise(30, 24) - .44) / .10, 0, 1) * (.45 + .55 * noise(2.2, 3))
+    img = np.asarray(im.crop((x0, y0, x1, y1)).convert("RGB")).astype(float)
+    img *= 1 - (face * .10 * noise(11, 60, -.15))[..., None] * np.array([1.3, 1, .6])                # faint furrows downhill
+    for cover, c in ((brush, (104, 116, 112)), (ledge, (74, 82, 97))):
+        cover = (cover * face)[..., None]; img = img * (1 - cover) + np.array(c, float) * cover
+    im.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8")), (x0, y0))
+    return x0, y0, 1 - clump * .92
+
+
+def paint_cliffs(im, outline, bands, seed):
+    """Paints a rocky face onto the slope, before any trees: cool shade under a bright lip, and bare rock along `bands`
+    (half its width, line), broken up by snow and by chutes running down through it. All in pixels of the picture. Gives where
+    trees are scarce: the corner, and how bare each pixel is."""
+    rng = np.random.default_rng(seed); pad = 30
+    x0, y0 = (int(v) - pad for v in np.min(outline, 0)); x1, y1 = (int(v) + pad for v in np.max(outline, 0))
+    Y, X = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(float); shape = X.shape
+    noise = lambda *size: cloud(rng, X, Y, *size)
+    def mask(draw, soft):
+        m = Image.new("L", shape[::-1]); draw(ImageDraw.Draw(m))
+        return np.asarray(m.filter(ImageFilter.GaussianBlur(soft))) / 255.
+    spot = [(float(x - x0), float(y - y0)) for x, y in outline]
+    ragged = (noise(26, 40) - .5) * 9 + (noise(7, 12) - .5) * 5                      # the lip isn't a straight line
+    inside = mask(lambda d: d.polygon(spot, fill=255), 1)
+    inside = inside[np.clip(Y + ragged, 0, shape[0] - 1).astype(int), X.astype(int)]
+    def lifted(d):                               # the same outline drawn upwards too, so only the sides and foot fade out
+        for up in range(0, 90, 6): d.polygon([(x, y - up) for x, y in spot], fill=255)
+    face = inside * np.clip(mask(lifted, 15) * 2 - .9, 0, 1)
+
+    chute = np.clip((.36 - noise(21, 170, .6)) / .09, 0, 1) * (.6 + .4 * noise(9, 60, .6))        # snow running down
+    rock = np.zeros(shape)
+    for half, line in bands:
+        line = np.array(line, float) - (x0, y0); a, d = line[:-1], np.diff(line, axis=0); far = np.full(shape, 1e9)
+        for (ax, ay), (dx, dy) in zip(a, d):
+            k = np.clip(((X - ax) * dx + (Y - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1)
+            far = np.minimum(far, np.hypot(X - ax - k * dx, Y - ay - k * dy))
+        rock = np.maximum(rock, 1.15 - far / (half * (.30 + 1.35 * noise(34, 26))))
+    grain = .42 * noise(11, 13, .25) + .33 * noise(4, 9, .35) + .25 * noise(2.2, 4.5, .35)          # broken along the fall line
+    ledge = noise(16, 3.2, -1.2)                                                      # snow lying on small ledges
+    cover = np.clip((np.clip(rock, 0, 1) * .95 + (grain - .5) * 1.5 - .27 - .30 * (ledge > .68)) / .14, 0, 1) * face * (1 - chute)
+    relief = np.gradient(grain, axis=1) * 3.2 - np.gradient(grain, axis=0) * 1.5     # lit from the upper left, only slightly
+    tone = np.clip(.5 + relief + (noise(5, 8, .35) - .5) * .7, 0, 1)[..., None]
+
+    img = np.asarray(im.crop((x0, y0, x1, y1)).convert("RGB")).astype(float)
+    shade = (face * (.92 - .6 * chute) * (.8 + .2 * noise(40, 50, .5)))[..., None]
+    img = img * (1 - shade * (1 - np.array([.80, .87, .955])))
+    stone = np.array([62, 74, 94.]) * (1 - tone) + np.array([140, 152, 170.]) * tone
+    img = img * (1 - cover[..., None] * .9) + stone * cover[..., None] * .9
+    im.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8")), (x0, y0))
+    return x0, y0, np.maximum(chute * 1.0, np.clip(rock * 1.6, 0, 1) * .62) * face
 
 
 def build(mid):
@@ -1073,8 +1232,15 @@ def build(mid):
             r, f = ground(*np.array(spot).T)
             dc.polygon([(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)], fill=fill)
 
-    # --- the base village, for mountains that ask for it
     props, flat = [], []                         # props stand up and are drawn among the trees: (distance, draw)
+    rocky, scrubby = (Image.new("L", cut.size) for _ in range(2))        # small trees scattered over cliffs, and in clumps
+    for what, mask in (("cliffs", rocky), ("scrub", scrubby)):
+        for spot, _ in cfg.get(what, []):
+            p = [(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(*ground(*np.array(spot).T))]
+            dc.polygon(p, fill=0); ImageDraw.Draw(mask).polygon(p, fill=255)
+    scrubby = np.asarray(scrubby); rocky = np.asarray(rocky) * (scrubby == 0); small = rocky | scrubby
+
+    # --- the base village, for mountains that ask for it
     if cfg.get("village"):
         dice = random.Random(11)
         runs = np.asarray(cut) > 0
@@ -1105,8 +1271,8 @@ def build(mid):
             if kind == "magic_carpet": continue
             r, f = ground(la, lo); x, y = cable(r, f, name)
             fast = kind == "gondola" or name in fast_lifts
-            style = "hood" if fast else "wheel" if kind == "chair_lift" else "post"
-            size = min(50, max(28, 46 * s)) if fast else min(42, max(24, 42 * s)) if style == "wheel" else 22
+            style = "tram" if kind == "cable_car" else "hood" if fast else "wheel" if kind == "chair_lift" else "post"
+            size = min(50, max(28, 46 * s)) if fast or style == "tram" else min(42, max(24, 42 * s)) if style == "wheel" else 22
             for i, j in ((0, 1), (-1, -2)):
                 ends.append((name, x[i], y[i], (x[j] - x[i], y[j] - y[i]), size, style, f[i]))
         raised = lambda pts, h: [pts, [(x, y - h) for x, y in pts]] + [[p, q, (q[0], q[1] - h), (p[0], p[1] - h)] for p, q in zip(pts, pts[1:] + pts[:1])]
@@ -1205,10 +1371,15 @@ def build(mid):
             x, y = cable(r, f, name)
             run = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
             for i in range(1, len(r) - 1):       # OSM has a point for each tower
+                if kind == "cable_car":
+                    stand(f[i] - 34, y[i] + 34, lambda im, a=(x[i], y[i], 34): draw_tram_tower(im, *a)); continue
                 dx, dy = x[i+1] - x[i-1], y[i+1] - y[i-1]; k = 3.4 / (math.hypot(dx, dy) or 1)
                 stand(f[i] - 8, y[i] + 9, lambda im, a=(x[i], y[i], 9, (-dy * k, dx * k * .6)): draw_tower(im, *a))
-            for far in np.arange(14, run[-1] - 10, 24):
+            spaced = (run[-1] * .3, run[-1] * .7) if kind == "cable_car" else np.arange(14, run[-1] - 10, 24)    # a tram has two cabins
+            for far in spaced:
                 a, b, c = np.interp(far, run, x), np.interp(far, run, y), np.interp(far, run, f)
+                if kind == "cable_car":
+                    stand(c - 24, b + 24, lambda im, a=(a, b, 17): draw_tram_cabin(im, *a)); continue
                 stand(c - 9, b + 9, lambda im, a=(a, b, 2.2, kind == "gondola"): draw_chair(im, *a))
             for i in (0, -1):
                 clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24)
@@ -1256,6 +1427,15 @@ def build(mid):
         img = img[i, j] * (1-u) * (1-v) + img[i, j+1] * u * (1-v) + img[i+1, j] * (1-u) * v + img[i+1, j+1] * u * v
         seen, across = seen[i, j], r0 + x / s
     im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
+
+    bare = np.zeros((tall, width), "f4")         # how free of trees the cliffs and scrub are
+    line = lambda pts, gap_=8: np.c_[screen(*finer(*ground(*np.array(pts).T), gap_))]
+    rough = [paint_cliffs(im, line(spot + spot[:1]), [(wide_ * s / 2, line(pts)) for wide_, pts in bands], 31 + n)
+             for n, (spot, bands) in enumerate(cfg.get("cliffs", []))]
+    rough += [paint_scrub(im, line(spot + spot[:1]), line(way, 4), 61 + n) for n, (spot, way) in enumerate(cfg.get("scrub", []))]
+    for x, y, part in rough:
+        up_, left_ = max(0, -y), max(0, -x); part = part[up_:tall - y, left_:width - x]
+        old = bare[y + up_:y + up_ + part.shape[0], x + left_:x + left_ + part.shape[1]]; np.maximum(old, part, out=old)
 
     if flat:                                     # what lies on the ground: roads, parking, ponds
         large = im.resize((width * 2, tall * 2), Image.BICUBIC); d = ImageDraw.Draw(large)
@@ -1325,16 +1505,21 @@ def build(mid):
     for a, c, x, y in spots():
         i, j = int((c - f0) * ms), int((a - r0) * ms)
         if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
-        if rnd.random() < (.72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
+        if rnd.random() < (0 if scrubby[i, j] else .50 if rocky[i, j] else .72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
         if x is None: x, y = map(float, screen(a, c))
         sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
         up_hill = min(1, max(0, (float(height(a, c)) - h0) / (h1 - h0)))
         z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
         if rnd.random() < (c - back) / 260: kind = "far"
-        elif mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
+        elif small[i, j] or up_hill > cfg.get("firs", 2) or mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
         else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
         n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
         sprite, fx, fy = rnd.choice(sprites[kind, n])
+        if small[i, j]:
+            if rnd.random() < bare[min(tall - 1, max(0, round(y))), min(width - 1, max(0, round(x)))]: continue
+            k = rnd.uniform(.45, .68); fx, fy = fx * k, fy * k
+            sprite = sprite.resize((max(1, round(sprite.width * k)), max(1, round(sprite.height * k))), Image.LANCZOS)
+            fx, fy = round(fx), round(fy)
         if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
     im.save(ROOT / "maps" / f"{mid}.webp", quality=84, method=6)
 
