@@ -165,7 +165,7 @@ def layout(mid, path):
     out = ROOT / "tools" / "layouts" / f"{mid}.json"; out.parent.mkdir(exist_ok=True)
     if out.exists():
         d = json.loads(out.read_text("utf8")); d["points"] = points
-        print("kept the size, scale, shift and ridge already there")
+        print("kept the other settings already there")
     else:
         xs, ys = [p[2] for p in points], [p[3] for p in points]
         wide, left, top, below, W = max(xs) - min(xs), 250, 330, 280, 2800

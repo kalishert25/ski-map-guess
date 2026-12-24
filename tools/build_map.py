@@ -703,16 +703,7 @@ def build(mid):
     size = (int((r1 - r0) * ms), int((f1 - f0) * ms))
     cut, thin = Image.new("L", size), Image.new("L", size)
     dc, dt = ImageDraw.Draw(cut), ImageDraw.Draw(thin)
-    G = lambda la, lo: [(float(a), float(c)) for a, c in zip(*(lambda r, f: ((r-r0)*ms, (f-f0)*ms))(*ground(la, lo)))]
-    for t in trails.values():
-        for area, la, lo in t["parts"]:
-            d = dt if t["glade"] else dc
-            p = G(la, lo)
-            if area: d.polygon(p, fill=255)
-            else: d.line(p, fill=255, width=int((70 if t["glade"] else 46) * ms), joint="curve")
-    for _, _, la, lo in lifts:
-        dc.line(G(la, lo), fill=255, width=int(24 * ms))
-    def cable(r, f):                             # lifts stay straight between their ends, whatever the bend does to the ground below
+    def cable(r, f, name=""):                    # lifts stay straight between their ends, whatever the bend does to the ground below
         x, y = screen(r, f)
         if layout:
             def corners(i, j):                   # a few lifts really do turn partway: keep those points
@@ -720,9 +711,81 @@ def build(mid):
                 k = i + int(off.argmax())
                 return corners(i, k)[:-1] + corners(k, j) if off.max() > 20 else [i, j]
             fixed = corners(0, len(r) - 1)
+            if name in layout.get("turns", ()):  # drawn with one turn, as on the resort's map: where the ground bends most
+                dx, dy = x[-1] - x[0], y[-1] - y[0]
+                fixed = sorted({*fixed, int(abs(dx * (y - y[0]) - dy * (x - x[0])).argmax())})
             u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))])
             x, y = np.interp(u, u[fixed], x[fixed]), np.interp(u, u[fixed], y[fixed])
         return x, y
+    def ground_at(x, y, near):                   # the ground seen at a spot in the picture; `near` is roughly how far away
+        x, y = unbent(x, y); r, far = r0 + x / s, np.arange(f0, f1, step)
+        off = abs(vtop - up(far, height(r[:, None], far[None])) - y[:, None] / s) + .03 * abs(far - near[:, None])
+        return r, far[off.argmin(1)]             # where a hill hides it, the spot nearest the real one
+    def finer(r, f, gap):                        # with extra points, at most `gap` apart
+        R2, F2 = [r[0]], [f[0]]
+        for k in range(1, len(r)):
+            n = max(1, int(math.hypot(r[k]-r[k-1], f[k]-f[k-1]) / gap))
+            for q in range(1, n + 1):
+                R2.append(r[k-1] + (r[k]-r[k-1]) * q / n); F2.append(f[k-1] + (f[k]-f[k-1]) * q / n)
+        return np.array(R2), np.array(F2)
+
+    # Lifts are drawn straight but the ground bends, so a run that really lies under a lift would drift away from it.
+    # `pulls` holds, for each such lift, places along its real line, the way from there to the drawn line, and how
+    # much of that to apply (0 where no run follows the lift).
+    pulls = []
+    if layout:
+        lines = [finer(*ground(la, lo), 10) for t in trails.values() for area, la, lo in t["parts"] if not area]
+        spots_ = np.concatenate([np.c_[r, f] for r, f in lines])
+        ways = np.concatenate([np.c_[np.gradient(r), np.gradient(f)] for r, f in lines])
+        ways /= np.maximum(np.hypot(*ways.T), 1e-9)[:, None]
+        for name, kind, la, lo in lifts:
+            r, f = ground(la, lo)
+            if kind == "magic_carpet" or math.hypot(r[-1] - r[0], f[-1] - f[0]) < 150: continue
+            p = np.c_[finer(r, f, 10)]; way = np.gradient(p, axis=0); way /= np.maximum(np.hypot(*way.T), 1e-9)[:, None]
+            along = (np.hypot(*(p[:, None] - spots_[None]).T).T < 30) & (abs(way @ ways.T) > .92)
+            under = np.convolve(np.pad(along.any(1), 6, "edge"), np.ones(13), "valid") >= 9      # most of 130 m
+            if not under.any(): continue
+            much = np.convolve(np.pad(under.astype(float), 12, "edge"), np.hanning(27)[1:-1] / 13, "valid")
+            much = np.minimum(1, much * 1.6)
+            q, (cx, cy) = np.c_[screen(*p.T)], cable(r, f, name)
+            best, way = np.full(len(q), np.inf), np.zeros_like(q)
+            for k in range(len(cx) - 1):         # from each place to the nearest one on the drawn line
+                a, d = np.array([cx[k], cy[k]]), np.array([cx[k+1] - cx[k], cy[k+1] - cy[k]])
+                to = a + np.clip((q - a) @ d / max(d @ d, 1e-9), 0, 1)[:, None] * d - q
+                far = np.hypot(*to.T); way[far < best] = to[far < best]; best = np.minimum(best, far)
+            pulls.append((q, way * much[:, None], max(30, 3 * (best * much).max())))
+            print(f"runs under {name or 'a lift'}: moved up to {(best * much).max():.0f} px to stay under it")
+    def place(r, f):                             # where a trail goes in the picture
+        x, y = map(np.asarray, screen(r, f))
+        if not pulls: return x, y
+        move, total, most = np.zeros((len(x), 2)), np.full(len(x), 1e-9), np.zeros(len(x))
+        for q, way, reach in pulls:              # in full close to the lift, fading out so neighbours keep their order
+            d = np.hypot(x[:, None] - q[None, :, 0], y[:, None] - q[None, :, 1]); k = d.argmin(1); d = d.min(1)
+            u = np.clip((d - 14) / reach, 0, 1); u = 1 - u * u * (3 - 2 * u)
+            v = u / (d + 4) ** 2
+            move += way[k] * v[:, None]; total += v; most = np.maximum(most, u)
+        move *= (most / total)[:, None]
+        return x + move[:, 0], y + move[:, 1]
+
+    for t in trails.values():
+        for area, la, lo in t["parts"]:
+            d, (r, f) = dt if t["glade"] else dc, ground(la, lo)
+            if pulls:
+                R2, F2 = finer(r, f, 15); (x, y), (x0, y0) = place(R2, F2), screen(R2, F2)
+                moved = np.hypot(x - x0, y - y0) > .5
+                if moved.any():                  # clear the ground where it's drawn
+                    r, f = R2, F2; r[moved], f[moved] = ground_at(x[moved], y[moved], f[moved])
+            p = [(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)]
+            if area: d.polygon(p, fill=255)
+            else: d.line(p, fill=255, width=int((70 if t["glade"] else 46) * ms), joint="curve")
+    for name, _, la, lo in lifts:                # the strip cleared under each lift
+        r, f = ground(la, lo)
+        if layout:
+            x, y = cable(r, f, name)
+            u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+            t = np.union1d(np.linspace(0, u[-1], max(2, int(u[-1] / 6))), u)
+            r, f = ground_at(np.interp(t, u, x), np.interp(t, u, y), np.interp(t, u, f))
+        dc.line([(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)], fill=255, width=int(24 * ms))
 
     # --- the base village, for mountains that ask for it
     props, flat = [], []                         # props stand up and are drawn among the trees: (distance, draw)
@@ -783,7 +846,7 @@ def build(mid):
         for name, kind, la, lo in lifts:
             if kind == "magic_carpet": continue
             r, f = ground(la, lo)
-            x, y = cable(r, f)
+            x, y = cable(r, f, name)
             run = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
             for i in range(1, len(r) - 1):       # OSM has a point for each tower
                 dx, dy = x[i+1] - x[i-1], y[i+1] - y[i-1]; k = 3.4 / (math.hypot(dx, dy) or 1)
@@ -923,12 +986,7 @@ def build(mid):
 
     # --- vectors
     def poly(la, lo):
-        r, f = ground(la, lo); R2, F2 = [r[0]], [f[0]]
-        for k in range(1, len(r)):               # resample so lines follow the terrain
-            n = max(1, int(math.hypot(r[k]-r[k-1], f[k]-f[k-1]) / 30))
-            for q in range(1, n + 1):
-                R2.append(r[k-1] + (r[k]-r[k-1]) * q / n); F2.append(f[k-1] + (f[k]-f[k-1]) * q / n)
-        x, y = screen(np.array(R2), np.array(F2))
+        x, y = place(*finer(*ground(la, lo), 30))      # extra points so lines follow the terrain
         return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
 
     out = {"id": mid, "name": cfg["name"], "place": cfg["place"], "image": f"maps/{mid}.webp",
@@ -942,7 +1000,7 @@ def build(mid):
                                   **({"level": lv} if cfg.get("mixed") and lv and lv != t["level"] else {})}
                                  for (a, la, lo), lv in zip(t["parts"], t["part_levels"])]}
                       for t in trails.values()],
-           "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*cable(*ground(la, lo)))]
+           "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*cable(*ground(la, lo), n))]
                       if layout else poly(la, lo)}
                      for n, kind, la, lo in lifts if kind != "magic_carpet"]}
     js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
