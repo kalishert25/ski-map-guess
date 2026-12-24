@@ -346,7 +346,7 @@ MOUNTAINS = {
             "Learn To Ski And Ride Area": "Learn to Ski & Ride Area", "Skye Hawk": "Skyehawk", "Skyebits": "Skye Bits",
             "Stash Way": "Stashway", "Sundog": "Sun Dog", "The North Way": "The Northway", "Treezy Zone": "Treezy",
             "Northbrook Crossover": "Snowshed Crossover",
-            "Snowdon Six": "Snowdon Six Express",
+            "Snowdon Six": "Snowdon Six Express", "Snowdon Triple": "Snowdon Quad",     # replaced in 2026, on nearly the same line
             # not named on the resort's map
             **dict.fromkeys(["Cascade Runout", "Low Traverse", "Magic Snow Play Park"], ""),
         },
