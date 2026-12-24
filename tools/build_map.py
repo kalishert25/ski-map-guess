@@ -380,6 +380,73 @@ MOUNTAINS = {
                    [(43.63732, -75.42185), (43.63743, -75.42201), (43.63754, -75.42185), (43.63743, -75.42169)]],
         "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
     },
+    "hickory": {
+        "name": "Hickory Ski Center",
+        "place": "Warrensburg, New York",
+        "bbox": (43.455, -73.850, 43.500, -73.785),
+        "bearing": 164,
+        "rename": {
+            "Jack Rabbit": "Jackrabbit",
+            "Lodgr Run": "Lodge Run",
+            "Snow Shoe Glade": "Snowshoe Glade",
+            "chute": "Snowshoe Glade",             # its top, from the end of Ridge Run
+            "Beatnik Glade": "Lower Beatnik",
+            "Poma #1": "Poma 1", "Poma #2": "Poma 2", "Rope Tow": "Pony Lift",
+        },
+        "split": {
+            1212604285: (43.47340, -73.81555, "Lower Peabody", "Upper Peabody"),
+            1212604289: (43.47300, -73.81657, "Lower Honey Run"),
+        },
+        # OSM leaves gaps between trails that meet
+        "extend": {
+            1212604279: [(43.47173, -73.81056)], 1212604290: [(43.47248, -73.81272)],       # Ridge Run, the top of Snowshoe Glade
+            1212604292: [(43.47171, -73.81035)], 1212604282: [(43.47248, -73.81272)],       # Paul's Peril, Winfall
+            1212604280: [(43.46899, -73.81486)], 1212604281: [(43.47190, -73.81368)],       # Hare, Jackrabbit
+            1212604287: [(43.47096, -73.81589)], 1212604288: [(43.47083, -73.81649)],       # Top Notch, Grand Teton
+        },
+        # Cotton Tail: from the bottom of Jackrabbit, as on the resort's map, not the top of the T-Bar
+        "begin": {1212604284: [(43.47172, -73.81350), (43.47190, -73.81369)]},
+        # cuts without a name on the resort's map. The loop beside Winfall has grown in, so its place is estimated
+        "cuts": [
+            (26, [(43.46820, -73.81222), (43.46835, -73.81170), (43.46850, -73.81115), (43.46885, -73.81150), (43.46925, -73.81225)]),
+            (24, [(43.47173, -73.81056), (43.47160, -73.81155), (43.47150, -73.81235), (43.47168, -73.81272),
+                  (43.47184, -73.81298), (43.47170, -73.81325), (43.47172, -73.81350)]),   # Ridge Run to Cotton Tail
+            (20, [(43.46722, -73.81140), (43.46752, -73.81212)]),                          # Ridge Run to Winfall
+            (24, [(43.47068, -73.81375), (43.47090, -73.81400), (43.47115, -73.81430)]),   # Jackrabbit to the T-Bar
+            (22, [(43.47120, -73.81426), (43.47100, -73.81456), (43.47081, -73.81492), (43.47082, -73.81566), (43.47071, -73.81620)]),
+            (18, [(43.47358, -73.81352), (43.47348, -73.81405), (43.47333, -73.81455)]),   # Snowshoe Glade to Cotton Tail
+        ],
+        # on the resort's map but not in OSM: follows clearings in the tree heights, estimated in between
+        "add": [("Upper Beatnik", "advanced", [(43.46951, -73.81567), (43.46962, -73.81603), (43.46990, -73.81620),
+                                               (43.47018, -73.81635), (43.47050, -73.81655), (43.47083, -73.81677),
+                                               (43.47110, -73.81690), (43.47145, -73.81689)])],
+        "levels": {
+            "Snowshoe Glade": "easy", "Lower Honey Run": "easy", "Lower Peabody": "easy",
+            **dict.fromkeys(["Honey Run", "Upper Peabody", "Lodge Run"], "mid"),
+        },
+        "runs": {"Snowshoe Glade"},                # a plain trail on the resort's map
+        "skip_ways": set(),
+        "glades": set(),
+        # open snow on the resort's map and in the tree heights: the summit, both sides of the Poma 1 top, the way from
+        # Poma 2 to Jackrabbit, the top of the Beatniks, and the base
+        "clear": [
+            [(43.46655, -73.8118), (43.46660, -73.8130), (43.46700, -73.8130), (43.46715, -73.8118)],
+            [(43.46800, -73.8135), (43.46800, -73.8138), (43.46850, -73.8141), (43.46855, -73.8138)],
+            [(43.46880, -73.8141), (43.46880, -73.8149), (43.46920, -73.8149), (43.46925, -73.8141)],
+            [(43.47160, -73.8128), (43.47155, -73.8136), (43.47195, -73.8137), (43.47205, -73.8128)],
+            [(43.47120, -73.8135), (43.47110, -73.8145), (43.47140, -73.8149), (43.47150, -73.8136)],
+            [(43.47065, -73.8161), (43.47070, -73.8168), (43.47100, -73.8171), (43.47145, -73.8170), (43.47110, -73.8164)],
+            [(43.47375, -73.8150), (43.47390, -73.8157), (43.47420, -73.8161), (43.47420, -73.8165), (43.47370, -73.8168),
+             (43.47320, -73.8168), (43.47340, -73.8172), (43.47390, -73.8175), (43.47420, -73.8173), (43.47430, -73.8170),
+             (43.47495, -73.8173), (43.47520, -73.8181), (43.47590, -73.8181), (43.47610, -73.8172), (43.47600, -73.8164),
+             (43.47570, -73.8159), (43.47500, -73.8155), (43.47420, -73.8151)],
+        ],
+        "clumps": [[(43.47460, -73.81605), (43.47480, -73.8163), (43.47510, -73.8164), (43.47520, -73.8162), (43.47500, -73.8161)],
+                   [(43.47430, -73.8161), (43.47435, -73.8165), (43.47455, -73.8165), (43.47460, -73.8162)]],
+        "trees": (8, 1.45), "evergreens": (.45, .40), "forest": (.92, .86), "snow": .4,
+        "village": (43.465, -73.826, 43.480, -73.8155),            # leaves out the highway and pond to the east
+        "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -822,6 +889,11 @@ def build(mid):
         names = cfg.get("ways", {}).get(w["id"], names)
         names = names if isinstance(names, tuple) else (names,)
         pts = [(p["lat"], p["lon"]) for p in w["geometry"]] + cfg.get("extend", {}).get(w["id"], [])
+        if w["id"] in cfg.get("begin", {}):          # a different start, up to where it meets the way
+            first = cfg["begin"][w["id"]]; end = np.array(first[-1])
+            a, d = np.array(pts)[:-1], np.diff(pts, axis=0)
+            k = np.clip(((end - a) * d).sum(1) / np.maximum((d ** 2).sum(1), 1e-18), 0, 1)
+            pts = first + pts[np.hypot(*(a + k[:, None] * d - end).T).argmin() + 1:]
         lat, lon = np.array(pts).T
         if "aerialway" in t:
             if t["aerialway"] not in ("station", "pylon"):
@@ -963,7 +1035,7 @@ def build(mid):
     if wide:
         r, f = map(np.concatenate, zip(*[ground(la, lo) for _, la, lo in wide.values()]))
         least = 17 / np.median(np.abs(screen(r + 5, f)[0] - screen(r - 5, f)[0]) / 10)   # metres that make 17 px, to stay in sight
-        wide = widths.load(mid, cfg["bbox"], ROOT, wide, ground, unground)
+        wide = widths.load(mid, cfg["bbox"], ROOT, wide, ground, unground, cfg.get("heights", 1))
     for t in trails.values():
         for key, (area, la, lo) in zip(t["part_keys"], t["parts"]):
             d, (r, f) = dt if t["glade"] else dc, ground(la, lo)
@@ -992,6 +1064,10 @@ def build(mid):
             r, f = ground_at(np.interp(t, u, x), np.interp(t, u, y), np.interp(t, u, f))
         dc.line([(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)], fill=255, width=int(24 * ms))
 
+    for wide_, spot in cfg.get("cuts", []):       # strips cut through the woods that aren't trails: seen, never asked
+        r, f = finer(*ground(*np.array(spot).T), 5)
+        if layout: x, y = place(r, f); r, f = ground_at(x, y, f)
+        dc.line([(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)], fill=255, width=int(wide_ * ms), joint="curve")
     for what, fill in (("clear", 255), ("clumps", 0)):       # open snow that isn't part of a trail; trees standing in the open
         for spot in cfg.get(what, []):
             r, f = ground(*np.array(spot).T)

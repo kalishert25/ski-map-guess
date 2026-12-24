@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image
 
 HEIGHTS = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{}.tif"
+HEIGHTS2 = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/{}.tif"
 ZOOM, SIDE = 9, 65536          # one file per zoom 9 map tile, this many pixels a side
 STEP, TREE, CLUMP = 10, 4, 5   # metres between points; metres tall that counts as trees; and how thick, to be an edge
 LEAST, MOST, NEAR = 7, 60, 15  # metres each side: never less, never more; how far off its gap a trail may be traced
@@ -49,13 +50,42 @@ def rows(url, top, bottom, left, right):
                      for a, n in zip(where, size)])
 
 
+def version2(x0, y0, x1, y1):
+    """The same pixels from version 2 of the heights: files half as wide, in compressed tiles of 512 pixels."""
+    side, tile = SIDE // 2, 512
+    whole, jobs = np.zeros((y1 - y0, x1 - x0), "u1"), []
+    for ty in range(y0 // side, (y1 - 1) // side + 1):
+        for tx in range(x0 // side, (x1 - 1) // side + 1):
+            url = HEIGHTS2.format("".join(str((tx >> b & 1) + 2 * (ty >> b & 1)) for b in range(ZOOM, -1, -1)))
+            head = read(url, 0, 65536)
+            if head[:4] != b"II*\0": raise SystemExit("tree heights: not the kind of file expected")
+            at, = struct.unpack("<I", head[4:8]); tags = {}
+            for i in range(struct.unpack("<H", head[at:at+2])[0]):
+                tag, _, count, value = struct.unpack("<HHII", head[at+2+i*12:at+14+i*12]); tags[tag] = count, value
+            across = side // tile
+            if tags[322][1] != tile or tags[324][0] != across ** 2: raise SystemExit("tree heights: not the tiles expected")
+            where, size = (np.frombuffer(head[tags[t][1]:tags[t][1] + 4 * tags[t][0]], "<u4").astype(int) for t in (324, 325))
+            for k in range(across ** 2):
+                x, y = tx * side + k % across * tile, ty * side + k // across * tile
+                if x < x1 and x + tile > x0 and y < y1 and y + tile > y0: jobs.append((url, int(where[k]), int(size[k]), x, y))
+    def fetch(job):
+        url, where, size, x, y = job
+        a = np.frombuffer(zlib.decompress(read(url, where, size)), "u1").reshape(tile, tile)
+        t, b, l, r = max(y, y0), min(y + tile, y1), max(x, x0), min(x + tile, x1)
+        whole[t-y0:b-y0, l-x0:r-x0] = a[t-y:b-y, l-x:r-x]
+    with ThreadPoolExecutor(4) as pool: list(pool.map(fetch, jobs))
+    return whole
+
+
 class Trees:
-    """Tree heights over a mountain's bbox, kept in tools/cache/<id>.trees.png (delete it after changing the bbox)."""
-    def __init__(self, bbox, path):
+    """Tree heights over a mountain's bbox, kept in tools/cache/<id>.trees.png, or .trees2.png for version 2 (delete it
+    after changing the bbox)."""
+    def __init__(self, bbox, path, version=1):
         south, west, north, east = bbox
         (x0, y0), (x1, y1) = (map(int, pixel(*p)) for p in ((north, west), (south, east)))
         self.x, self.y = x0, y0
-        if not path.exists():
+        if not path.exists() and version == 2: Image.fromarray(version2(x0, y0, x1, y1)).save(path)
+        elif not path.exists():
             whole = np.zeros((y1 - y0, x1 - x0), "u1")
             for ty in range(y0 // SIDE, (y1 - 1) // SIDE + 1):
                 for tx in range(x0 // SIDE, (x1 - 1) // SIDE + 1):
@@ -109,13 +139,13 @@ def measure(trees, lat, lon, ground, unground):
     return [[round(float(a), 6), round(float(b), 6), round(float(l)), round(float(r))] for a, b, (l, r) in zip(la, lo, reach)], hidden
 
 
-def load(mid, bbox, root, pieces, ground, unground):
+def load(mid, bbox, root, pieces, ground, unground, version=1):
     """Widths for `pieces`, {key: (name, lat, lon)}, measuring any that tools/widths/<id>.json doesn't have yet."""
     path = root / "tools" / "widths" / f"{mid}.json"
     known = json.loads(path.read_text("utf8"))["pieces"] if path.exists() else {}
     new = [k for k in pieces if k not in known]
     if new:
-        trees = Trees(bbox, root / "tools" / "cache" / f"{mid}.trees.png")
+        trees = Trees(bbox, root / "tools" / "cache" / (f"{mid}.trees2.png" if version == 2 else f"{mid}.trees.png"), version)
         for key in new:
             name, lat, lon = pieces[key]
             points, hidden = measure(trees, lat, lon, ground, unground)
