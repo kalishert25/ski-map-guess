@@ -99,7 +99,7 @@
     img.setAttribute('href', m.image); img.setAttribute('width', m.width); img.setAttribute('height', m.height);
     for (const l of m.lifts) {
       el('path', { d: path(l.pts), class: 'lift' }, $('lifts'));
-      if (l.name) addName(l.name, l.pts, 'lift');
+      if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
     }
     trails = smooth(m.trails).map(t => {
       const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}` }, $('trails'));
@@ -108,6 +108,7 @@
           el('path', { d: path(p.pts, p.area), class: c === 'line' && p.level ? `line ${p.level}` : c }, p.area ? el('g', { class: 'area' }, g) : g);
       return { ...t, g };
     });
+    if (daily) return fit(); // the menu stays on the mountain picked there
     $('place').textContent = maps.length > 1 ? m.place : `${m.name}, ${m.place}`;
     if (!trails.some(t => t.name && t.glade)) $('glades').checked = false;
     $('famousField').hidden = !famous().length;
@@ -226,7 +227,8 @@
   /* ---------- pan and zoom ---------- */
   function insets() {
     const W = innerWidth, H = innerHeight;
-    if (document.body.dataset.screen === 'play') return { l: 0, t: $('hud').offsetHeight, w: W, h: H - $('hud').offsetHeight };
+    const bar = { play: 'hud', daily: 'daily' }[document.body.dataset.screen], t = bar && $(bar).offsetHeight;
+    if (bar) return { l: 0, t, w: W, h: H - t };
     const l = W > 900 ? $('panel').offsetWidth : 0;
     return { l, t: 0, w: W - l, h: H };
   }
@@ -246,7 +248,7 @@
   function fit() {
     const b = insets();
     fitK = view.k = Math.min(b.w / map.width, b.h / map.height);
-    if (document.body.dataset.screen !== 'play') view.k = Math.max(b.w / map.width, b.h / map.height);
+    if (!['play', 'daily'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
     view.x = b.l + (b.w - map.width * view.k) / 2; view.y = b.t;
     draw();
   }
@@ -305,13 +307,13 @@
     return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   };
   svg.addEventListener('pointerdown', e => {
-    if (!(game || study) || e.button) return;
+    if (!(game || study || daily) || e.button) return;
     svg.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { moved = false; origin = { x: e.clientX, y: e.clientY }; } else moved = true;
   });
   svg.addEventListener('pointermove', e => {
-    if (!(game || study)) return;
+    if (!(game || study || daily)) return;
     const tag = $('tag');
     if (study && !pointers.size) { // set the tag's text before it is placed
       hover(pick(e.clientX, e.clientY));
@@ -321,7 +323,7 @@
     const flip = e.clientX + tag.offsetWidth + 24 > innerWidth;
     tag.style.transform = `translate(${flip ? e.clientX - tag.offsetWidth - 14 : e.clientX + 14}px, ${e.clientY + 16}px)`;
     const p = pointers.get(e.pointerId);
-    if (!p) return hover(pick(e.clientX, e.clientY));
+    if (!p) return daily || hover(pick(e.clientX, e.clientY));
     if (pointers.size === 2) {
       const a = pinch(); p.x = e.clientX; p.y = e.clientY; const b = pinch();
       view.x += b.x - a.x; view.y += b.y - a.y; zoomAt(b.d / (a.d || 1), b.x, b.y);
@@ -343,7 +345,7 @@
   svg.addEventListener('pointerleave', () => { hover(null); $('tag').classList.remove('on'); });
   svg.addEventListener('wheel', e => {
     e.preventDefault();
-    if (game || study) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY);
+    if (game || study || daily) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY);
   }, { passive: false });
   $('zoom').addEventListener('click', e => {
     const z = e.target.dataset.zoom;
@@ -351,7 +353,7 @@
   });
 
   /* ---------- the round ---------- */
-  let game = null, study = false, last = null, toastTimer;
+  let game = null, study = false, daily = null, last = null, toastTimer;
   const options = () => ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
   const pool = () => trails.filter(t => t.name && ($('glades').checked || !t.glade));
   const pieces = t => t.of || [t];
@@ -491,8 +493,111 @@
     screen('play');
   }
 
+  /* ---------- mountain of the day ---------- */
+  // Every mountain gets a day, in a fixed mixed-up order, then the order starts again. A new one starts at midnight, local time.
+  const today = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };
+  const mix = id => [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const order = [...maps].sort((a, b) => mix(a.id) - mix(b.id));
+  const plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, ''); // so "smugglers notch" finds Smugglers' Notch
+  const named = id => maps.find(m => m.id === id)?.name;
+  const solved = d => d.guesses.includes(d.id), over = d => solved(d) || d.guesses.length >= TRIES;
+  function puzzle() { // today's, with any guesses already made
+    const day = today(), { id } = order[day % order.length], d = saved.daily;
+    return d?.day === day && d.id === id ? d : { day, id, guesses: [] };
+  }
+  function dailyNote() {
+    const d = puzzle(), left = TRIES - d.guesses.length;
+    $('dailyNote').textContent = solved(d) ? `Solved in ${d.guesses.length}` : over(d) ? 'New one at midnight' : `${left} ${left === 1 ? 'guess' : 'guesses'} left`;
+  }
+  function openDaily() {
+    daily = puzzle();
+    $('dailyGuess').value = ''; closeList();
+    loadMap(maps.find(m => m.id === daily.id));
+    showDaily(); screen('daily');
+    if (!over(daily) && matchMedia('(pointer: fine)').matches) $('dailyGuess').focus(); // on a phone the keyboard would cover the map
+  }
+  function showDaily() {
+    const done = over(daily), left = TRIES - daily.guesses.length;
+    $('dailyTitle').textContent = done ? named(daily.id) : 'Which mountain is this?';
+    $('dailyStatus').textContent = !done ? `${left} ${left === 1 ? 'guess' : 'guesses'} left`
+      : `${solved(daily) ? `You got it in ${daily.guesses.length}.` : 'Out of guesses.'} New mountain at midnight.`;
+    $('dailyWrong').replaceChildren(...daily.guesses.filter(id => id !== daily.id).map(id => {
+      const s = document.createElement('s'); s.textContent = named(id); return s;
+    }));
+    $('dailyForm').hidden = done;
+    if (done) for (const l of map.lifts) if (l.name) addName(l.name, l.pts, 'lift');
+  }
+  function closeDaily() {
+    daily = null; closeList();
+    loadMap(maps.find(m => m.id === $('mapSelect').value)); menu();
+  }
+
+  // the box you type in, and its list
+  let found = [], active = -1;
+  function closeList() {
+    $('dailyList').hidden = true; active = -1;
+    $('dailyGuess').setAttribute('aria-expanded', 'false'); $('dailyGuess').removeAttribute('aria-activedescendant');
+  }
+  function openList(all) {
+    const typed = all ? '' : plain($('dailyGuess').value);
+    found = maps.filter(m => !daily.guesses.includes(m.id) && plain(`${m.name} ${m.place}`).includes(typed))
+      .sort((a, b) => plain(b.name).startsWith(typed) - plain(a.name).startsWith(typed) || a.name.localeCompare(b.name));
+    $('dailyList').replaceChildren(...found.map((m, i) => {
+      const li = document.createElement('li'), place = document.createElement('small');
+      li.id = `daily-${i}`; li.setAttribute('role', 'option'); li.textContent = m.name; place.textContent = m.place; li.append(place);
+      li.onclick = () => choose(i);
+      return li;
+    }));
+    if (!found.length) {
+      const li = document.createElement('li'); li.className = 'nothing'; li.textContent = 'No mountain by that name here'; $('dailyList').append(li);
+    }
+    $('dailyList').hidden = false; $('dailyGuess').setAttribute('aria-expanded', 'true');
+    highlight(typed && found.length ? 0 : -1);
+  }
+  function highlight(i) {
+    active = i;
+    [...$('dailyList').children].forEach((li, j) => li.setAttribute('aria-selected', j === i));
+    if (i < 0) return $('dailyGuess').removeAttribute('aria-activedescendant');
+    $('dailyGuess').setAttribute('aria-activedescendant', `daily-${i}`);
+    $('dailyList').children[i].scrollIntoView({ block: 'nearest' });
+  }
+  function choose(i) { $('dailyGuess').value = found[i].name; closeList(); $('dailyGuess').focus(); }
+  $('dailyGuess').oninput = () => openList();
+  $('dailyGuess').onclick = () => { if ($('dailyList').hidden) openList(true); };
+  $('dailyGuess').onblur = closeList;
+  $('dailyList').onmousedown = e => e.preventDefault(); // keep the cursor in the box
+  $('dailyGuess').onkeydown = e => {
+    const shut = $('dailyList').hidden;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (shut) openList(!!maps.find(m => m.name === e.target.value));
+      const n = found.length, step = e.key === 'ArrowDown' ? 1 : -1;
+      if (n) highlight(active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n);
+    } else if (e.key === 'Escape') closeList();
+    else if (e.key === 'Enter' && !shut && active >= 0) { e.preventDefault(); choose(active); } // Enter again to guess
+  };
+  $('dailyForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const m = maps.find(m => plain(m.name) === plain($('dailyGuess').value));
+    if (!m || daily.guesses.includes(m.id)) { // costs nothing
+      $('dailyGuess').focus(); openList();
+      if (m) toast(`You already tried ${m.name}`, 'bad');
+      return;
+    }
+    daily.guesses.push(m.id); saved.daily = daily; persist();
+    $('dailyGuess').value = ''; closeList(); showDaily();
+    if (over(daily)) { fit(); $('dailyQuit').focus(); }
+    else { draw(); toast(`Not ${m.name}`, 'bad'); $('dailyGuess').focus(); }
+  });
+  document.addEventListener('visibilitychange', () => { // left open past midnight
+    if (document.hidden) return;
+    dailyNote();
+    if (daily && daily.day !== today() && over(daily)) openDaily();
+  });
+
   /* ---------- leaderboard ---------- */
   function board(fresh) {
+    dailyNote();
     const o = options(), rows = saved.scores[boardKey()] || [];
     const best = o.len === 'famous' ? famous() : [], shown = new Set(best.flatMap(t => t.of));
     trails.forEach(t => t.g.classList.toggle('off', t.glade && !(best.length ? shown.has(t) : o.glades)));
@@ -533,12 +638,19 @@
   $('start').onclick = $('again').onclick = start;
   $('study').onclick = showNames;
   $('toMenu').onclick = $('quit').onclick = menu;
+  $('openDaily').onclick = openDaily;
+  $('dailyQuit').onclick = closeDaily;
   $('skip').onclick = () => { penalise(SKIP); giveUp(); };
   $('lengths').onchange = $('glades').onchange = () => board();
   $('mapSelect').append(...maps.map(m => new Option(m.name, m.id)));
   $('mapField').hidden = maps.length < 2;
   $('mapSelect').onchange = e => { saved.map = e.target.value; persist(); loadMap(maps.find(m => m.id === saved.map)); board(); };
-  addEventListener('resize', fit);
+  let wide = innerWidth;
+  addEventListener('resize', () => {
+    const keyboard = innerWidth === wide && document.activeElement === $('dailyGuess'); // a phone's, opening: keep the zoom
+    wide = innerWidth;
+    if (keyboard) draw(); else fit();
+  });
   for (const m of maps) new Image().src = m.image;
   loadMap(maps.find(m => m.id === saved.map) || maps[0]);
   $('mapSelect').value = map.id; board();
