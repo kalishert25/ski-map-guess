@@ -100,6 +100,9 @@ the map, never artwork. Finish step 2 first: a trail with the wrong name gives w
    - *folded over*: must be 0.0%. If it isn't, two landmarks near each other are probably swapped or misread.
      If they're all read correctly, the artist really did swap two areas (Gore's Burnt Ridge): shift the landmarks
      there a little at a time, sharing the change between them, until the fold is gone.
+   - *runs under a lift: moved up to N px*: lifts are drawn straight, so runs that follow one on the ground are moved
+     back under it. Above about 80 px the runs beside it get squeezed. Check the landmarks along that lift, and if the
+     resort's map draws it with a bend, list its name in `"turns": [...]` in the layout file.
    - *trails that run off the picture*: add a landmark at their far end, or give more room (below).
 5. `maptool compare <id> <image> <out.png>` puts the resort's map above ours. Check that the trails sit alike, the
    ridge runs a little above the lift tops, there is clear space on every side, and no ground looks smeared.
