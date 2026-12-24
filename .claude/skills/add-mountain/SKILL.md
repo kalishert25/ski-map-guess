@@ -125,7 +125,8 @@ another mountain. To tune, build two or three variants in scratch copies and com
 
 Then add the base area: set `"village": True`, which draws the resort's real buildings, roads, parking, ponds and lift
 towers from OSM. Do this for every new mountain, since it makes the picture look like a place people know. They're part
-of the picture and can't block clicks, but they can hide a trail from view. After building, check:
+of the picture and can't block clicks, but they can hide a trail from view. Search the web
+for which chairs are high-speed (detachable) and list them in `fast_lifts`, so their terminals look right. After building, check:
 
 - **Coverage.** The build prints how many buildings it drew and their names. Compare with the lodges on the resort's
   map. If a main lodge is missing, OSM doesn't have it: tell the user rather than inventing one. With almost no

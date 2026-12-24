@@ -51,7 +51,8 @@ Things that catch people out:
 | `view` | `(ground depth, height)`. Raise the second, lower the first, for a steeper, more head-on mountain | `(.56, 1.10)` |
 | `margin` | Metres around the trails | `330` |
 | `foreground`, `backdrop` | Metres of terrain in front of the base and behind the top | from `margin` |
-| `village` | `True` draws the real buildings, roads, parking, ponds and lift towers from OSM. `(south, west, north, east)` draws buildings, roads, parking and ponds only in that box; lifts are always drawn. Cached as `<id>.scene.json`: delete it after changing `bbox`. Standard for new mountains | off |
+| `village` | `True` draws the real buildings, roads, parking, ponds and lift towers from OSM. `(south, west, north, east)` draws buildings, roads, parking and ponds only in that box; lifts are always drawn. A lodge in the way of a lift terminal is moved to the nearest spot clear of trails, roads and other buildings, a shed is left out, and a lift ending inside a very large lodge loses its terminal instead; the build prints what it moved and left out. Cached as `<id>.scene.json`: delete it after changing `bbox`. Standard for new mountains | off |
+| `fast_lifts` | Names of the high-speed (detachable) chairs, drawn with a long enclosed terminal like the gondolas; the rest get an open bullwheel. Look each one up, as OSM doesn't say and names mislead: Whiteface's Falcon Flyer is fixed-grip | none |
 | `layout` | `True` bends the picture to the resort map's arrangement, using `tools/layouts/<id>.json` (step 3 of the skill). Lifts are drawn straight. Standard for new mountains; needs a larger `margin`, `foreground` and `backdrop` | off |
 
 Values in use: Gore `(14, 1.1)`, Whiteface `(10.5, 1.1)`, Mad River Glen `(9, 1.35)`, Plattekill `(10, 1.5)`,

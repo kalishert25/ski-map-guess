@@ -19,6 +19,7 @@ UA = {"User-Agent": "trail-game/1.0"}
 
 MOUNTAINS = {
     "gore": {
+        "fast_lifts": {"Adirondack Express", "Hudson Chair", "Burnt Ridge Quad"},
         "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Gore Mountain",
         "place": "North Creek, New York",
@@ -50,6 +51,7 @@ MOUNTAINS = {
                    "The Narrows", "Rabbit Run"},
     },
     "whiteface": {
+        "fast_lifts": {"Face Lift", "The Notch"},
         "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 500,
         "name": "Whiteface Mountain",
         "place": "Wilmington, New York",
@@ -153,6 +155,7 @@ MOUNTAINS = {
         "trees": (10, 1.5), "evergreens": (0, .04),
     },
     "belleayre": {
+        "fast_lifts": {"Belleayre Express"},
         "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Belleayre Mountain",
         "place": "Highmount, New York",
@@ -189,6 +192,7 @@ MOUNTAINS = {
         "trees": (10.5, 1.2), "evergreens": (.15, .50), "forest": (.86, .93), "snow": .3,
     },
     "hunter": {
+        "fast_lifts": {"Kaatskill Flyer", "Broadway Express", "Northern Express", "Zephyr Express"},
         "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Hunter Mountain",
         "place": "Hunter, New York",
@@ -251,6 +255,7 @@ MOUNTAINS = {
         "trees": (8, 1.5), "evergreens": (.40, .10), "forest": (.94, .84), "snow": .4,
     },
     "stowe": {
+        "fast_lifts": {"FourRunner Quad", "Sensation Quad", "Sunny Spruce Quad", "Sunrise Six"},
         "name": "Stowe",
         "place": "Stowe, Vermont",
         "bbox": (44.495, -72.835, 44.5545, -72.735),        # stops short of Smugglers' Notch, over the ridge
@@ -518,6 +523,111 @@ def draw_tower(im, x, y, tall, across):
         d.line(T([(x - ax, y - ay), (x + ax, y + ay)]), fill=(58, 66, 74, 255), width=6)))
 
 
+TERMINAL = {"hood": (-.22, .78, .17), "wheel": (-.2, .56, .2), "post": (-.14, .14, .14)}      # from, to along the lift; half width
+
+
+def terminal_place(x, y, way, size, kind):
+    """`at(along, across, height)` in the picture for a terminal, which way it points on the ground, and its cable's height."""
+    flat = .6                                    # how much the oblique view squashes the ground
+    gx, gy = way[0], way[1] / flat; k = math.hypot(gx, gy) or 1; gx, gy = gx / k, gy / k
+    high = size * (.30 if kind == "hood" else .36)             # from the ground up to the cable
+    return (lambda u, v, z=0: (x + (u * gx - v * gy) * size, y + (u * gy + v * gx) * size * flat + high - z)), gx, gy, high
+
+
+def overlap(a, b):
+    """How much of `a` is covered by `b`, and of `b` by `a`; each is a list of outlines that make up one shape."""
+    every = [p for shape in (*a, *b) for p in shape]; x0, y0 = (min(p[i] for p in every) for i in (0, 1))
+    size, masks = tuple(int((max(p[i] for p in every) - o) * 2) + 2 for i, o in enumerate((x0, y0))), []
+    for shapes in (a, b):
+        m = Image.new("L", size); d = ImageDraw.Draw(m)
+        for pts in shapes: d.polygon([((x - x0) * 2, (y - y0) * 2) for x, y in pts], fill=1)
+        masks.append(np.asarray(m))
+    both = (masks[0] & masks[1]).sum()
+    return [both / max(1, m.sum()) for m in masks]
+
+
+def draw_terminal(im, x, y, way, size, kind, hut=1):
+    """The end of a lift. The cable ends at (x, y) and leaves along `way`, a direction in the picture; `size` is the
+    length in pixels. `kind` is "hood" (a long enclosed one: gondolas and high-speed chairs), "wheel" (an open bullwheel
+    under a drive housing: fixed chairs) or "post" (surface lifts). `hut` is the side the operator's hut is on, 1 or -1."""
+    at, gx, gy, high = terminal_place(x, y, way, size, kind)
+    mix = lambda a, b, k: tuple(int(p + (q - p) * k) for p, q in zip(a, b)) + (255,)
+
+    def ring(u0, u1, wide, corner, z, n=5):      # a rounded oblong lying level, with the way each point faces
+        out = []
+        for cu, cv, a0 in ((u1, wide, 0), (u0, wide, 90), (u0, -wide, 180), (u1, -wide, 270)):
+            cu += -corner if cu == u1 else corner; cv += -corner if cv > 0 else corner
+            for i in range(n + 1):
+                a = math.radians(a0 + 90 * i / n); c, e = math.cos(a), math.sin(a)
+                out.append((at(cu + corner * c, cv + corner * e, z), c * gx - e * gy, c * gy + e * gx, c))
+        return out
+
+    def paint(d, T):
+        q = 5
+        def solid(u0, u1, wide, corner, z0, z1, look, snow=True):
+            """Stacked level slices; `look(share of the height, how far it faces along the lift)` gives the colour."""
+            n = max(4, int((z1 - z0) * q * .8))
+            for i in range(n + 1):
+                t = i / n; pull = wide * .42 * max(0, (t - .55) / .45) ** 2        # rounds the shoulders
+                pts = ring(u0 + pull, u1 - pull, wide - pull, max(.01, corner - pull * .5), z0 + (z1 - z0) * t)
+                for a, b in zip(pts, pts[1:] + pts[:1]):
+                    lit = max(0, min(1, .5 + .42 * (a[1] + b[1]) / 2 - .12 * (a[2] + b[2]) / 2))
+                    c = look(t, (a[3] + b[3]) / 2)
+                    d.line(T([a[0], b[0]]), fill=mix([v * .68 for v in c], [min(255, v * 1.08) for v in c], lit), width=4)
+                if i == n:
+                    d.polygon(T([p[0] for p in pts]), fill=(246, 249, 252, 255) if snow else mix(look(1, 0), (255, 255, 255), .2))
+        def leg(u, v, z, wide, c=(84, 92, 100, 255)):
+            d.line(T([at(u, v), at(u, v, z)]), fill=c, width=int(wide * q))
+        def cabin(u, v, a, b, tall):             # the operator's hut
+            foot = [(u-a, v-b), (u+a, v-b), (u+a, v+b), (u-a, v+b)]
+            d.polygon(T([(c[0] - tall * .5, c[1] + tall * .15) for c in (at(*p) for p in foot)]), fill=(70, 92, 124, 70))
+            mid = at(u, v)[1]
+            for (p, o) in zip(foot, foot[1:] + foot[:1]):
+                P, O = at(*p), at(*o)
+                if (P[1] + O[1]) / 2 < mid: continue
+                c = (126, 84, 58) if (P[0] + O[0]) / 2 < at(u, v)[0] else (152, 106, 76)
+                d.polygon(T([P, O, at(*o, tall), at(*p, tall)]), fill=c + (255,))
+                m = lambda t, z: tuple(P[i] + (O[i] - P[i]) * t - (z if i else 0) for i in (0, 1))
+                d.polygon(T([m(.22, tall * .45), m(.78, tall * .45), m(.78, tall * .8), m(.22, tall * .8)]), fill=(62, 84, 104, 255))
+            e = 1.22
+            d.polygon(T([at(u + (p - u) * e, v + (o - v) * e, tall) for p, o in foot]), fill=(176, 192, 208, 255))
+            d.polygon(T([at(u + (p - u) * e, v + (o - v) * e, tall + 1) for p, o in foot]), fill=(248, 250, 252, 255))
+
+        side = .40 if kind == "hood" else .36
+        shack = lambda: cabin(.34, side * hut, .085, .075, size * .13)
+        behind = at(.3, side * hut)[1] < at(.3, 0)[1]
+        if kind != "post" and behind: shack()
+        if kind == "hood":
+            d.polygon(T([(p[0][0] - high * .7, p[0][1] + high * .2) for p in ring(-.22, .78, .17, .13, 0)]), fill=(70, 92, 124, 85))
+            for u in (.0, .55):
+                d.polygon(T([p[0] for p in ring(u - .07, u + .07, .07, .02, 0)]), fill=(150, 160, 170, 255))      # footing
+                leg(u, 0, high * .9, max(1.6, size * .075))
+            def look(t, front):
+                if front > .75 and t < .72: return (40, 48, 58)         # the open end the cable comes through
+                if .30 < t < .62: return (58, 78, 98)                   # windows
+                return (196, 204, 212) if t < .8 else (226, 232, 238)
+            solid(-.22, .78, .17, .13, high * .62, high * .62 + size * .24, look)
+        else:
+            big = kind == "wheel"
+            d.polygon(T([(p[0][0] - high * .6, p[0][1] + high * .2) for p in ring(-.2, .5 if big else .15, .15, .1, 0)]), fill=(70, 92, 124, 75))
+            if big:
+                leg(.42, -.09, high * .95, 1.3); leg(.42, .09, high * .95, 1.3)
+            d.polygon(T([p[0] for p in ring(-.08, .08, .08, .03, 0)]), fill=(150, 160, 170, 255))
+            leg(0, 0, high, max(1.6, size * .09))
+            wide = .2 if big else .14
+            wheel = [at(wide * math.cos(a), wide * math.sin(a), high) for a in np.linspace(0, 2 * math.pi, 40)]
+            d.polygon(T(wheel), fill=(206, 216, 226, 255))
+            for a in (0, 60, 120):
+                a = math.radians(a); c, e = wide * math.cos(a), wide * math.sin(a)
+                d.line(T([at(c, e, high), at(-c, -e, high)]), fill=(70, 78, 88, 255), width=3)
+            d.line(T(wheel), fill=(44, 52, 62, 255), width=6, joint="curve")
+            if big:
+                solid(.04, .56, .085, .03, high * 1.02, high * 1.02 + size * .15,
+                      lambda t, front: (54, 92, 78) if t < .75 else (70, 112, 96))
+        if kind != "post" and not behind: shack()
+    sketch(im, (x - size * 1.1, y - size * .9, x + size * 1.1, y + size * 1.1), paint)
+
+
 def draw_chair(im, x, y, size, cabin):
     sketch(im, (x - size, y, x + size, y + size * 2.4), lambda d, T: (
         d.line(T([(x, y), (x, y + size)]), fill=(70, 74, 80, 255), width=3),
@@ -701,8 +811,8 @@ def build(mid):
     # --- cut mask on the ground plane: no trees on runs, thin trees in glades
     ms = 1 / 3.0
     size = (int((r1 - r0) * ms), int((f1 - f0) * ms))
-    cut, thin = Image.new("L", size), Image.new("L", size)
-    dc, dt = ImageDraw.Draw(cut), ImageDraw.Draw(thin)
+    cut, thin, gone = (Image.new("L", size) for _ in range(3))   # `gone`: trees taken out without changing the others
+    dc, dt, dg = map(ImageDraw.Draw, (cut, thin, gone))
     def cable(r, f, name=""):                    # lifts stay straight between their ends, whatever the bend does to the ground below
         x, y = screen(r, f)
         if layout:
@@ -795,22 +905,81 @@ def build(mid):
         stand = lambda f, y, draw: props.append((-y if layout else f, draw))
         pole = lambda r, f: tuple(map(float, screen(r, f)))
         inside = lambda r, f: r.min() > r0 + 20 and r.max() < r1 - 20 and f.min() > f0 + 20 and f.max() < f1 - 20
-        def clear(r, f, wide, area=False):       # no trees here, nor just in front, where they'd hide it
+        def clear(r, f, wide, area=False, dc=dc):       # no trees here, nor just in front, where they'd hide it
             for near in (0, 12, 24):
                 p = [((a - r0) * ms, (c - near - f0) * ms) for a, c in zip(r, f)]
                 if area: dc.polygon(p, fill=255)
                 dc.line(p, fill=255, width=max(1, int(wide * ms)))
-        def add_building(r, f, tall, wall, lit):     # stands level, at the height of its middle; drawn larger than life
+        def footprint(r, f):                         # stands level, at the height of its middle; drawn larger than life
             x, y = map(float, plain(r.mean(), f.mean()))
             foot = np.c_[bent(x + (r - r.mean()) * s * 1.25, y - (f - f.mean()) * s * 1.25 * forward)]
             if layout:                           # turned by the bend, but only partly stretched
                 room = lambda a, c: abs(np.dot(a, np.roll(c, 1)) - np.dot(c, np.roll(a, 1)))
                 mid_, grown = foot.mean(0), math.sqrt(room(*foot.T) / (room(r - r.mean(), f - f.mean()) * (s * 1.25) ** 2 * forward))
                 foot = mid_ + (foot - mid_) / grown ** .7
-            foot = [tuple(p) for p in foot.tolist()]
+            return [tuple(p) for p in foot.tolist()]
+        def add_building(r, f, foot, tall, wall, lit):
             stand(f.mean() - np.ptp(f) / 2, max(p[1] for p in foot), lambda im: draw_building(im, foot, tall * s, wall, lit))
         area = cfg["village"]                    # True for everything, or (south, west, north, east) for just that part
         count, known = 0, []
+        fast_lifts = set(cfg.get("fast_lifts", ()))              # high-speed chairs; names like "Flyer" can mislead
+        if fast_lifts - {l[0] for l in lifts}: raise SystemExit(f"fast_lifts not found: {fast_lifts - {l[0] for l in lifts}}")
+        ends = []                                # the terminals: name, x, y, way the cable leaves, length, kind, distance
+        for name, kind, la, lo in lifts:
+            if kind == "magic_carpet": continue
+            r, f = ground(la, lo); x, y = cable(r, f, name)
+            fast = kind == "gondola" or name in fast_lifts
+            style = "hood" if fast else "wheel" if kind == "chair_lift" else "post"
+            size = min(50, max(28, 46 * s)) if fast else min(42, max(24, 42 * s)) if style == "wheel" else 22
+            for i, j in ((0, 1), (-1, -2)):
+                ends.append((name, x[i], y[i], (x[j] - x[i], y[j] - y[i]), size, style, f[i]))
+        raised = lambda pts, h: [pts, [(x, y - h) for x, y in pts]] + [[p, q, (q[0], q[1] - h), (p[0], p[1] - h)] for p, q in zip(pts, pts[1:] + pts[:1])]
+        def on_terminal(foot, high):             # the terminal a building gets in the way of, and if it stands right on it
+            for end in ends:
+                name, x, y, way, size, style, _ = end
+                if not (min(p[0] for p in foot) - 80 < x < max(p[0] for p in foot) + 80 and
+                        min(p[1] for p in foot) - 80 < y < max(p[1] for p in foot) + 80): continue
+                at = terminal_place(x, y, way, size, style)[0]; u0, u1, v = TERMINAL[style]
+                box = [at(u, w) for u, w in ((u0, -v), (u1, -v), (u1, v), (u0, v))]
+                ground_ = max(overlap([foot], [box]))
+                seen_ = max(overlap(raised(foot, high * 1.4), raised(box, size * (.42 if style == "hood" else .45))))
+                if ground_ > .12 or seen_ > .08: return end, ground_ > .12
+            return None, False
+        drawn, moving = [], []                   # outlines of the buildings drawn, and the lodges to move clear of a terminal
+        def shift_lodges():
+            full = Image.new("L", (WIDTH, HEIGHT)); d = ImageDraw.Draw(full)     # what a moved lodge mustn't hide
+            line = lambda x, y, wide: d.line([*zip(map(float, x), map(float, y))], fill=1, width=wide, joint="curve")
+            for t in trails.values():
+                for area_, la, lo in t["parts"]:
+                    if not t["glade"]: line(*place(*finer(*ground(la, lo), 15)), 12)
+            for name, _, la, lo in lifts: line(*cable(*ground(la, lo), name), 12)
+            for kind, r, f in flat:
+                x, y = screen(r, f)
+                if kind in ("parking", "water"): d.polygon([*zip(map(float, x), map(float, y))], fill=1)
+                else: line(x, y, 14)
+            for _, x, y, way, size, style, _ in ends:
+                at = terminal_place(x, y, way, size, style)[0]; u0, u1, _ = TERMINAL[style]
+                for pts in raised([at(u, v) for u, v in ((u0, -.4), (u1, -.4), (u1, .4), (u0, .4))], size * .45): d.polygon(pts, fill=1)
+            for shapes in drawn:
+                for pts in shapes: d.polygon(pts, fill=1)
+            spots = sorted((math.hypot(dx, 1.4 * dy), dx, dy) for dx in range(-150, 151, 3) for dy in range(-105, 106, 3))
+            for name, r, f, foot, tall, wall, lit in moving:
+                body = raised(foot, tall * s * 1.75); every = [p for pts in body for p in pts]
+                x0, y0 = (int(min(p[i] for p in every)) - 3 for i in (0, 1))
+                m = Image.new("L", tuple(int(max(p[i] for p in every)) + 4 - o for i, o in enumerate((x0, y0)))); e = ImageDraw.Draw(m)
+                for pts in body:
+                    pts = [(x - x0, y - y0) for x, y in pts]; e.polygon(pts, fill=1); e.line(pts + pts[:1], fill=1, width=4)
+                m, taken = np.asarray(m) > 0, np.asarray(full); h, w = m.shape
+                for far, dx, dy in spots:
+                    x, y = x0 + dx, y0 + dy
+                    if x < 0 or y < 0 or x + w > WIDTH or y + h > HEIGHT or taken[y:y+h, x:x+w][m].any(): continue
+                    foot = [(a + dx, b + dy) for a, b in foot]
+                    if far:
+                        at = np.array(foot); r, f = ground_at(at[:, 0], at[:, 1], np.full(len(at), f.mean())); clear(r, f, 22, True, dg)
+                        print(f"moved {name} {math.hypot(dx, dy):.0f} px, clear of a terminal")
+                    for pts in raised(foot, tall * s * 1.75): d.polygon(pts, fill=1)
+                    add_building(r, f, foot, tall, wall, lit); break
+                else: print(f"left out {name}: no clear spot near its terminal")
         for e in load_scene(mid, cfg["bbox"]):
             t = e.get("tags", {})
             if e["type"] == "node":
@@ -834,9 +1003,20 @@ def build(mid):
             elif "building" in t:
                 size = abs(np.dot(r[:-1], f[1:]) - np.dot(r[1:], f[:-1])) / 2
                 if size < 60: continue
-                clear(r, f, 22, True); count += 1
+                clear(r, f, 22, True); wall = dice.choice(WALLS)
+                foot, tall = footprint(r[:-1], f[:-1]), 11 if size < 350 else 15 if size < 1200 else 20
+                taken, under = on_terminal(foot, tall * s)
+                lodge = size > 1000 or (size > 350 and not under) or ("name" in t and "terminal" not in t["name"].lower())
+                if size > 2500:                  # too big to move; a terminal inside it isn't seen
+                    if under: ends.remove(taken)
+                elif taken and lodge and layout:
+                    moving.append((t.get("name", f"a building ({size:.0f} m2)"), r[:-1], f[:-1], foot, tall, wall, size > 350)); continue
+                elif taken:                      # most often the shed its chairs are kept in
+                    print(f"left out {t.get('name', 'a building')} ({size:.0f} m2): in the way of a terminal of {taken[0] or 'a lift'}"); continue
+                count += 1
                 if "name" in t: known.append(t["name"])
-                add_building(r[:-1], f[:-1], 11 if size < 350 else 15 if size < 1200 else 20, dice.choice(WALLS), size > 350)
+                drawn.append(raised(foot, tall * s * 1.75))
+                add_building(r[:-1], f[:-1], foot, tall, wall, size > 350)
             elif t.get("amenity") == "parking":
                 flat.append(("parking", r, f)); clear(r, f, 12, True)
             elif t.get("natural") == "water":
@@ -854,16 +1034,14 @@ def build(mid):
             for far in np.arange(14, run[-1] - 10, 24):
                 a, b, c = np.interp(far, run, x), np.interp(far, run, y), np.interp(far, run, f)
                 stand(c - 9, b + 9, lambda im, a=(a, b, 2.2, kind == "gondola"): draw_chair(im, *a))
-            for i, j in ((0, 1), (-1, -2)):      # a station at each end
-                dr, df = r[j] - r[i], f[j] - f[i]; k = math.hypot(dr, df)
-                dr, df = dr / k, df / k
-                box = [(-16, -8), (10, -8), (10, 8), (-16, 8)]
-                add_building(np.array([r[i] + u * dr - v * df for u, v in box]), np.array([f[i] + u * df + v * dr for u, v in box]),
-                             10, (96, 104, 112), False)
+            for i in (0, -1):
                 clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24)
+        for _, x, y, way, size, style, far in ends:
+            stand(far - 10, y + size * .4, lambda im, a=(x, y, way, size, style): draw_terminal(im, *a))
+        shift_lodges(); count += len(moving)
         props.sort(key=lambda p: -p[0])
         print(f"village: {count} buildings, named ones:", ", ".join(known) or "none")
-    cut, thin = np.asarray(cut), np.asarray(thin)
+    cut, thin, gone = map(np.asarray, (cut, thin, gone))
 
     # --- terrain: paint far-to-near so ridges hide what is behind them
     gy, gx = np.gradient(H, step)
@@ -981,7 +1159,7 @@ def build(mid):
         else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
         n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
         sprite, fx, fy = rnd.choice(sprites[kind, n])
-        im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
+        if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
     im.save(ROOT / "maps" / f"{mid}.webp", quality=84, method=6)
 
     # --- vectors
