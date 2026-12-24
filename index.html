@@ -6,7 +6,7 @@
 <title>Name That Trail</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-screen="menu">
+<body data-screen="home">
 <svg id="map" aria-label="Trail map with the names removed">
   <g id="world">
     <image id="terrain"/>
@@ -46,7 +46,7 @@
     </div>
     <button type="submit">Guess</button>
   </form>
-  <button id="dailyQuit" type="button">Back to menu</button>
+  <a id="dailyQuit" href="#">All games</a>
 </header>
 
 <p id="toast" role="status"></p>
@@ -59,11 +59,17 @@
 </div>
 <p id="credit">Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> &middot; Tree heights &copy; Meta, WRI</p>
 
+<main id="home">
+  <h1>Name That Trail</h1>
+  <p class="lede">Ski maps with the names taken off. How well do you know the mountain?</p>
+  <nav id="games" aria-label="Games"></nav>
+</main>
+
 <main id="panel">
+  <a class="back" href="#">&larr; All games</a>
   <section id="menu">
-    <h1>Name That Trail</h1>
+    <h1>Name the trails</h1>
     <p class="lede">The names have come off the map. Put each one back on its trail, as fast as you can.</p>
-    <button id="openDaily" type="button"><strong>Mountain of the day</strong> <span id="dailyNote"></span></button>
     <label class="field" id="mapField">Mountain <select id="mapSelect"></select></label>
     <p id="place"></p>
     <fieldset>

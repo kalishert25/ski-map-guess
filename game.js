@@ -568,7 +568,7 @@
   }
   function dailyNote() {
     const d = puzzle(), left = TRIES - d.guesses.length;
-    $('dailyNote').textContent = solved(d) ? `Solved in ${d.guesses.length}` : over(d) ? 'New one at midnight' : `${left} ${left === 1 ? 'guess' : 'guesses'} left`;
+    return solved(d) ? `Solved in ${d.guesses.length}` : over(d) ? 'New one at midnight' : `${left} ${left === 1 ? 'guess' : 'guesses'} left`;
   }
   function openDaily() {
     daily = puzzle();
@@ -587,10 +587,6 @@
     }));
     $('dailyForm').hidden = done;
     if (done) for (const l of map.lifts) if (l.name) addName(l.name, l.pts, 'lift');
-  }
-  function closeDaily() {
-    daily = null; closeList();
-    loadMap(maps.find(m => m.id === $('mapSelect').value)); menu();
   }
 
   // the box you type in, and its list
@@ -652,13 +648,12 @@
   });
   document.addEventListener('visibilitychange', () => { // left open past midnight
     if (document.hidden) return;
-    dailyNote();
+    if (document.body.dataset.screen === 'home') showGames();
     if (daily && daily.day !== today() && over(daily)) openDaily();
   });
 
   /* ---------- leaderboard ---------- */
   function board(fresh) {
-    dailyNote();
     const o = options(), rows = saved.scores[boardKey()] || [];
     const best = o.len === 'famous' ? famous() : [], shown = new Set(best.flatMap(t => t.of));
     trails.forEach(t => t.g.classList.toggle('off', t.glade && !(best.length ? shown.has(t) : o.glades)));
@@ -695,12 +690,38 @@
     }
   });
 
+  /* ---------- the home screen ---------- */
+  // To add a game, add it here. Its id is also its address, like #daily, so links and the Back button work.
+  // note: a short line that can change, open: shows the game, art: what's drawn on its card, 320 by 150
+  const RIDGE = 'M0 150V96L46 70l34 18 52-50 30 24 26-34 62 60 34-20 36 30v56z', SNOW = 'M132 38l30 24 26-34 24 23-14 10-12-9-18 24-14-14-18 12-14-10-14 6z';
+  const scene = (sky, hill, more) => `<rect width="320" height="150" fill="${sky}"/><path d="${RIDGE}" fill="${hill}"/><path d="${SNOW}" fill="#f6fafc"/>${more}`;
+  const run = (color, d) => `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="#fff" stroke-width="9"/><path d="${d}" stroke="${color}" stroke-width="4.5"/></g>`;
+  const GAMES = [
+    { id: 'daily', name: 'Mountain of the day', about: 'One map with no names on it. Work out which mountain it is in three guesses. There\u2019s a new one every day.',
+      note: dailyNote, open: openDaily,
+      art: scene('#8fb9d6', '#17343a', '<text x="160" y="132" text-anchor="middle" font-size="76" font-weight="700" fill="#ffd34d">?</text>') },
+    { id: 'trails', name: 'Name the trails', about: 'Pick a mountain, then put each name back on its trail as fast as you can.',
+      note: () => `${maps.length} mountains`, open: menu,
+      art: scene('#b7d2e3', '#3f6b57', run('#1f8f45', 'M186 34C214 62 250 74 238 98S262 130 292 142') + run('#1b67c9', 'M184 36C186 66 158 78 170 102S190 130 180 144') + run('#15191b', 'M134 44C122 70 130 86 104 104S84 128 60 142')) },
+  ];
+  function showGames() {
+    $('games').innerHTML = GAMES.map(g => `<a class="game" href="#${g.id}"><svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g.art}</svg>
+      <div><h2>${g.name}</h2><p>${g.about}</p><span class="note">${g.note()}</span></div></a>`).join('');
+  }
+  function go() { // to the game in the address, or home
+    const next = GAMES.find(g => `#${g.id}` === location.hash);
+    if (study) clearNames();
+    leave();
+    if (daily) { daily = null; closeList(); loadMap(maps.find(m => m.id === $('mapSelect').value)); }
+    if (next) next.open(); else { showGames(); screen('home'); }
+    document.title = next ? `${next.name} \u00b7 Name That Trail` : 'Name That Trail';
+  }
+  addEventListener('hashchange', go);
+
   /* ---------- wiring ---------- */
   $('start').onclick = $('again').onclick = start;
   $('study').onclick = showNames;
   $('toMenu').onclick = $('quit').onclick = menu;
-  $('openDaily').onclick = openDaily;
-  $('dailyQuit').onclick = closeDaily;
   $('skip').onclick = () => { penalise(SKIP); giveUp(); };
   $('lengths').onchange = $('glades').onchange = () => board();
   $('mapSelect').append(...maps.map(m => new Option(m.name, m.id)));
@@ -714,5 +735,5 @@
   });
   for (const m of maps) new Image().src = m.image;
   loadMap(maps.find(m => m.id === saved.map) || maps[0]);
-  $('mapSelect').value = map.id; board();
+  $('mapSelect').value = map.id; board(); go();
 })();
