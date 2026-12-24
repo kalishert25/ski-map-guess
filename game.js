@@ -107,9 +107,9 @@
       return { ...t, g };
     });
     $('place').textContent = maps.length > 1 ? m.place : `${m.name}, ${m.place}`;
-    const extras = trails.some(t => t.name && t.glade);
-    $('gladesField').hidden = !extras;
-    if (!extras) $('glades').checked = false;
+    if (!trails.some(t => t.name && t.glade)) $('glades').checked = false;
+    $('famousField').hidden = !famous().length;
+    if (!famous().length && options().len === 'famous') document.querySelector('[name=len]').checked = true;
     $('extras').textContent = m.extras || 'glades';
     fit();
   }
@@ -285,8 +285,7 @@
       if (d < near) { near = d; hit = t; }
     }
     // where two trails overlap, a click on both counts for the one being asked
-    if (hit && game && distance(game.now, x, y) <= near + 2) hit = game.now;
-    return hit;
+    return hit && game && pieces(game.now).find(t => distance(t, x, y) <= near + 2) || hit;
   }
   let hovered = null;
   function hover(t) {
@@ -353,7 +352,14 @@
   let game = null, study = false, last = null, toastTimer;
   const options = () => ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
   const pool = () => trails.filter(t => t.name && ($('glades').checked || !t.glade));
-  const boardKey = () => { const o = options(); return `${map.id}|${o.len}|${o.glades ? 'glades' : 'runs'}`; };
+  const pieces = t => t.of || [t];
+  // the best-known trails; one that the map splits into Upper and Lower is asked for once, and any piece of it counts
+  const famous = () => (window.FAMOUS_TRAILS?.[map.id] || []).map(name => {
+    const of = trails.filter(t => t.name && t.name.replace(/^(Upper|Middle|Lower) /, '') === name);
+    return { name, of, glade: of.every(t => t.glade), slide: of.every(t => t.slide),
+      parts: of.flatMap(t => t.parts.map(p => ({ ...p, level: p.level || t.level }))) };
+  }).filter(t => t.of.length);
+  const boardKey = () => { const o = options(); return o.len === 'famous' ? `${map.id}|famous` : `${map.id}|${o.len}|${o.glades ? 'glades' : 'runs'}`; };
   const clock = ms => {
     const s = Math.floor(ms / 100);
     return `${Math.floor(s / 600)}:${String(Math.floor(s / 10) % 60).padStart(2, '0')}.${s % 10}`;
@@ -363,7 +369,7 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 1900);
   }
   function flash(t, cls, ms) {
-    t.g.classList.add(cls); setTimeout(() => t.g.classList.remove(cls), ms);
+    for (const { g } of pieces(t)) { g.classList.add(cls); setTimeout(() => g.classList.remove(cls), ms); }
   }
   function screen(name) { document.body.dataset.screen = name; fit(); }
 
@@ -380,7 +386,7 @@
   }
   function start() {
     const len = options().len, list = pool();
-    const queue = shuffle(len === 'all' ? list : sample(list, +len));
+    const queue = shuffle(len === 'famous' ? famous() : len === 'all' ? list : sample(list, +len));
     clearNames();
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal'));
     game = { queue, i: 0, now: queue[0], tries: 0, misses: 0, penalty: 0, lost: [], t0: performance.now() };
@@ -398,9 +404,15 @@
     $('progress').textContent = `${game.i + 1} of ${game.queue.length}`;
     $('marker').textContent = ''; // the difficulty hint waits for a miss
   }
-  const levels = t => ['expert', 'hard', 'park', 'mid', 'easy', 'none'] // hardest first: that's how they run, top to bottom
-    .filter(l => t.parts.some(p => (p.level || t.level) === l));
-  const rating = t => levels(t).map(l => LEVELS[l]).join(', then ') + (t.slide ? ' slide' : t.glade ? ' glade' : '');
+  const levels = t => { // from the top of the trail to the bottom
+    const spots = {};
+    for (const p of t.parts) (spots[p.level || t.level] ||= []).push(...p.pts.map(q => q[1]));
+    const top = l => spots[l].reduce((a, y) => Math.min(a, y)), middle = l => spots[l].reduce((a, y) => a + y) / spots[l].length;
+    return Object.keys(spots).sort((a, b) => top(a) - top(b) || middle(a) - middle(b));
+  };
+  const setting = t => t.slide ? ' slide' : t.glade ? ' glade' : '';
+  const rating = t => levels(t).map(l => LEVELS[l]).join(', then ') + setting(t);
+  const kind = t => levels(t).sort() + setting(t); // the same ratings in any order
   const describe = t => { // HTML: the name, its rating symbols, then anything the symbols can't say
     const marks = levels(t).map(l => symbol(l).replace('aria-hidden="true"', `role="img" aria-label="${LEVELS[l]}"`)).join('');
     const notes = [!marks && 'unrated', t.slide ? 'slide' : t.glade && !/glade/i.test(t.name) && 'glade', t.estimated && 'estimated position'];
@@ -417,7 +429,8 @@
   function hint() {
     $('marker').innerHTML = levels(game.now).map(symbol).join('') + rating(game.now);
     $('tag').innerHTML = describe({ ...game.now, estimated: false }); // the name at the pointer gets the symbols too
-    ruleOut(t => rating(t) !== rating(game.now)); // now that the type is known, only trails of that type stay in play
+    const same = pieces(game.now).map(kind);
+    ruleOut(t => !same.includes(kind(t))); // now that the type is known, only trails of that type stay in play
   }
   function penalise(ms) {
     game.penalty += ms;
@@ -425,7 +438,7 @@
   }
   function guess(t) {
     if (!t) return;
-    if (t === game.now) { toast(t.name, 'good'); flash(t, 'right', 700); place(true); return; }
+    if (pieces(game.now).includes(t)) { toast(game.now.name, 'good'); flash(game.now, 'right', 700); place(true); return; }
     game.misses++; game.tries++; penalise(MISS); flash(t, 'wrong', 700);
     if (game.tries >= TRIES) { giveUp(); return; }
     hint(); toast(`That's ${t.name}. +5s`, 'bad');
@@ -439,7 +452,7 @@
     const t = game.now;
     const p = longest(t);
     addName(t.name, p.pts, ok ? p.level || t.level : 'miss'); paintNames(); // in the color of the line it sits on
-    t.g.classList.add('done'); hover(null); ruleOut(() => false);
+    pieces(t).forEach(({ g }) => g.classList.add('done')); hover(null); ruleOut(() => false);
     if (++game.i < game.queue.length) ask(); else finish();
   }
   function finish() {
@@ -467,10 +480,11 @@
       t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off');
     }
     // each piece gets a name, so strays show up; the shortest first, since they have the least room to move
-    trails.filter(t => t.name).flatMap(t => t.parts.map(p => [t, p, p.pts.reduce((n, q, i) => n + (i && gap(p.pts[i - 1], q)), 0)]))
+    const only = options().len === 'famous', named = only ? famous().flatMap(t => t.of) : trails.filter(t => t.name);
+    named.flatMap(t => t.parts.map(p => [t, p, p.pts.reduce((n, q, i) => n + (i && gap(p.pts[i - 1], q)), 0)]))
       .sort((a, b) => a[2] - b[2]).forEach(([t, p]) => addName(t.name, p.pts, p.level || t.level));
     $('target').textContent = map.name; $('progress').textContent = '';
-    $('marker').textContent = `${trails.filter(t => t.name).length} named trails`;
+    $('marker').textContent = only ? `${famous().length} famous trails` : `${named.length} named trails`;
     $('tag').textContent = ''; $('quit').textContent = 'Back to menu';
     screen('play');
   }
@@ -478,9 +492,12 @@
   /* ---------- leaderboard ---------- */
   function board(fresh) {
     const o = options(), rows = saved.scores[boardKey()] || [];
-    trails.forEach(t => t.g.classList.toggle('off', t.glade && !o.glades));
+    const best = o.len === 'famous' ? famous() : [], shown = new Set(best.flatMap(t => t.of));
+    trails.forEach(t => t.g.classList.toggle('off', t.glade && !(best.length ? shown.has(t) : o.glades)));
+    $('gladesField').hidden = best.length > 0 || !trails.some(t => t.name && t.glade); // a famous round has its own list
+    $('study').textContent = best.length ? 'Show famous names' : 'Show all names';
     $('allLabel').textContent = `All ${pool().length}`;
-    $('boardName').textContent = `${o.len === 'all' ? 'all trails' : o.len + ' trails'}${o.glades ? ` with ${map.extras || 'glades'}` : ''}, ${map.name}`;
+    $('boardName').textContent = `${best.length ? `${best.length} famous` : o.len} trails${o.glades && !best.length ? ` with ${map.extras || 'glades'}` : ''}, ${map.name}`;
     $('scores').replaceChildren(...rows.map((r, i) => {
       const li = document.createElement('li');
       if (r === fresh) li.className = 'new';

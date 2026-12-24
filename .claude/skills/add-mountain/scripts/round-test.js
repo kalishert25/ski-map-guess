@@ -1,5 +1,5 @@
 // Run in the game's page (a browser JavaScript tool, or the console). Plays a full round on every mountain by
-// clicking the middle of each trail, with glades on and off. Returns {mountain: {placed, missed}}. Saves no scores.
+// clicking the middle of each trail, with glades on and off, then the famous ones. Returns {mountain: {placed, missed}}. Saves no scores.
 (() => {
   const $ = id => document.getElementById(id), map = $('map'), result = {}, chosen = $('mapSelect').value;
   map.setPointerCapture = () => {}; // made-up pointer events can't be captured
@@ -7,16 +7,19 @@
     for (const m of TRAIL_MAPS) {
       $('mapSelect').value = m.id;
       $('mapSelect').dispatchEvent(new Event('change'));
-      for (const glades of m.trails.some(t => t.name && t.glade) ? [true, false] : [false]) {
-        $('glades').checked = glades;
-        document.querySelector('[name=len][value=all]').checked = true;
+      const list = window.FAMOUS_TRAILS?.[m.id] || [], base = t => t.name?.replace(/^(Upper|Middle|Lower) /, '');
+      const rounds = [...(m.trails.some(t => t.name && t.glade) ? [' with glades'] : []), '', ...(list.length ? [' famous'] : [])];
+      for (const round of rounds) {
+        const famous = round === ' famous';
+        $('glades').checked = round === ' with glades';
+        document.querySelector(`[name=len][value=${famous ? 'famous' : 'all'}]`).checked = true;
         $('lengths').onchange();
         $('start').click();
         const missed = [];
         let asked = 0;
         while (document.body.dataset.screen === 'play' && asked++ < 500) {
           const name = $('target').textContent, before = $('progress').textContent;
-          const pts = m.trails.find(t => t.name === name).parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a)).pts;
+          const pts = m.trails.findLast(t => (famous ? base(t) : t.name) === name).parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a)).pts;
           const [x, y] = pts[pts.length >> 1], at = $('world').getCTM();
           for (const type of ['pointerdown', 'pointerup'])
             map.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, bubbles: true,
@@ -26,7 +29,8 @@
             $('skip').click();
           }
         }
-        result[m.id + (glades ? ' with glades' : '')] = { placed: asked - missed.length, missed };
+        result[m.id + round] = { placed: asked - missed.length, missed };
+        if (famous) result[m.id + round].unknown = list.filter(n => !m.trails.some(t => base(t) === n)); // not on the map
         $('toMenu').click();
       }
     }
