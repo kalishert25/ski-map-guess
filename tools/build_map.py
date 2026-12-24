@@ -734,6 +734,50 @@ class Dem:
                 + m[y0+1, x0] * (1-u) * v + m[y0+1, x0+1] * u * v)
 
 
+def steepness(parts, dem, over=100):
+    """The angle, in degrees, of a trail's steepest stretch of `over` metres (all of it, if it's shorter), measured on the ground."""
+    lines, ky = [], 111320.0
+    kx = ky * math.cos(math.radians(parts[0][1][0]))
+    for area, la, lo in parts:                   # pieces drawn end to end are one line
+        line = [*zip(la, lo)]
+        for other in lines if not area else []:
+            if other[-1] == line[0]: other += line[1:]
+            elif other[-1] == line[-1]: other += line[-2::-1]
+            elif other[0] == line[-1]: other[:0] = line[:-1]
+            elif other[0] == line[0]: other[:0] = line[:0:-1]
+            else: continue
+            break
+        else:
+            if not area: lines.append(line)
+    best = [(0, 0)]                              # (long enough to trust, slope)
+    for line in lines + [[*zip(la, lo)] for area, la, lo in parts if not area]:
+        la, lo = np.array(line).T
+        d = np.r_[0, np.cumsum(np.hypot(np.diff(la) * ky, np.diff(lo) * kx))]
+        if d[-1] < 1: continue
+        at = np.linspace(0, d[-1], max(2, int(d[-1] / 5) + 1)); h = dem.at(np.interp(at, d, la), np.interp(at, d, lo))
+        n = min(len(at) - 1, round(over / at[1]))
+        best.append((over if at[n] > over * .9 else at[n], np.abs(h[n:] - h[:-n]).max() / at[n]))
+    for area, la, lo in parts:                   # an open area: straight down it, whichever way is steepest
+        if not area: continue
+        y, x = (la - la[0]) * ky, (lo - lo[0]) * kx
+        X, Y = map(np.ravel, np.meshgrid(np.arange(x.min(), x.max(), 8), np.arange(y.min(), y.max(), 8)))
+        def inside(px, py):
+            hit = np.zeros(px.shape, bool)
+            for ax, ay, bx, by in zip(x, y, x[1:], y[1:]):
+                if ay != by: hit ^= ((ay > py) != (by > py)) & (px < ax + (py - ay) * (bx - ax) / (by - ay))
+            return hit
+        height = lambda px, py: dem.at(la[0] + py / ky, lo[0] + px / kx)
+        for far in (over, over / 2, over / 4):
+            drops = [0]
+            for turn in np.arange(0, 2 * math.pi, math.pi / 12):
+                dx, dy = far * math.cos(turn), far * math.sin(turn)
+                ok = np.all([inside(X + dx * u, Y + dy * u) for u in (0, .25, .5, .75, 1)], axis=0)
+                if ok.any(): drops.append((height(X[ok], Y[ok]) - height(X[ok] + dx, Y[ok] + dy)).max() / far)
+            if max(drops) > 0: best.append((far, max(drops))); break
+    longest = max(b[0] for b in best)            # short scraps count only when there's nothing longer
+    return round(math.degrees(math.atan(max(slope for size, slope in best if size == longest))), 2)
+
+
 def blur(a, r):
     k = np.ones(2 * r + 1) / (2 * r + 1)
     for ax in (0, 1):
@@ -1821,6 +1865,7 @@ def build(mid):
            "extras": cfg.get("extras", "glades"),
            "trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
                        "length": round(t["length"]),          # metres on the ground
+                       **({"steep": steepness(t["parts"], dem)} if t["name"] else {}),       # for the steepest trails game
                        **({"slide": True} if t["slide"] else {}),
                        **({"estimated": True} if t["estimated"] else {}),
                        "parts": [{"area": bool(a), "pts": poly(la, lo),

@@ -162,6 +162,8 @@ Mountains already in the game without buildings stay that way unless the user as
    reports first, and fill the rest from the resort's map. A name covers its Upper and Lower pieces, so write "Goat", not
    "Upper Goat". It's a judgment call, so tell the user which picks have a source and which are yours. If the mountain
    already has a list, the user may have edited it: ask before changing it.
+   The build also saves each trail's steepness for the Steepest trails game, so there's no list to make. Play that round once
+   and look at its ten: a surprise there, or a famous steep run that's missing, usually means a wrong name or line.
 3. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
    mountains in a temporary folder and confirms they're identical, which matters because they're already checked.
 4. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
