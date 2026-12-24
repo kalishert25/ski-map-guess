@@ -651,22 +651,24 @@ def sketch(im, box, paint, q=5):
     im.paste(patch.resize((w, h), Image.BOX), (x0, y0))
 
 
-def draw_building(im, foot, high, wall, windows):
-    """A snow-roofed building. `foot` is its outline on screen, clockwise as seen, `high` its wall height; both in pixels."""
+def draw_building(im, foot, high, wall, windows, flat):
+    """A snow-roofed building. `foot` is its outline on screen, clockwise as seen, `high` its wall height; both in pixels.
+    `flat` is how much the view squashes the ground."""
     cx, cy = (sum(p[i] for p in foot) / len(foot) for i in (0, 1))
     up = lambda pts, h: [(x, y - h) for x, y in pts]
     # the box that fits it closest, to tell a plain oblong, which gets a ridge, from anything more involved
     def fit(a):
         c, d = math.cos(a), math.sin(a)
-        u, v = [x * c + y * d for x, y in foot], [y * c - x * d for x, y in foot]
+        u, v = [x * c + y / flat * d for x, y in foot], [y / flat * c - x * d for x, y in foot]
         return (max(u) - min(u)) * (max(v) - min(v)), a, min(u), max(u), min(v), max(v)
-    size, a, u0, u1, v0, v1 = min(fit(math.atan2(q[1] - p[1], q[0] - p[0])) for p, q in zip(foot, foot[1:] + foot[:1]) if p != q)
-    area = abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(foot, foot[1:] + foot[:1]))) / 2
-    oblong, roof = area > .8 * size, high * .75
+    size, a, u0, u1, v0, v1 = min(fit(math.atan2((q[1] - p[1]) / flat, q[0] - p[0])) for p, q in zip(foot, foot[1:] + foot[:1]) if p != q)
+    area = abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(foot, foot[1:] + foot[:1]))) / 2 / flat
+    oblong = area > .8 * size and min(u1 - u0, v1 - v0) < high * (1.2 if windows else 2)          # wide ones get a flat roof
     if oblong:
         if u1 - u0 < v1 - v0:
             a, u0, u1, v0, v1 = a + math.pi / 2, v0, v1, -u1, -u0
-        at = lambda u, v: (u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a))
+        roof = min(high * .75, (v1 - v0) * .36)                  # or a narrow one gets a spike
+        at = lambda u, v: (u * math.cos(a) - v * math.sin(a), (u * math.sin(a) + v * math.cos(a)) * flat)
         foot = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]
         ridge = up([at(u0, (v0 + v1) / 2), at(u1, (v0 + v1) / 2)], high + roof)
     tone = lambda c, k: tuple(int(min(255, x * k)) for x in c) + (255,)
@@ -1254,14 +1256,16 @@ def build(mid):
                 dc.line(p, fill=255, width=max(1, int(wide * ms)))
         def footprint(r, f):                         # stands level, at the height of its middle; drawn larger than life
             x, y = map(float, plain(r.mean(), f.mean()))
-            foot = np.c_[bent(x + (r - r.mean()) * s * 1.25, y - (f - f.mean()) * s * 1.25 * forward)]
-            if layout:                           # turned by the bend, but only partly stretched
-                room = lambda a, c: abs(np.dot(a, np.roll(c, 1)) - np.dot(c, np.roll(a, 1)))
-                mid_, grown = foot.mean(0), math.sqrt(room(*foot.T) / (room(r - r.mean(), f - f.mean()) * (s * 1.25) ** 2 * forward))
-                foot = mid_ + (foot - mid_) / grown ** .7
+            if layout:                           # moved and turned by the bend, but stretched only partly
+                at = np.c_[bent(np.array([x, x + 6, x]), np.array([y, y, y + 6]))]
+                turn = np.c_[at[1] - at[0], at[2] - at[0]] / 6 * (1, forward) / [[1], [forward]]             # as if from straight above
+                u, size, v = np.linalg.svd(turn)
+                foot = at[0] + np.c_[r - r.mean(), f.mean() - f] @ (u * (size / math.sqrt(size[0] * size[1])) ** .5 @ v).T * (1, forward) * s * 1.25 * math.sqrt(size[0] * size[1]) ** .3
+                return [tuple(p) for p in foot.tolist()]
+            foot = np.c_[x + (r - r.mean()) * s * 1.25, y - (f - f.mean()) * s * 1.25 * forward]
             return [tuple(p) for p in foot.tolist()]
         def add_building(r, f, foot, tall, wall, lit):
-            stand(f.mean() - np.ptp(f) / 2, max(p[1] for p in foot), lambda im: draw_building(im, foot, tall * s, wall, lit))
+            stand(f.mean() - np.ptp(f) / 2, max(p[1] for p in foot), lambda im: draw_building(im, foot, tall * s, wall, lit, forward))
         area = cfg["village"]                    # True for everything, or (south, west, north, east) for just that part
         count, known = 0, []
         fast_lifts = set(cfg.get("fast_lifts", ()))              # high-speed chairs; names like "Flyer" can mislead
