@@ -801,23 +801,30 @@ def steepness(parts, dem, over=50):
         at = np.linspace(0, d[-1], max(2, int(d[-1] / 5) + 1)); h = dem.at(np.interp(at, d, la), np.interp(at, d, lo))
         n = min(len(at) - 1, round(over / at[1]))
         best.append((over if at[n] > over * .9 else at[n], np.abs(h[n:] - h[:-n]).max() / at[n]))
-    for area, la, lo in parts:                   # an open area: straight down it, whichever way is steepest
+    for area, la, lo in parts:                   # a region, like some glades: a typical way down, not its steepest corner
         if not area: continue
         y, x = (la - la[0]) * ky, (lo - lo[0]) * kx
-        X, Y = map(np.ravel, np.meshgrid(np.arange(x.min(), x.max(), 8), np.arange(y.min(), y.max(), 8)))
+        X, Y = map(np.ravel, np.meshgrid(np.arange(x.min(), x.max(), 5), np.arange(y.min(), y.max(), 5)))
         def inside(px, py):
             hit = np.zeros(px.shape, bool)
             for ax, ay, bx, by in zip(x, y, x[1:], y[1:]):
                 if ay != by: hit ^= ((ay > py) != (by > py)) & (px < ax + (py - ay) * (bx - ax) / (by - ay))
             return hit
         height = lambda px, py: dem.at(la[0] + py / ky, lo[0] + px / kx)
-        for far in (over, over / 2):
-            drops = [0]
-            for turn in np.arange(0, 2 * math.pi, math.pi / 12):
-                dx, dy = far * math.cos(turn), far * math.sin(turn)
-                ok = np.all([inside(X + dx * u, Y + dy * u) for u in (0, .25, .5, .75, 1)], axis=0)
-                if ok.any(): drops.append((height(X[ok], Y[ok]) - height(X[ok] + dx, Y[ok] + dy)).max() / far)
-            if max(drops) > 0: best.append((far, max(drops))); break
+        ok = inside(X, Y); X, Y = X[ok], Y[ok]
+        if len(X) < 3: continue
+        gx, gy, _ = np.linalg.lstsq(np.c_[X, Y, np.ones(len(X))], height(X, Y), rcond=None)[0]
+        dx, dy = -np.array([gx, gy]) / max(math.hypot(gx, gy), 1e-9)      # downhill, over the whole region
+        along, across = x * dx + y * dy, y * dx - x * dy
+        at = np.arange(along.min(), along.max(), 5.)
+        for far in (over, over / 2):             # the steepest stretch of each of the runs side by side, 10 m apart
+            n, runs = round(far / 5), []
+            for c in np.arange(across.min() + 5, across.max(), 10):
+                px, py = at * dx - c * dy, at * dy + c * dx
+                ok = inside(px, py); h = height(px, py)
+                drops = [(h[i] - h[i + n]) / far for i in range(len(at) - n) if ok[i:i + n + 1].all()]
+                if drops: runs.append(max(0, *drops))
+            if runs: best.append((far, float(np.median(runs)))); break
     longest = max(b[0] for b in best)            # short scraps count only when there's nothing longer
     return round(math.degrees(math.atan(max(slope for size, slope in best if size == longest))), 2)
 
