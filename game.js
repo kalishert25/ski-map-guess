@@ -129,6 +129,7 @@
   let [sheet, back] = document.querySelectorAll('.names'), pen = penFor(sheet);
   const style = getComputedStyle(document.documentElement), family = style.fontFamily;
   const card = new URLSearchParams(location.search).get('names') !== '2d' && window.glNames?.($('glNames'), family); // ?names=2d: the plain canvas, to compare
+  let shown = 0; // the text size on the graphics card now, 0 when there are no names on it
   let stale = true; // the names have moved since the graphics card was told where they are
   $('glNames').addEventListener('ready', () => card.draw(view));
   const ink = kind => ({ lift: '#8d1d16', none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
@@ -153,11 +154,12 @@
       for (const q of other) { const dx = q[0] - x, dy = q[1] - y; if (dx * dx + dy * dy < em * em) { hits++; break; } }
     return hits;
   }
-  function setLabel(label, em) {
+  function setLabel(label, em, stay) { // stay: only refit it at the spot it has, without looking for a better one
     const total = label.ends.at(-1), wide = label.ems * em, step = em / 2, n = Math.ceil(wide / step / 2) + 1;
     const spare = (total - wide) / 2 - em, inline = spare > 0;
     let best = null;
-    for (const slide of inline ? [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8, .95, -.95] : [0]) {
+    const { spot } = label;
+    for (const slide of stay ? [inline && spot ? spot.slide : 0] : inline ? [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8, .95, -.95] : [0]) {
       if (best && best.cost <= Math.abs(slide) * 1.5) break; // going further out can't beat this
       const mid = total / 2 + slide * spare;
       const raw = [], middle = []; // middle: evened out, so letters don't jostle on small kinks
@@ -168,7 +170,7 @@
       }
       const across = middle.at(-1)[0] - middle[0][0], down = middle.at(-1)[1] - middle[0][1];
       if (across + down * .2 < 0) middle.reverse(); // read left to right, and down the steepest ones
-      for (const side of !inline ? [-1, 1] : slide ? [0] : [0, -1, 1]) {
+      for (const side of stay ? [spot?.side || (inline ? 0 : -1)] : !inline ? [-1, 1] : slide ? [0] : [0, -1, 1]) {
         let line = middle;
         if (side) { // straight, just off the middle of the line
           const c = line[n], q = line[Math.max(0, n - 4)], r = line[Math.min(2 * n, n + 4)], len = gap(q, r) || 1;
@@ -186,11 +188,11 @@
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const [x, y] of line) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
         const box = [x0 - em, y0 - em, x1 + em, y1 + em];
-        for (const o of taken) if (box[0] < o.box[2] && o.box[0] < box[2] && box[1] < o.box[3] && o.box[1] < box[3]) cost += touching(line, o, em);
-        if (!best || cost < best.cost) best = { cost, line, box, mid, side };
+        if (!stay) for (const o of taken) if (box[0] < o.box[2] && o.box[0] < box[2] && box[1] < o.box[3] && o.box[1] < box[3]) cost += touching(line, o, em);
+        if (!best || cost < best.cost) best = { cost, line, box, mid, side, slide };
       }
     }
-    taken.push(best);
+    if (!stay) { taken.push(best); label.spot = { side: best.side, slide: best.slide }; }
     label.em = em;
     label.cut = best.side ? null : Array.from({ length: 2 * n + 1 }, (_, i) => along(label, best.mid + (i / n - 1) * (wide / 2 + em * .3)));
     const rail = { pts: best.line, ends: [0] }; // each letter stands on the line at its own angle
@@ -205,7 +207,7 @@
   function rest() { clearTimeout(pause); cancelAnimationFrame(job); }
   function blank() { // take the names off now, and place them afresh next time
     rest(); sized = 0; drawn = null; stale = true;
-    if (card) { card.clear(); card.draw(view); }
+    if (card) { card.clear(); card.draw(view); shown = 0; }
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, sheet.width, sheet.height);
   }
   function paintNames() {
@@ -221,12 +223,19 @@
     };
     run();
   }
+  const textSize = () => Math.min(16, 11 * Math.sqrt(view.k / fitK)) / view.k; // the names nearly keep their size on screen
+  function resizeNames() { // while zooming: every name stays at its spot, and looks for the best one on the next pause
+    const px = textSize();
+    if (!shown || px === shown) return;
+    for (const name of names) setLabel(name, px * name.size, true);
+    card.set(names, view.k); shown = px; sized = 0; stale = true;
+  }
   function* redraw() { // gives the number of letters drawn in each step
-    const px = Math.min(16, 11 * Math.sqrt(view.k / fitK)) / view.k; // the names nearly keep their size on screen
+    const px = textSize();
     if (px !== sized) { sized = px; taken = []; for (const name of names) name.placed = 0; }
     for (const name of names) if (name.placed !== px) { setLabel(name, px * name.size); name.placed = px; stale = true; yield 0; }
     if (card) {
-      if (stale) { card.set(names, view.k); card.draw(view); stale = false; }
+      if (stale) { card.set(names, view.k); card.draw(view); stale = false; shown = px; }
       return;
     }
 
@@ -284,7 +293,7 @@
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
     world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
     rest();
-    if (card) card.draw(view);
+    if (card) { resizeNames(); card.draw(view); }
     if (drawn) {
       const f = view.k / drawn.k, left = view.x - drawn.x * f - SPARE * (f - 1), top = view.y - drawn.y * f - SPARE * (f - 1);
       sheet.style.transform = `translate(${left}px, ${top}px) scale(${f})`;
