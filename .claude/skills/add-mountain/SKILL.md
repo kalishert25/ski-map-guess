@@ -143,6 +143,11 @@ for which chairs are high-speed (detachable) and list them in `fast_lifts`, so t
   map. If a main lodge is missing, OSM doesn't have it: tell the user rather than inventing one. With almost no
   buildings, keep the setting anyway, as the lift towers and stations still help.
 - **Trails.** Zoom in on the base. Every run should still be easy to follow to its end, and no road should pass for one.
+- **Open base.** The builder only clears trees around trails, lifts, roads and buildings, so it can fill open snow at the
+  bottom with woods and cut one side of the mountain off from the other. Follow the base from end to end on the resort's
+  map: wherever you can ski across there, you should be able to in ours. Open the gaps with `clear`, but don't empty the
+  area: put back the tree clumps their map shows with `clumps`. The tree heights in `tools/cache/<id>.trees.png` (read them
+  with `widths.Trees`) show where trees really stand. Where the two disagree about a way through, follow the resort's map.
 - **Surroundings.** A town beside the resort is fine at the edge of the picture. If it draws attention away from the
   trails, give `village` a box around the resort instead of `True`.
 
@@ -151,16 +156,23 @@ Mountains already in the game without buildings stay that way unless the user as
 ## 5. Add it to the game and test
 
 1. Add `<script src="maps/<id>.js"></script>` beside the others in `index.html`.
-2. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
+2. Add the mountain to `famous.js`, which gives it a Famous round. Pick 5 to 10 trails, depending on
+   the size of the mountain, or up to 15 if it really has more well-known ones: the runs people know it for, such as
+   signature steeps, main runs and historic names. Search the web for reviews and trip
+   reports first, and fill the rest from the resort's map. A name covers its Upper and Lower pieces, so write "Goat", not
+   "Upper Goat". It's a judgment call, so tell the user which picks have a source and which are yours. If the mountain
+   already has a list, the user may have edited it: ask before changing it.
+3. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
    mountains in a temporary folder and confirms they're identical, which matters because they're already checked.
-3. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
+4. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
    without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain by clicking
-   its middle; each `missed` list should be empty. It doesn't save scores. Never clear localStorage: the
-   leaderboard there belongs to the user.
-4. Take screenshots of a round and of **Show all names**, and check the console for errors.
+   its middle; each `missed` list should be empty, and so should `unknown`, which lists famous
+   names that aren't on the map. It doesn't save scores. Never clear localStorage: the leaderboard there belongs to the user.
+5. Take screenshots of a round and of **Show all names**, and check the console for errors.
 
 ## 6. Report
 
-Say how many trails there are, what you corrected, which positions are estimates, and what you couldn't settle.
+Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
+what you couldn't settle.
 Don't commit unless asked; when you do, include the entry, both map files, its files in `tools/layouts` and
-`tools/widths`, and `index.html`.
+`tools/widths`, `famous.js` and `index.html`.
