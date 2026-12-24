@@ -353,6 +353,33 @@ MOUNTAINS = {
         "trees": (11, 1.1), "evergreens": (.42, .92), "forest": (.86, .87), "snow": .5,
         "village": True, "widths": True, "layout": True,
     },
+    "snowridge": {
+        "name": "Snow Ridge",
+        "place": "Turin, New York",
+        "bbox": (43.620, -75.445, 43.665, -75.395),
+        "bearing": 270,
+        "rename": {
+            "Sapline Glades": "Sap Line Glades",
+            "Ridge Runner": "Ridge Runner Chair",
+        },
+        "ways": {20100488: "Snow Pocket T-Bar", 1333776758: "Bunny Bowl Carpet"},     # lifts that share a trail's name
+        "split": {1333776782: (43.64363, -75.42380, "Snowy Meadows")},       # the bottom loop of Easy Rider
+        "levels": {"South Park": "park", "North Park": "park", "Lower Gulf Glade": "expert"},
+        "skip_ways": {256605901},                  # Snowy Meadows Chair: not on the resort's map
+        "glades": set(),
+        "trees": (8, 1.45), "evergreens": (.35, .20), "forest": (.92, .86), "snow": .4,
+        "village": (43.630, -75.4238, 43.650, -75.395),       # leaves out a road over the back
+        # the open base that joins the Snow Pocket side to the rest, past the tubing park
+        "clear": [[(43.6368, -75.4214), (43.6376, -75.4222), (43.63835, -75.42225), (43.6389, -75.4219), (43.6396, -75.4205),
+                   (43.6391, -75.4202), (43.6378, -75.4202), (43.6368, -75.4203)]],
+        # the trees left standing there, on the resort's map and in the tree heights: two beside the tubing park, two alone
+        "clumps": [[(43.63800, -75.42185), (43.63845, -75.42190), (43.63860, -75.42145), (43.63865, -75.42120),
+                    (43.63835, -75.42125), (43.63812, -75.42150)],
+                   [(43.63830, -75.42080), (43.63880, -75.42080), (43.63900, -75.42050), (43.63880, -75.42030), (43.63805, -75.42030)],
+                   [(43.63912, -75.42095), (43.63923, -75.42111), (43.63934, -75.42095), (43.63923, -75.42079)],
+                   [(43.63732, -75.42185), (43.63743, -75.42201), (43.63754, -75.42185), (43.63743, -75.42169)]],
+        "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -964,6 +991,11 @@ def build(mid):
             t = np.union1d(np.linspace(0, u[-1], max(2, int(u[-1] / 6))), u)
             r, f = ground_at(np.interp(t, u, x), np.interp(t, u, y), np.interp(t, u, f))
         dc.line([(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)], fill=255, width=int(24 * ms))
+
+    for what, fill in (("clear", 255), ("clumps", 0)):       # open snow that isn't part of a trail; trees standing in the open
+        for spot in cfg.get(what, []):
+            r, f = ground(*np.array(spot).T)
+            dc.polygon([(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)], fill=fill)
 
     # --- the base village, for mountains that ask for it
     props, flat = [], []                         # props stand up and are drawn among the trees: (distance, draw)
