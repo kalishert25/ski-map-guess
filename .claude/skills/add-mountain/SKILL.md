@@ -89,13 +89,17 @@ the map, never artwork. Finish step 2 first: a trail with the wrong name gives w
 2. Fill in x and y, in pixels of the *whole* resort image. Read them from enlarged crops; `crop` prints how to convert
    back. Aim for 40 or more, spread over the whole mountain. Always do the lift ends and every outermost point that is
    on the map, since those hold the edges in place. Leave blank what you can't place for certain: resort maps often
-   simplify junctions, and one wrong point drags everything near it.
+   simplify junctions, and one wrong point drags everything near it. Many points share almost the same latitude, so
+   match the name too. If a lift turns partway on their map, delete its `| first end` and `| last end` text, or the
+   next command assumes it is straight.
 3. `maptool layout <id> <points.txt>` writes `tools/layouts/<id>.json`. In the entry, set `"layout": True` and
    start with `"margin": 500, "foreground": 1900, "backdrop": 700`, because the bend needs spare terrain on all sides.
 4. Build, then read what it prints:
    - *landmarks off*: about 20 px on average is normal. Recheck the worst ones on the resort's map and fix or blank
      the misread ones, then repeat from 3. A correct point can still be off where the artist squeezed an area.
    - *folded over*: must be 0.0%. If it isn't, two landmarks near each other are probably swapped or misread.
+     If they're all read correctly, the artist really did swap two areas (Gore's Burnt Ridge): shift the landmarks
+     there a little at a time, sharing the change between them, until the fold is gone.
    - *trails that run off the picture*: add a landmark at their far end, or give more room (below).
 5. `maptool compare <id> <image> <out.png>` puts the resort's map above ours. Check that the trails sit alike, the
    ridge runs a little above the lift tops, there is clear space on every side, and no ground looks smeared.

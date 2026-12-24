@@ -19,10 +19,11 @@ UA = {"User-Agent": "trail-game/1.0"}
 
 MOUNTAINS = {
     "gore": {
+        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Gore Mountain",
         "place": "North Creek, New York",
         "bbox": (43.62, -74.08, 43.73, -73.94),   # south, west, north, east
-        "bearing": 288,                            # compass direction you look, base to summit
+        "bearing": 288, "view": (1.0, .8),                          # compass direction you look, base to summit
         # OSM spellings to tidy; segments that end up with one name become one trail
         "trees": (14, 1.1), "forest": (.82, .92), "snow": .35,
         "rename": {
@@ -30,8 +31,13 @@ MOUNTAINS = {
             "Double Barrell(Right Barrel)": "Double Barrel",
             "Chatimac Glades": "Chatiemac Glades",
             "Lower Sleighride(Park)": "Lower Sleighride",
-            "Joes Run": "Joe's Run",
-            "Half pipe": "Half Pipe",
+            "The Trench": "The Trench Glade",
+            "Forever Wild": "Forever Wild Glade",
+            "The Dark Side Glades": "Darkside Glades",
+            "McIntyre Glades": "MacIntyre Glades",
+            "Santinoni": "Santanoni",
+            "Mica Park": "Mica",
+            **dict.fromkeys(["Joes Run", "Half pipe", "Ski Bowl Park"], ""),    # not on the resort's map
             "Twisters Little Sister": "Twister's Little Sister",
             "Eagles Nest Crossover": "Eagle's Nest Crossover",
             "Straigh Brook Quad": "Straight Brook Quad",
@@ -39,17 +45,17 @@ MOUNTAINS = {
         # OSM ways that stop short: points to add to the end
         "extend": {1138455067: [(43.6759984, -74.0078775)]},   # Sagamore Glades, to the top of The Gully
         "skip_ways": {1218301451},                 # stub line duplicating the Darby Woods area
-        "glades": {"Darby Woods", "Forever Wild", "Double Barrel", "High Pines", "Birch Bark Alley",
+        "levels": {"46er": "expert", "Forever Wild Glade": "mid"},
+        "glades": {"Darby Woods", "Double Barrel", "High Pines", "Birch Bark Alley",
                    "The Narrows", "Rabbit Run"},
     },
     "whiteface": {
+        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 500,
         "name": "Whiteface Mountain",
         "place": "Wilmington, New York",
         "bbox": (44.33, -73.94, 44.42, -73.83),
         "bearing": 278,
         "view": (0.30, 0.68),                      # overrides FORWARD, LIFT for this mountain
-        "backdrop": 500,                           # metres of terrain painted behind the top
-        "foreground": 2200,                        # metres of terrain painted in front of the base
         "trees": (10.5, 1.1), "forest": (.82, .87),
         "rename": {
             "U. Valley": "Upper Valley",
@@ -86,6 +92,7 @@ MOUNTAINS = {
         "extras": "glades and slides",
     },
     "madriver": {
+        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Mad River Glen",
         "place": "Fayston, Vermont",
         "bbox": (44.187, -72.955, 44.215, -72.895),   # stops short of Sugarbush, just south
@@ -110,9 +117,10 @@ MOUNTAINS = {
         "ways": {1447285299: "Chipmunk Bowl", 1451774348: "Chipmunk Bowl"},
         # OSM way that is really two trails: (lat, lon) where the second starts, and its name.
         "split": {31478031: (44.19854, -72.92247, "Lower Lift Line")},   # at the Bunny crossing
-        "margin": 260, "foreground": 900, "trees": (9, 1.35), "evergreens": (.10, .45), "forest": (.91, .96), "snow": .2,
+        "trees": (9, 1.35), "evergreens": (.10, .45), "forest": (.91, .96), "snow": .2,
     },
     "plattekill": {
+        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Plattekill Mountain",
         "place": "Roxbury, New York",
         "bbox": (42.265, -74.685, 42.315, -74.625),
@@ -142,9 +150,10 @@ MOUNTAINS = {
         "levels": {"Home Run": "mid"},
         "skip_ways": set(),
         "glades": set(),
-        "margin": 200, "foreground": 700, "trees": (10, 1.5), "evergreens": (0, .04),
+        "trees": (10, 1.5), "evergreens": (0, .04),
     },
     "belleayre": {
+        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Belleayre Mountain",
         "place": "Highmount, New York",
         "bbox": (42.11, -74.54, 42.16, -74.475),
@@ -180,10 +189,11 @@ MOUNTAINS = {
         "trees": (10.5, 1.2), "evergreens": (.15, .50), "forest": (.86, .93), "snow": .3,
     },
     "hunter": {
+        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Hunter Mountain",
         "place": "Hunter, New York",
         "bbox": (42.165, -74.265, 42.225, -74.185),
-        "bearing": 214, "view": (.80, 1.0), "backdrop": 250,
+        "bearing": 214, "view": (.80, 1.0),
         "rename": {
             "Colonel's Alternate": "The Colonel's Alternative",
             "Gun-Hill Road": "Gun Hill Road",
@@ -238,7 +248,7 @@ MOUNTAINS = {
         "skip_ways": set(),
         "glades": set(),
         "runs": {"Empire Trail"},                  # tagged gladed, a plain trail on the resort's map
-        "margin": 220, "trees": (8, 1.5), "evergreens": (.40, .10), "forest": (.94, .84), "snow": .4,
+        "trees": (8, 1.5), "evergreens": (.40, .10), "forest": (.94, .84), "snow": .4,
     },
     "stowe": {
         "name": "Stowe",
@@ -563,10 +573,15 @@ def level_ridge(there, back, crest, aim, size):
     stretching only what's above the trails. `aim` lists x, the ridge's height there, and where the trails begin."""
     pad = 600; xs = np.arange(-pad, size[0] + pad)
     even = lambda v: np.convolve(np.pad(v, 120, "edge"), np.ones(241) / 241, "valid")
-    x, y = there(*crest); o = np.argsort(x)
-    old = even(np.interp(xs, x[o], y[o]))
+    # today's ridge: going down each column of the bent picture, the first spot that isn't sky
+    cols, rows = np.arange(-pad, size[0] + pad + 8, 8.), np.arange(-900, size[1], 3.)
+    px, py = back(*np.meshgrid(cols, rows))
+    land = py >= np.interp(px, *crest)
+    old = np.interp(xs, cols, np.where(land.any(0), rows[land.argmax(0)], rows[-1]))
+    calm = even(old); old = calm + (old - calm) - np.clip(old - calm, -30, 30)     # keeps small bumps, removes cliffs
     x, new, start = np.array(aim, float).T
     new, start = even(np.interp(xs, x, new)), even(np.interp(xs, x, start))
+    start = np.maximum(start, even(np.maximum(start, old + 80)))         # where today's ridge is lower than that
     tall = np.maximum(start - old, 20), np.maximum(start - new, 20)      # room above the trails, before and after
 
     def move(x, y, a, b):                    # a height d above the trails, out of a, becomes one out of b
@@ -697,17 +712,23 @@ def build(mid):
             else: d.line(p, fill=255, width=int((70 if t["glade"] else 46) * ms), joint="curve")
     for _, _, la, lo in lifts:
         dc.line(G(la, lo), fill=255, width=int(24 * ms))
-    def cable(r, f):                             # lifts stay straight, whatever the bend does to the ground below
+    def cable(r, f):                             # lifts stay straight between their ends, whatever the bend does to the ground below
         x, y = screen(r, f)
         if layout:
-            u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))]); u /= u[-1]
-            x, y = x[0] + (x[-1] - x[0]) * u, y[0] + (y[-1] - y[0]) * u
+            def corners(i, j):                   # a few lifts really do turn partway: keep those points
+                off = abs((r[j] - r[i]) * (f[i:j+1] - f[i]) - (f[j] - f[i]) * (r[i:j+1] - r[i])) / (math.hypot(r[j] - r[i], f[j] - f[i]) or 1)
+                k = i + int(off.argmax())
+                return corners(i, k)[:-1] + corners(k, j) if off.max() > 20 else [i, j]
+            fixed = corners(0, len(r) - 1)
+            u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))])
+            x, y = np.interp(u, u[fixed], x[fixed]), np.interp(u, u[fixed], y[fixed])
         return x, y
 
     # --- the base village, for mountains that ask for it
     props, flat = [], []                         # props stand up and are drawn among the trees: (distance, draw)
     if cfg.get("village"):
         dice = random.Random(11)
+        runs = np.asarray(cut) > 0
         stand = lambda f, y, draw: props.append((-y if layout else f, draw))
         pole = lambda r, f: tuple(map(float, screen(r, f)))
         inside = lambda r, f: r.min() > r0 + 20 and r.max() < r1 - 20 and f.min() > f0 + 20 and f.max() < f1 - 20
@@ -735,10 +756,16 @@ def build(mid):
             if area is not True and not (area[0] < la.mean() < area[2] and area[1] < lo.mean() < area[3]):
                 continue
             r, f = ground(la, lo)
+            if f.min() > allf.max() + 250: continue       # lost in the hills behind
             if t.get("highway") in ROADS and t.get("service") not in ("driveway", "parking_aisle"):
-                keep = (r > r0 + 5) & (r < r1 - 5) & (f > f0 + 5) & (f < f1 - 5)
-                if keep.sum() > 1:
-                    flat.append((t["highway"], r[keep], f[keep])); clear(r[keep], f[keep], 26 if t["highway"] == "secondary" else 18)
+                u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))])
+                every = np.union1d(u, np.arange(0, u[-1], 10)); r, f = np.interp(every, u, r), np.interp(every, u, f)
+                keep = (r > r0 + 5) & (r < r1 - 5) & (f > f0 + 5) & (f < min(f1 - 5, allf.max() + 250))
+                if t["highway"] == "service":     # a road along a run would look like a trail
+                    keep[keep] = ~runs[((f[keep] - f0) * ms).astype(int), ((r[keep] - r0) * ms).astype(int)]
+                for some in np.split(np.arange(len(r)), np.flatnonzero(np.diff(keep.astype(int))) + 1):
+                    if keep[some[0]] and every[some[-1]] - every[some[0]] > 40:
+                        flat.append((t["highway"], r[some], f[some])); clear(r[some], f[some], 26 if t["highway"] == "secondary" else 18)
             elif not inside(r, f):
                 continue
             elif "building" in t:

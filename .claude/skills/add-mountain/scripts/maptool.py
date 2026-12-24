@@ -127,6 +127,7 @@ def landmarks(mid, path):
         t, g = w["tags"], [(p["lat"], p["lon"]) for p in w["geometry"]]
         name = t.get("name", "")
         name = cfg["rename"].get(name, name)
+        if isinstance(name, tuple): name = " + ".join(name)      # trails sharing one line
         if w["id"] in cfg["skip_ways"] or not name: continue
         if t.get("aerialway"):
             if len(g) > 1 and t["aerialway"] not in ("station", "pylon"):
