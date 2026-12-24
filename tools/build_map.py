@@ -300,6 +300,58 @@ MOUNTAINS = {
         "trees": (12, 1.2), "evergreens": (.12, .85), "forest": (.86, .85), "snow": .5,
         "village": True, "layout": True,
     },
+    "killington": {
+        "name": "Killington",
+        "place": "Killington, Vermont",
+        "bbox": (43.585, -72.850, 43.634, -72.735),
+        "bearing": 245, "margin": 500, "foreground": 1900, "backdrop": 330,
+        "rename": {
+            **{f"{n}{dash}{part}": n for n in ("Bunny Buster", "Cascade", "Catwalk", "Conclusion", "Double Dipper", "East Fall",
+                                               "Great Bear", "Great Northern", "Home Stretch", "Mouse Run", "Royal Flush",
+                                               "Skyeburst", "Skyelark", "The Jug", "Vertigo")
+               for dash in (" - ",) for part in ("Upper", "Middle", "Lower")},
+            "Cascade - Headwall": "Cascade", "Vertigo - Headwall": "Vertigo Headwall",
+            "Highline Race Trail": "Highline", "Home Run": "Homerun", "Launch Pad": "Launchpad",
+            "Learn To Ski And Ride Area": "Learn to Ski & Ride Area", "Skye Hawk": "Skyehawk", "Skyebits": "Skye Bits",
+            "Stash Way": "Stashway", "Sundog": "Sun Dog", "The North Way": "The Northway", "Treezy Zone": "Treezy",
+            "Northbrook Crossover": "Snowshed Crossover",
+            "Snowdon Six": "Snowdon Six Express",
+            # not named on the resort's map
+            **dict.fromkeys(["Cascade Runout", "Low Traverse", "Magic Snow Play Park"], ""),
+        },
+        "ways": {
+            204693641: "", 1509387664: "", 204493072: "",       # links: Great Eastern's loop, Dream Maker Headwall, below Catwalk
+            204693614: "", 1092907192: "", 1092907193: "",      # OSM: Sunrise Trail, but to condos away from the ski map's
+            204704940: "Snowshed Crossover",
+            1509390699: "Grizzly",
+            204851358: "Dream Maker",                           # OSM: Superpipe
+        },
+        "split": {
+            204614059: (43.60556, -72.80527, "Bear Trax"),      # turns green at the South Ridge Link
+            204851365: (43.60615, -72.78565, "Grizzly"),        # where the way down from Skyeburst joins
+        },
+        "mixed": True,
+        "way_levels": {
+            204614059: ("mid", "easy"),
+            204493089: "expert",                                # Catwalk
+            1447279274: "expert", 1508746077: "expert",         # Conclusion
+            204490184: "hard", 907958049: "hard",               # Great Bear
+            204493078: "mid", 204493090: "mid", 204689779: "mid",       # High Traverse, Homerun, Nivis Walk
+            1509284158: "mid", 1509279995: "mid",               # Pipe Dream, The Stash
+        },
+        # on the resort's map but not in OSM: the position is an estimate
+        "add": [("Ledgewood Yurt Trail", "intermediate", [(43.61560, -72.79253), (43.61615, -72.79320), (43.61690, -72.79365),
+                                                          (43.61754, -72.79358)])],
+        # closed runs OSM still lists; the old Devil's Fiddle lift; station buildings
+        "skip_ways": {1509390706, 1509390705, 1509390702, 1509284160, 1509390703, 1509390707, 1509390701, 1509390700, 1509391101,
+                      1509284162, 1509284163, 1509284161, 1509390704, 1509284164, 1509284165,
+                      1496324388, 1436051077, 1436051079, 1436473708, 1436473709},
+        "glades": set(),
+        "fast_lifts": {"Ramshead Express Quad", "Skye Peak Express Quad", "Snowshed Express Quad", "Snowdon Six Express",
+                       "Needle's Eye Express Quad", "Superstar Express Six"},
+        "trees": (11, 1.1), "evergreens": (.42, .92), "forest": (.86, .87), "snow": .5,
+        "village": True, "layout": True,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
