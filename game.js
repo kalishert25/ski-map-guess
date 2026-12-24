@@ -128,6 +128,9 @@
   const penFor = canvas => canvas.getContext('2d', { willReadFrequently: true });
   let [sheet, back] = document.querySelectorAll('.names'), pen = penFor(sheet);
   const style = getComputedStyle(document.documentElement), family = style.fontFamily;
+  const card = new URLSearchParams(location.search).get('names') !== '2d' && window.glNames?.($('glNames'), family); // ?names=2d: the plain canvas, to compare
+  let stale = true; // the names have moved since the graphics card was told where they are
+  $('glNames').addEventListener('ready', () => card.draw(view));
   const ink = kind => ({ lift: '#8d1d16', none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
     || style.getPropertyValue(`--${kind === 'expert' || kind === 'triple' ? 'hard' : kind === 'mid2' ? 'mid' : kind}`);
   let names = [], taken = [], sized = 0, drawn = null, pause, job; // taken: the space in use; sized: text size it was laid out for
@@ -201,7 +204,8 @@
   function clearNames() { names = names.filter(n => n.lift); blank(); }
   function rest() { clearTimeout(pause); cancelAnimationFrame(job); }
   function blank() { // take the names off now, and place them afresh next time
-    rest(); sized = 0; drawn = null;
+    rest(); sized = 0; drawn = null; stale = true;
+    if (card) { card.clear(); card.draw(view); }
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, sheet.width, sheet.height);
   }
   function paintNames() {
@@ -220,7 +224,11 @@
   function* redraw() { // gives the number of letters drawn in each step
     const px = Math.min(16, 11 * Math.sqrt(view.k / fitK)) / view.k; // the names nearly keep their size on screen
     if (px !== sized) { sized = px; taken = []; for (const name of names) name.placed = 0; }
-    for (const name of names) if (name.placed !== px) { setLabel(name, px * name.size); name.placed = px; yield 0; }
+    for (const name of names) if (name.placed !== px) { setLabel(name, px * name.size); name.placed = px; stale = true; yield 0; }
+    if (card) {
+      if (stale) { card.set(names, view.k); card.draw(view); stale = false; }
+      return;
+    }
 
     const dpr = devicePixelRatio || 1, { k } = view, w = Math.round((innerWidth + 2 * SPARE) * dpr), h = Math.round((innerHeight + 2 * SPARE) * dpr);
     const next = penFor(back);
@@ -276,6 +284,7 @@
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
     world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
     rest();
+    if (card) card.draw(view);
     if (drawn) {
       const f = view.k / drawn.k, left = view.x - drawn.x * f - SPARE * (f - 1), top = view.y - drawn.y * f - SPARE * (f - 1);
       sheet.style.transform = `translate(${left}px, ${top}px) scale(${f})`;
