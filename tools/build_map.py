@@ -60,6 +60,34 @@ MOUNTAINS = {
         "bearing": 278,
         "view": (0.30, 0.68),                      # overrides FORWARD, LIFT for this mountain
         "trees": (10.5, 1.1), "forest": (.82, .87),
+        # real tree cover; the Slides are opened along their lines, checked against an aerial photo
+        "woods": .5,
+        "woods_fix": [
+            (0.62, [(44.3636, -73.9075), (44.364, -73.904), (44.3645, -73.9022), (44.3655, -73.9005), (44.3662, -73.9),
+                 (44.3676, -73.899), (44.3688, -73.901), (44.369, -73.905), (44.3675, -73.9075)]),   # the summit: scrub too short for the tree heights
+            (0, [(44.36578, -73.90141), (44.36596, -73.89953), (44.36602, -73.89794), (44.36603, -73.89684), (44.3661, -73.89536),
+                 (44.36603, -73.89387), (44.36574, -73.89389), (44.36578, -73.89535), (44.36568, -73.89681), (44.36565, -73.89791),
+                 (44.36556, -73.89947), (44.36535, -73.90133)]),   # The Slides
+            (0, [(44.36671, -73.90041), (44.36662, -73.9), (44.36642, -73.89919), (44.36631, -73.89877), (44.36619, -73.89809),
+                 (44.36604, -73.89725), (44.36572, -73.89736), (44.36586, -73.8982), (44.36597, -73.8989), (44.36607, -73.89935),
+                 (44.36626, -73.90016), (44.36633, -73.90055)]),   # The Slides
+            (0, [(44.36746, -73.89931), (44.3672, -73.8988), (44.36697, -73.89826), (44.36664, -73.8971), (44.36646, -73.89617),
+                 (44.36612, -73.89475), (44.36581, -73.89489), (44.36613, -73.89631), (44.3663, -73.89726), (44.36661, -73.89848),
+                 (44.36685, -73.8991), (44.36709, -73.89964)]),   # The Slides
+            (0, [(44.36815, -73.89865), (44.3677, -73.8968), (44.36742, -73.89591), (44.36696, -73.89508), (44.36669, -73.8945),
+                 (44.36598, -73.89372), (44.3658, -73.89404), (44.36647, -73.89481), (44.36669, -73.89534), (44.36712, -73.89616),
+                 (44.36734, -73.89697), (44.36778, -73.89883)]),   # The Slides
+            (0, [(44.36904, -73.89572), (44.36862, -73.89459), (44.36821, -73.89387), (44.36761, -73.89319), (44.36686, -73.89259),
+                 (44.3662, -73.89199), (44.36608, -73.89224), (44.36674, -73.89286), (44.36747, -73.89348), (44.36803, -73.89413),
+                 (44.36839, -73.89479), (44.36878, -73.8959)]),   # The Slides
+            (0, [(44.366, -73.89381), (44.3658, -73.89324), (44.3653, -73.89279), (44.36504, -73.89243), (44.36463, -73.89191),
+                 (44.36424, -73.89171), (44.36416, -73.89204), (44.36449, -73.89221), (44.36487, -73.89269), (44.36515, -73.89307),
+                 (44.36562, -73.89349), (44.36577, -73.89396)]),   # Slide Out
+        ],
+        # short, frosted trees on the summit and between the Slides, from a winter photo
+        "alpine": [(44.3636, -73.9075), (44.364, -73.904), (44.3645, -73.9022), (44.3654, -73.9), (44.3654, -73.8965),
+                   (44.3656, -73.895), (44.3665, -73.8948), (44.3676, -73.8964), (44.3686, -73.8982), (44.3692, -73.901),
+                   (44.369, -73.905), (44.3675, -73.9075)],
         "rename": {
             "U. Valley": "Upper Valley",
             "L. Valley": "Lower Valley",
@@ -529,6 +557,72 @@ MOUNTAINS = {
                    (44.57090, -72.77730), (44.57130, -72.77600), (44.57190, -72.77460), (44.57240, -72.77340)]],
         "trees": (9, 1.2), "evergreens": (.40, .75), "forest": (.92, .87), "snow": .4,
         "village": True, "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
+    "jackson": {
+        "name": "Jackson Hole",
+        "place": "Teton Village, Wyoming",
+        "bbox": (43.572, -110.885, 43.622, -110.812),
+        "bearing": 290,
+        "rename": {
+            "Ashley Ridge": "Upper Ashley Ridge", "Kemmerer (Upper)": "Upper Kemmerer", "Kemmerer (Lower)": "Lower Kemmerer",
+            "Dicks Ditch": "Dick's Ditch", "St John's": "St. John's", "Two In The Bush (Table Rock)": "Two In The Bush",
+            "Union Pass Connection": "U.P. Connection", "Cirque Bowl": "Cirque", "Bronco": "Bronco Terrain Park",
+            "The Stash": "", "Solitude Way": "",       # The Stash is in three places on the resort's map; the other isn't on it
+        },
+        "ways": {129586594: "Lower Ashley Ridge", 318672186: "Lower Teewinot", 1466013387: "Upper Moran", 1489631906: "Yeti or Not"},
+        "split": {
+            129586595: (43.59651, -110.84808, "Lower Gros Ventre", "Upper Gros Ventre"),      # where it meets the Teton Traverse
+            318672172: (43.60434, -110.83361, "Lower Moran", "Upper Moran"),                  # at the Togwotee Pass Traverse
+            445005196: (43.60620, -110.83139, "Togwotee Pass Traverse", "Easiest Way"),       # at its hairpin
+            445015232: (43.60362, -110.85620, "", "Headwall"),        # past Beartooth it's only the hike to Casper Bowl
+        },
+        # only names on the resort's map, with no line: estimates, through the middle of each
+        "add": [("Moran Face", "expert", [(43.60789, -110.84020), (43.60720, -110.83800), (43.60620, -110.83650),
+                                          (43.60510, -110.83530), (43.60430, -110.83480), (43.60381, -110.83465)]),
+                ("Saratoga Bowl", "advanced", [(43.60888, -110.82870), (43.60830, -110.82770), (43.60770, -110.82680),
+                                               (43.60710, -110.82580), (43.60660, -110.82490), (43.60610, -110.82420)])],
+        # the resort's own ratings, from its daily trail report
+        "levels": {
+            **dict.fromkeys(["Buck Run", "F.I.S. Cut", "Gannett", "Grand", "Upper Gros Ventre", "Hanging Rock", "Hanna", "Upper Hanna",
+                             "Lower Kemmerer", "Lander Bowl", "Laramie", "Upper Moran", "Moran Traverse", "Nez Perce",
+                             "Rendezvous Trail", "Slalom", "Sleeping Indian", "St. John's", "Sundance", "Upper Sundance", "Symmetry",
+                             "Teewinot", "Teewinot Face", "Tram Line", "Wide Open"], "mid2"),
+            "Corbet's Couloir": "expert", "Bronco Terrain Park": "park",
+        },
+        "skip_ways": {318672230, 1293309745, 1293309746, 1297464829, 1297464831, 1297464832, 1297466408, 1297466409, 1297466410,
+                      1297466411, 1305149292, 1305407651, 1359671101, 1363486574, 1363957790},      # beyond the gates
+        "glades": {"Moran Woods", "Woolsey Woods"},
+        # bands of cliff from ground steeper than about 45 degrees, checked against the resort's map
+        "cliffs": [
+            ([(43.60034, -110.86952), (43.59914, -110.86982), (43.59784, -110.86942), (43.59674, -110.86852), (43.59614, -110.86772), (43.59584, -110.86652), (43.59552, -110.8653), (43.59582, -110.8665), (43.59642, -110.8673), (43.59752, -110.8682), (43.59882, -110.8686), (43.60002, -110.8683)],
+             [(70, [(43.6002, -110.869), (43.599, -110.8693), (43.5977, -110.8689), (43.5966, -110.868), (43.596, -110.8672), (43.5957, -110.866)])]),   # Corbet's
+            ([(43.59812, -110.86447), (43.59682, -110.86387), (43.59542, -110.86307), (43.59422, -110.86397), (43.59393, -110.86286), (43.59513, -110.86196), (43.59653, -110.86276), (43.59783, -110.86336)],
+             [(60, [(43.598, -110.864), (43.5967, -110.8634), (43.5953, -110.8626), (43.5941, -110.8635)])]),   # Expert Chutes
+            ([(43.59219, -110.86915), (43.59259, -110.86735), (43.59259, -110.86555), (43.59238, -110.86473), (43.59238, -110.86653), (43.59198, -110.86833)],
+             [(45, [(43.5921, -110.8688), (43.5925, -110.867), (43.5925, -110.8652)])]),   # Cheyenne and Bernie's Bowls
+            ([(43.59301, -110.86221), (43.59191, -110.86131), (43.59141, -110.86001), (43.59116, -110.85908), (43.59166, -110.86038), (43.59276, -110.86128)],
+             [(45, [(43.5929, -110.8618), (43.5918, -110.8609), (43.5913, -110.8596)])]),   # Alta Chutes
+            ([(43.59431, -110.86081), (43.59361, -110.85981), (43.59281, -110.85911), (43.59258, -110.85823), (43.59338, -110.85893), (43.59408, -110.85993)],
+             [(45, [(43.5942, -110.8604), (43.5935, -110.8594), (43.5927, -110.8587)])]),   # Grand
+            ([(43.59651, -110.85871), (43.59561, -110.85801), (43.59541, -110.85641), (43.59516, -110.85548), (43.59536, -110.85708), (43.59626, -110.85778)],
+             [(50, [(43.5964, -110.8583), (43.5955, -110.8576), (43.5953, -110.856)])]),   # Tower Three
+            ([(43.60089, -110.85895), (43.60049, -110.85795), (43.59999, -110.85695), (43.59976, -110.85608), (43.60026, -110.85708), (43.60066, -110.85808)],
+             [(45, [(43.6008, -110.8586), (43.6004, -110.8576), (43.5999, -110.8566)])]),   # Headwall
+        ],
+        # the bald back of the summit, where the data takes a shaded cliff for trees
+        "woods_fix": [(0, [(43.5930, -110.8760), (43.5972, -110.8700), (43.6000, -110.8688), (43.6010, -110.8640), (43.6035, -110.8600),
+                           (43.6090, -110.8640), (43.6090, -110.9000), (43.5900, -110.9000)])],
+        "steep": .8, "layered": True,
+        "chutes": ["Corbet's Couloir", "Expert Chutes", "Central Chute", "Alta Chute 1", "Alta Chute 2", "Alta Chute 3", "Tower Three Chute",
+                   "Hoops Gap", "Paint Brush", "Pair-A-Chutes", "Beartooth", "Greybull", "Moccasin", "Fremont", "Shot 7", "Shot 8", "Shot 9",
+                   "Limber Pine Chute", "Cowboy Couloir"],
+        "skip_roads": {39055279, 39055710, 39057741, 39057760, 39057824, 39057852, 39057969, 39058445,
+                       39059291, 39059979, 39059991, 39060407, 39060456, 39061466, 39061915, 318672202,
+                       318672203, 318672207, 318672208, 318672209, 388159150, 388159151, 1272902958},      # work roads up the mountain
+        "fast_lifts": {"Apres Vous High Speed Quad", "Teewinot High Speed Quad", "Casper Bowl High Speed Quad", "Sublette Quad Chair",
+                       "Thunder Quad Chair", "Teton Lift"},
+        "woods": .5, "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9), "snow": .45,
+        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
     },
 }
 
@@ -1044,7 +1138,58 @@ def paint_scrub(im, outline, way, seed):
     return x0, y0, 1 - clump * .92
 
 
-def paint_cliffs(im, outline, bands, seed):
+def layers(noise, X, Y):
+    """Rock in layers, like the cliffs on a painted trail map: snow lies on the ledge above each one and in gaps between the blocks.
+    Gives how much rock each pixel has, 0 to 1, and its color: warm where the light falls on a ledge's edge, dark at the foot."""
+    deep = (Y + 34 * noise(44, 30) + 11 * noise(12, 17) + 3 * noise(3.5, 5)) / 17
+    p = deep - np.floor(deep)                    # 0 at the top of a layer, 1 at its foot
+    ledge = np.clip(noise(15, 13) * .85 - .14, 0, .6)           # how much of each layer is under snow
+    gaps = np.clip((noise(8, 21, .1) * .65 + noise(3.5, 12, .1) * .35 - .27) / .09, 0, 1)
+    rock = np.clip((p - ledge) / .08 + (ledge < .02), 0, 1) * gaps
+    q = np.clip((p - ledge) / (1 - ledge), 0, 1)[..., None]; crack = (.6 * noise(2.6, 8, .1) + .4 * noise(1.6, 4))[..., None]
+    lit = np.clip(.92 - .95 * q + (crack - .5) * 1.7, 0, 1)
+    return rock, np.array([62, 62, 94.]) * (1 - lit) + np.array([172, 162, 168.]) * lit
+
+
+def paint_ribs(im, chutes, keep, steep):
+    """Builds ribs of rock on the slope between `chutes`, lines with the top first: broken along the fall line, lit from the left,
+    and throwing a shadow to the right. More rock where the ground is steeper. `keep` is 1 along every trail, which stays snow, and
+    `steep` is the ground's slope in degrees; both cover the whole picture. Returns what paint_cliffs does."""
+    rng = np.random.default_rng(17); pad, reach = 60, 34; every = np.concatenate(chutes)
+    x0, y0 = (max(0, int(v) - pad) for v in every.min(0)); x1, y1 = (int(v) + pad for v in every.max(0)); x1 = min(im.width, x1); y1 = min(im.height, y1)
+    Y, X = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(float)
+    noise = lambda *size: cloud(rng, X, Y, *size)
+    first, second, along = np.full(X.shape, 1e3), np.full(X.shape, 1e3), np.zeros(X.shape)      # distances to the two nearest chutes
+    for way in chutes:
+        line = way - (x0, y0); d = np.diff(line, axis=0); n = len(d)
+        (a, b), (e, f) = np.maximum(line.min(0) - 90, 0).astype(int), line.max(0).astype(int) + 90
+        spot = np.s_[b:f, a:e]; x, y = X[spot], Y[spot]; far, at = np.full(x.shape, 1e3), np.zeros(x.shape)
+        for i, ((ax, ay), (dx, dy)) in enumerate(zip(line, d)):
+            k = np.clip(((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1); o = np.hypot(x - ax - k * dx, y - ay - k * dy)
+            at = np.where(o < far, (i + k) / n, at); far = np.minimum(o, far)
+        near = far < first[spot]
+        second[spot] = np.where(near, first[spot], np.minimum(second[spot], far))
+        along[spot] = np.where(near, at, along[spot]); first[spot] = np.minimum(first[spot], far)
+    between = np.clip((reach * 2.6 - first - second) / 25, 0, 1)
+    fade = np.clip(along / .05 + .3, 0, 1) * np.clip((.95 - along) / .35, 0, 1)
+    want = np.clip((reach * (.55 + .75 * noise(26, 34)) - first) / 9, 0, 1) * fade * (1 - np.clip(keep[y0:y1, x0:x1], 0, 1))
+    grain = .42 * noise(9, 17, .15) + .33 * noise(4, 10, .2) + .25 * noise(2.2, 4.5, .2)
+    much = want * (.72 + .30 * between + np.clip((steep[y0:y1, x0:x1] - 38) / 14, -.2, .45)) + (grain - .5) * 1.1 + (noise(22, 30) - .5) * .7
+    stone = np.clip((much - .38) / .10, 0, 1) * np.clip(want * 4, 0, 1)
+    soft = lambda a, r: np.asarray(Image.fromarray((a * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(r))) / 255.
+    stone = stone * np.clip((soft(stone, 3) - .22) / .12, 0, 1)      # no specks
+    rock, color = layers(noise, X, Y); body = soft(stone, 4); stone = stone * rock
+    color = color * (1 + np.clip(np.gradient(body, axis=1) * 2.5, -.22, .12))[..., None]                 # each rib is rounded
+    img = np.asarray(im.crop((x0, y0, x1, y1)).convert("RGB")).astype(float)
+    cast = np.clip(np.roll(soft(stone, 1.8), (3, 4), (0, 1)), 0, 1)[..., None] * .6
+    img = img * (1 - cast) + np.array([124, 152, 194.]) * cast
+    stone = stone[..., None] * .94
+    img = img * (1 - stone) + color * stone
+    im.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8")), (x0, y0))
+    return x0, y0, want
+
+
+def paint_cliffs(im, outline, bands, seed, layered=False):
     """Paints a rocky face onto the slope, before any trees: cool shade under a bright lip, and bare rock along `bands`
     (half its width, line), broken up by snow and by chutes running down through it. All in pixels of the picture. Gives where
     trees are scarce: the corner, and how bare each pixel is."""
@@ -1081,6 +1226,7 @@ def paint_cliffs(im, outline, bands, seed):
     shade = (face * (.92 - .6 * chute) * (.8 + .2 * noise(40, 50, .5)))[..., None]
     img = img * (1 - shade * (1 - np.array([.80, .87, .955])))
     stone = np.array([62, 74, 94.]) * (1 - tone) + np.array([140, 152, 170.]) * tone
+    if layered: part, stone = layers(noise, X, Y); cover = np.clip((np.clip(rock, 0, 1) - .30 + (grain - .5) * .9) / .12, 0, 1) * face * part
     img = img * (1 - cover[..., None] * .9) + stone * cover[..., None] * .9
     im.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8")), (x0, y0))
     return x0, y0, np.maximum(chute * 1.0, np.clip(rock * 1.6, 0, 1) * .62) * face
@@ -1414,6 +1560,7 @@ def build(mid):
             r, f = ground(la, lo)
             if f.min() > allf.max() + 250: continue       # lost in the hills behind
             if is_road(t):
+                if e.get("id") in cfg.get("skip_roads", ()): continue
                 road = ROAD_LIKE.get(t["highway"], t["highway"])
                 joined = [meets[spot_of(e["geometry"][k])] > 1 for k in (0, -1)]
                 u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))])
@@ -1481,15 +1628,34 @@ def build(mid):
 
     # --- terrain: paint far-to-near so ridges hide what is behind them
     gy, gx = np.gradient(H, step)
+    alpine = None                                # with "alpine": 1 where trees are short and frosted, near a summit
+    woods = None                                 # with "woods": how thick the forest really is, 0 to 1, on the same grid as `cut`
+    if cfg.get("woods"):
+        f, r = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
+        share = widths.cover(CACHE / f"{mid}.woods.png", *unground(r0 + r / ms, f0 + f / ms))
+        fit = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize(cut.shape[::-1], Image.BILINEAR))
+        bare_rock = np.clip((np.degrees(np.arctan(np.hypot(fit(gx), fit(gy)))) - 40) / 8, 0, 1)      # shaded cliffs pass for trees
+        woods = np.clip((share - .03) / (cfg["woods"] - .03), 0, 1) * (1 - bare_rock)
+        def within(spot, soft):                  # 1 inside an outline, 0 outside
+            m = Image.new("L", cut.shape[::-1]); ImageDraw.Draw(m).polygon([(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(*ground(*np.array(spot).T))], fill=255)
+            return np.asarray(m.filter(ImageFilter.GaussianBlur(soft))) / 255.
+        for thick, spot in cfg.get("woods_fix", []):
+            m = within(spot, 6); woods = woods * (1 - m) + thick * m
+        if cfg.get("alpine"): alpine = within(cfg["alpine"], 9)
     light = np.array([-.55, .25, .62]); light /= np.linalg.norm(light)
     shade = (-gx * light[0] - gy * light[1] + light[2]) / np.sqrt(gx**2 + gy**2 + 1)
     shade = np.clip((shade - .35) / .6, 0, 1)
     lo, hi = np.array([150, 180, 208.]), np.array([250, 252, 253.])
     lo = lo + (hi - lo) * cfg.get("snow", 0)     # 0 to 1: how much to brighten snow in the shade
     col = lo + (hi - lo) * shade[..., None]
+    if cfg.get("steep") or cfg.get("chutes"):    # from sharper heights, so gullies show
+        ty, tx = np.gradient(blur(dem.at(*unground(R, F)), 1), step); slope = np.degrees(np.arctan(np.hypot(tx, ty)))
+        dim = 1 - np.clip(((-tx * light[0] - ty * light[1] + light[2]) / np.sqrt(tx**2 + ty**2 + 1) - .35) / .6, 0, 1)
+        dim = (np.clip((slope - 28) / 18, 0, 1) * (.25 + .75 * dim) * cfg.get("steep", 0))[..., None]
+        col = col * (1 - dim) + np.array([108, 138, 186.]) * dim
     tone, floor = cfg.get("forest", (1, 1))      # brightness of the trees, and of the snow under them
     if floor != 1:
-        open_ = Image.fromarray(cut).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
+        open_ = Image.fromarray(cut if woods is None else np.maximum(cut, (255 * (1 - woods)).astype("u1"))).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
         near = np.clip((allf.max() + 320 - F) / 260, 0, 1)       # distant hills stay pale
         col = col * (1 - (1 - floor) * near * (1 - np.asarray(open_) / 255.))[..., None]
     sky = np.linspace(0, 1, HEIGHT)[:, None, None] * 3
@@ -1519,9 +1685,18 @@ def build(mid):
 
     bare = np.zeros((tall, width), "f4")         # how free of trees the cliffs and scrub are
     line = lambda pts, gap_=8: np.c_[screen(*finer(*ground(*np.array(pts).T), gap_))]
-    rough = [paint_cliffs(im, line(spot + spot[:1]), [(wide_ * s / 2, line(pts)) for wide_, pts in bands], 31 + n)
+    rough = [paint_cliffs(im, line(spot + spot[:1]), [(wide_ * s / 2, line(pts)) for wide_, pts in bands], 31 + n, cfg.get("layered", False))
              for n, (spot, bands) in enumerate(cfg.get("cliffs", []))]
     rough += [paint_scrub(im, line(spot + spot[:1]), line(way, 4), 61 + n) for n, (spot, way) in enumerate(cfg.get("scrub", []))]
+    if cfg.get("chutes"):
+        ways = [line(np.c_[la, lo], 4) for name in cfg["chutes"] for _, la, lo in trails[name]["parts"]]
+        ways = [w if w[-1, 1] > w[0, 1] else w[::-1] for w in ways if abs(w[-1, 1] - w[0, 1]) > .2 * abs(w[-1, 0] - w[0, 0])]     # not links across
+        keep = Image.new("L", (width, tall)); d = ImageDraw.Draw(keep)
+        for t in trails.values():
+            for _, la, lo in t["parts"]: d.line([tuple(map(float, q)) for q in line(np.c_[la, lo], 4)], fill=255, width=15, joint="curve")
+        far_ = across if layout else np.broadcast_to(r0 + np.arange(width) / s, seen.shape)
+        at = np.clip((np.nan_to_num(seen, nan=f0) - f0) / step, 0, H.shape[0] - 1).astype(int), np.clip((far_ - r0) / step, 0, H.shape[1] - 1).astype(int)
+        rough.append(paint_ribs(im, ways, np.asarray(keep.filter(ImageFilter.GaussianBlur(1.5))) / 255. * 1.2, slope[at]))
     for x, y, part in rough:
         up_, left_ = max(0, -y), max(0, -x); part = part[up_:tall - y, left_:width - x]
         old = bare[y + up_:y + up_ + part.shape[0], x + left_:x + left_ + part.shape[1]]; np.maximum(old, part, out=old)
@@ -1595,10 +1770,30 @@ def build(mid):
                 yield a, c, None, None
             f -= gap * 21 / 19
 
+    rime = random.Random(5)
+    if alpine is not None: clump = patches(np.random.default_rng(5), cut.shape, int(30 * ms)) * .6 + patches(np.random.default_rng(6), cut.shape, int(75 * ms)) * .4
+    def scrub_tree(a, c, x, y):                  # a few short, squat trees white with frost, closer together than in the woods
+        for _ in range(4):
+            u, v = x + rime.uniform(-.7, .7) * gap * s, y + rime.uniform(-.7, .7) * gap * s
+            row, col_ = min(tall - 1, max(0, int(v))), min(width - 1, max(0, int(u)))
+            if seen[row, col_] != seen[row, col_]: continue
+            i, j = int((seen[row, col_] - f0) * ms), int((across[row, col_] - r0) * ms)
+            if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j] or gone[i, j]: continue
+            if rime.random() > woods[i, j] * (1 + float(alpine[i, j]) * (min(1.5, max(.12, 3.4 * clump[i, j] - .75)) - 1)): continue
+            tree, fx, fy = rime.choice(sprites["fir", rime.randrange(1, 4)]); e = float(alpine[i, j])
+            k = (1 - .68 * e) * rime.uniform(.8, 1.2); w_ = k * (1 + .45 * e)
+            tree = tree.resize((max(2, round(tree.width * w_)), max(2, round(tree.height * k))), Image.LANCZOS)
+            white = Image.new("RGBA", tree.size, (214, 218, 226, 255)); white.putalpha(tree.getchannel("A"))
+            tree = Image.blend(tree, white, e * e * rime.uniform(.12, .46))
+            im.paste(tree, (round(u - fx * w_), round(v - fy * k)), tree)
+
     for a, c, x, y in spots():
         i, j = int((c - f0) * ms), int((a - r0) * ms)
+        if alpine is not None and x is not None and 0 <= i < cut.shape[0] and 0 <= j < cut.shape[1] and alpine[i, j] > .25:
+            scrub_tree(a, c, x, y); continue
         if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
-        if rnd.random() < (0 if scrubby[i, j] else .50 if rocky[i, j] else .72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
+        if woods is not None and rnd.random() > woods[i, j] * (.45 if thin[i, j] else 1): continue
+        elif woods is None and rnd.random() < (0 if scrubby[i, j] else .50 if rocky[i, j] else .72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
         if x is None: x, y = map(float, screen(a, c))
         sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
         up_hill = min(1, max(0, (float(height(a, c)) - h0) / (h1 - h0)))
