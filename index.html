@@ -6,7 +6,7 @@
 <title>Name That Trail</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-screen="menu">
+<body data-screen="home">
 <svg id="map" aria-label="Trail map with the names removed">
   <g id="world">
     <image id="terrain"/>
@@ -46,8 +46,26 @@
     </div>
     <button type="submit">Guess</button>
   </form>
-  <button id="dailyQuit" type="button">Back to menu</button>
+  <a id="dailyQuit" href="#">All games</a>
 </header>
+
+<main id="steep">
+  <a class="back" href="#">&larr; All games</a>
+  <h1>Steepest trails</h1>
+  <p class="lede" id="steepAsk"></p>
+  <label class="field">Mountain <select id="steepMap"></select></label>
+  <p id="steepStatus" role="status"></p>
+  <ol id="steepList"></ol>
+  <button id="steepEnd" type="button"></button>
+  <p class="rules">Each trail is ranked by the angle of its steepest 50-meter stretch, not the whole run. Upper and Lower trails count separately, and so do glades. Three wrong guesses end the round, but a trail within half a degree of making the list doesn't cost you one.</p>
+</main>
+
+<section id="fact" aria-live="polite" hidden>
+  <h2 id="factName"></h2>
+  <p id="factStats" hidden></p>
+  <p id="factText"></p>
+  <button id="factNext" type="button"></button>
+</section>
 
 <p id="toast" role="status"></p>
 <div id="tag" aria-hidden="true"></div>
@@ -59,14 +77,20 @@
 </div>
 <p id="credit">Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> &middot; Tree heights &copy; Meta, WRI</p>
 
+<main id="home">
+  <h1>Name That Trail</h1>
+  <p class="lede">Ski maps with the names taken off. How well do you know the mountain?</p>
+  <nav id="games" aria-label="Games"></nav>
+</main>
+
 <main id="panel">
+  <a class="back" href="#">&larr; All games</a>
   <section id="menu">
-    <h1>Name That Trail</h1>
-    <p class="lede">The names have come off the map. Put each one back on its trail, as fast as you can.</p>
-    <button id="openDaily" type="button"><strong>Mountain of the day</strong> <span id="dailyNote"></span></button>
+    <h1 id="menuTitle">Name the trails</h1>
+    <p class="lede" id="menuLede">The names have come off the map. Put each one back on its trail, as fast as you can.</p>
     <label class="field" id="mapField">Mountain <select id="mapSelect"></select></label>
     <p id="place"></p>
-    <fieldset>
+    <fieldset id="lengthField">
       <legend>Trails per round</legend>
       <div class="seg" id="lengths">
         <label><input type="radio" name="len" value="10" checked><span>10</span></label>
@@ -78,7 +102,8 @@
     <label class="check" id="gladesField"><input type="checkbox" id="glades"> <span>Include <span id="extras">glades</span></span></label>
     <button id="start" class="primary" type="button">Start the clock</button>
     <button id="study" type="button">Show all names</button>
-    <p class="rules">Click a trail to place the name. A wrong trail adds 5 seconds. Your first miss reveals the difficulty and rules out every other kind of trail, and the third shows you the answer. Scroll to zoom, drag to move.</p>
+    <p class="rules" id="liftRules" hidden>Click a lift to place the name. A wrong lift adds 5 seconds. Your first miss tells you what kind of lift it is and when it opened, and rules out every other kind. The third shows you the answer. The clock stops while you read about each lift. Scroll to zoom, drag to move.</p>
+    <p class="rules" id="trailRules">Click a trail to place the name. A wrong trail adds 5 seconds. Your first miss reveals the difficulty and rules out every other kind of trail, and the third shows you the answer. Famous trails come with a fun fact, and the clock stops while you read it. Scroll to zoom, drag to move.</p>
   </section>
 
   <section id="result">
@@ -118,6 +143,7 @@
 <script src="maps/smuggs.js"></script>
 <script src="maps/jackson.js"></script>
 <script src="famous.js"></script>
+<script src="lifts.js"></script>
 <script src="trails-gl.js"></script>
 <script src="names-gl.js"></script>
 <script src="game.js"></script>

@@ -23,16 +23,20 @@ button, input, select { font: inherit; color: inherit; }
 .line.easy { stroke: var(--easy); } .line.mid, .line.mid2 { stroke: var(--mid); } .line.hard, .line.expert, .line.triple { stroke: var(--hard); } /* a stretch rated differently */
 .glade .line { stroke-dasharray: 1 6; stroke-width: 4; }
 #map .area .casing, #map .area .line { fill: rgba(255,255,255,.25); }
-.trail.hover .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; }
+:is(.trail.hover, .trail.aim) .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; }
 .trail.off { opacity: .4; }
 .trail.done { opacity: .62; }
 .trail.ruled-out:not(.done, .wrong) { opacity: .13; }
 .trail.wrong .casing { stroke: var(--flag); stroke-width: 13; opacity: 1; }
 .trail.right .casing { stroke: #6fdc8c; stroke-width: 14; opacity: 1; }
+.trail.found .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; } /* the steepest trails game */
+.trail.lost .casing { stroke: var(--flag); stroke-width: 12; opacity: 1; }
+.trail.tried:not(.wrong) { opacity: .3; }
 .trail.reveal { opacity: 1; }
 .trail.reveal .casing { stroke: var(--flag); stroke-width: 14; opacity: 1; animation: pulse .5s 4 alternate; }
 @keyframes pulse { to { stroke-width: 24; } }
 .lift { stroke: #b3261e; stroke-width: 1.5; }
+.cable .line { stroke: #b3261e; stroke-width: 3.6; } .trail.scenery { opacity: .3; } /* name the lifts */
 #glTrails, #glNames { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .names { position: fixed; left: -240px; top: -240px; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 
@@ -52,7 +56,7 @@ button, input, select { font: inherit; color: inherit; }
 #penalty { color: #ffb4a6; }
 .actions { display: flex; gap: 8px; }
 .actions button { background: var(--spruce-2); border: 0; border-radius: 4px; padding: 9px 14px; cursor: pointer; white-space: nowrap; }
-.actions button:hover { background: #316069; }
+.actions button:hover { background: #316069; } .actions button:disabled { opacity: .45; cursor: default; }
 
 #daily { position: fixed; inset: 0 0 auto; z-index: 1; display: none; align-items: center; gap: 8px 16px;
   padding: 10px 18px; background: var(--spruce); color: var(--snow); }
@@ -69,28 +73,55 @@ button, input, select { font: inherit; color: inherit; }
 #dailyList li small { display: block; color: var(--soft); }
 #dailyList li[aria-selected=true] { background: var(--frost); }
 #dailyList .nothing { color: var(--soft); cursor: default; }
-#daily button { background: var(--spruce-2); border: 0; border-radius: 4px; padding: 9px 14px; cursor: pointer; white-space: nowrap; }
-#daily button:hover { background: #316069; }
+#daily :is(button, a) { background: var(--spruce-2); color: inherit; text-decoration: none; border: 0; border-radius: 4px; padding: 9px 14px; cursor: pointer; white-space: nowrap; }
+#daily :is(button, a):hover { background: #316069; }
 #daily [type=submit] { background: var(--flag); font-weight: 600; } #daily [type=submit]:hover { background: #b93421; }
 
 #toast { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px;
   background: var(--ink); color: #fff; border-radius: 4px; opacity: 0; transition: opacity .15s; pointer-events: none; max-width: 90vw; }
 #toast.show { opacity: 1; } #toast.bad { background: #a92c1b; } #toast.good { background: #17723a; }
 
+#fact { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(540px, calc(100% - 32px)); padding: 16px 20px 18px;
+  background: var(--snow); border-radius: 8px; box-shadow: 0 8px 28px rgba(20,40,45,.45); }
+#fact h2 { font-size: 22px; margin-bottom: 6px; } #fact p { font-size: 17px; }
+#fact #factStats { margin-bottom: 8px; color: var(--soft); font-size: 14.5px; font-weight: 600; }
+#factNext { padding: 10px 18px; border: 0; border-radius: 4px; background: var(--flag); color: #fff; font-weight: 600; cursor: pointer; }
+#factNext:hover { background: #b93421; }
+
 #tag { position: fixed; left: 0; top: 0; display: none; padding: 5px 11px; background: #ffd34d; color: var(--ink);
   font-weight: 600; border-radius: 3px; box-shadow: 0 2px 6px rgba(20,40,45,.35); pointer-events: none; white-space: nowrap; }
-[data-screen=play] #tag.on { display: block; }
+:is([data-screen=play], [data-screen=steep]) #tag.on { display: block; }
 
 #zoom { position: fixed; right: 16px; bottom: 34px; display: none; flex-direction: column; gap: 6px; }
-:is([data-screen=play], [data-screen=daily]) #zoom { display: flex; }
+:is([data-screen=play], [data-screen=daily], [data-screen=steep]) #zoom { display: flex; }
 #zoom button { width: 44px; height: 44px; border: 0; border-radius: 4px; background: var(--spruce); color: #fff; font-size: 18px; cursor: pointer; }
 #zoom button:hover { background: var(--spruce-2); }
 #credit { position: fixed; right: 0; bottom: 0; margin: 0; padding: 3px 8px; font-size: 12px; background: rgba(255,255,255,.8); }
 #credit a { color: inherit; }
 
-#panel { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
+/* the home screen: a card for each game, over the mountain picked last */
+#home { position: fixed; inset: 0; overflow: auto; display: none; flex-direction: column; padding: clamp(28px, 7vh, 76px) clamp(20px, 6vw, 84px) 44px;
+  background: linear-gradient(var(--snow) 90px, rgba(246,250,252,.82) 230px, rgba(246,250,252,0) 460px); }
+[data-screen=home] #home { display: flex; }
+[data-screen=home] :is(#glTrails, #glNames, .names, #lifts, #trails) { visibility: hidden; }
+[data-screen=home] #map { cursor: default; }
+#home h1 { font-size: clamp(46px, 8vw, 92px); margin-bottom: 12px; }
+#home .lede { font-size: clamp(17px, 2vw, 21px); max-width: 34em; margin-bottom: 32px; }
+#games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px; max-width: 1080px; margin: auto 0; }
+.game { display: flex; flex-direction: column; overflow: hidden; background: var(--snow); color: inherit; text-decoration: none;
+  border-radius: 8px; box-shadow: 0 6px 22px rgba(20,40,45,.35); transition: transform .15s, box-shadow .15s; }
+.game:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(20,40,45,.45); }
+.game svg { display: block; width: 100%; height: auto; }
+.game div { flex: 1; display: flex; flex-direction: column; padding: 18px 20px 16px; }
+.game h2 { font-size: 26px; line-height: 1.1; }
+.game p { flex: 1; }
+.game .note { font-weight: 600; color: #a92c1b; }
+
+#panel, #steep { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
   background: var(--snow); box-shadow: 0 0 30px rgba(20,40,45,.35); }
-:is([data-screen=play], [data-screen=daily]) #panel { display: none; }
+:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=steep]) #panel, body:not([data-screen=steep]) #steep { display: none; }
+.back { display: inline-block; margin: -10px 0 18px; padding: 6px 0; color: var(--soft); }
+.back:hover { color: var(--ink); }
 #result, [data-screen=result] #menu { display: none; }
 [data-screen=result] #result { display: block; }
 h1 { font-size: 44px; line-height: 1; margin: 0 0 14px; font-weight: 700; text-wrap: balance; }
@@ -109,14 +140,11 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
 .seg input:focus-visible + span { outline: 3px solid #f2b632; }
 .check { display: flex; gap: 9px; align-items: center; margin-bottom: 18px; cursor: pointer; }
 .check input { width: 19px; height: 19px; accent-color: var(--spruce); }
-#panel button { padding: 11px 16px; border-radius: 4px; border: 0; background: var(--frost); cursor: pointer; }
+:is(#panel, #steep) button { padding: 11px 16px; border-radius: 4px; border: 0; background: var(--frost); cursor: pointer; }
 #panel .primary { background: var(--flag); color: #fff; font-weight: 600; }
 #panel .primary:hover { background: #b93421; }
 #start { width: 100%; font-size: 19px; }
 #study { width: 100%; margin-top: 8px; }
-#panel #openDaily { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; width: 100%; margin-bottom: 20px; background: var(--spruce); color: #fff; text-align: left; }
-#panel #openDaily:hover { background: var(--spruce-2); }
-#dailyNote { color: #b4ccd2; }
 .study .clock, .study #skip { display: none; }
 #panel .quiet { background: none; padding: 6px 0; color: var(--soft); text-decoration: underline; font-size: 14px; }
 .row { display: flex; gap: 8px; margin: 6px 0 16px; }
@@ -129,11 +157,38 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
 #scores .rank, #scores .miss { color: var(--soft); }
 #empty { color: var(--soft); }
 
+/* steepest trails: the leaderboard, beside the map */
+#steep { padding: 26px 24px; }
+#steep h1 { font-size: 36px; margin-bottom: 8px; } #steep .lede { font-size: 16px; }
+#steepStatus { font-weight: 600; margin-bottom: 8px; }
+#steepList { list-style: none; margin: 0 0 14px; padding: 0; counter-reset: rank; }
+#steepList li { counter-increment: rank; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 10px 5px 0; border-top: 1px solid var(--frost); font-variant-numeric: tabular-nums; }
+#steepList li::before { content: counter(rank); flex: none; width: 28px; text-align: right; color: var(--soft); }
+#steepList .about { flex: 1; min-width: 0; font-weight: 600; }
+#steepList li.found { background: #fff3c9; } #steepList li.new { animation: land .9s; }
+#steepList li.lost { color: #a92c1b; background: #fbe6e2; }
+#steepList li:empty::after { content: ""; flex: 1; height: 8px; border-radius: 4px; background: var(--frost); }
+@keyframes land { from { background: #ffd34d; } }
+#steepEnd { width: 100%; }
+#steepEnd.primary { background: var(--flag); color: #fff; font-weight: 600; } #steepEnd.primary:hover { background: #b93421; }
+[data-screen=steep] #toast { top: 20px; left: calc(50% + min(205px, 50%)); }
+
 @media (max-width: 720px) {
+  #steep { bottom: auto; width: 100%; max-height: 52vh; padding: 8px 12px 10px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+  #steep :is(.lede, .rules) { display: none; } #steep h1 { grid-area: 1 / 1; font-size: 22px; margin: 0; } #steep .back { grid-area: 1 / 2; margin: 0; padding: 4px 0; }
+  #steep .field { margin: 0; font-size: 0; } #steepMap { margin: 0; padding: 7px; font-size: 16px; } #steep #steepEnd { grid-area: 2 / 2; width: auto; padding: 8px 12px; }
+  #steepStatus { grid-column: 1 / -1; margin: 0; }
+  #steepList { grid-column: 1 / -1; display: grid; grid-template: repeat(5, auto) / 1fr 1fr; grid-auto-flow: column; gap: 0 12px; margin: 0; font-size: 13.5px; }
+  #steepList li { min-width: 0; min-height: 25px; padding: 2px 4px 2px 0; gap: 6px; } #steepList li::before { width: 17px; }
+  #steepList .about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-screen=steep] #toast { top: auto; bottom: 48px; left: 50%; }
+  #home .lede { margin-bottom: 22px; } #games { gap: 14px; margin: 0; }
+  .game { flex-direction: row; } .game svg { flex: none; width: 96px; height: auto; } .game div { padding: 14px 16px 12px; } .game h2 { font-size: 22px; } .game p { margin-bottom: 10px; }
   #hud { flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; }
   .prompt { flex-basis: 100%; } #target { font-size: 22px; } #time { font-size: 22px; }
   #daily { flex-wrap: wrap; padding: 8px 12px; } #dailyTitle { font-size: 20px; }
-  #dailyForm { flex: 1; min-width: 0; } .combo { flex: 1; width: auto; min-width: 0; } #daily button { padding: 9px 10px; }
+  #dailyForm { flex: 1; min-width: 0; } .combo { flex: 1; width: auto; min-width: 0; } #daily :is(button, a) { padding: 9px 10px; }
+  #fact { left: 12px; bottom: 34px; transform: none; width: calc(100% - 88px); padding: 12px 14px 14px; } #fact p { font-size: 16px; }
   .clock { flex: 1; } #toast { top: 112px; } #panel { padding: 24px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .trail.reveal .casing { animation: none; } #toast { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .trail.reveal .casing { animation: none; } #toast, .game { transition: none; } #steepList li.new { animation: none; } .game:hover { transform: none; } }

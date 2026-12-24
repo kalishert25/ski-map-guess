@@ -10,6 +10,10 @@ description: Add a new ski mountain to the Name That Trail game, or check and co
 the easy part. Most of the work is finding where OSM disagrees with the resort's map, because a wrong name or
 rating makes the game unfair and players who know the mountain notice at once.
 
+The build also ranks the trails for the Steepest trails game, by the steepest 50 m of each one, from USGS laser heights. The
+service is often busy, so a first build can take several minutes. If it gives up, run it again: it keeps what it has.
+Compare the top ten with what the resort's map and reviews call steep, and look into anything surprising.
+
 Read `references/settings.md` before editing an entry: it lists every setting and when to use it.
 
 The helper is `python .claude/skills/add-mountain/scripts/maptool.py <command>`, run from the project folder
@@ -156,16 +160,20 @@ Mountains already in the game without buildings stay that way unless the user as
 ## 5. Add it to the game and test
 
 1. Add `<script src="maps/<id>.js"></script>` beside the others in `index.html`.
-2. Add the mountain to `famous.js`, which gives it a Famous round. Pick 5 to 10 trails, depending on
-   the size of the mountain, or up to 15 if it really has more well-known ones: the runs people know it for, such as
-   signature steeps, main runs and historic names. Search the web for reviews and trip
-   reports first, and fill the rest from the resort's map. A name covers its Upper and Lower pieces, so write "Goat", not
-   "Upper Goat". It's a judgment call, so tell the user which picks have a source and which are yours. If the mountain
-   already has a list, the user may have edited it: ask before changing it.
+2. Add the mountain to `famous.js`, which gives it a Famous round. Each trail comes with a fun fact, shown once it's
+   placed: how it got its name, how it was cut, a race or something that happened there. Look for up to 10 of the runs
+   people know it for, or 15 on a really big mountain, and search the web for their stories. Leave out any trail
+   without a story you can source; a fact about how steep or popular it is doesn't count. Write one to three short
+   sentences in your own words, with the source in the comment after it, and skip details sources disagree on. A name
+   covers its Upper and Lower pieces, so write "Goat", not "Upper Goat". Tell the user which well-known runs you left out
+   and which facts rest on one weak source. If the mountain already has a list, the user may have edited it: ask before
+   changing it. With no facts at all, leave the mountain out of the file; it just won't have a Famous round.
+   Do the same for its lifts in `lifts.js`, which **Name the lifts** uses: type, opening year, maker, size and a sourced fun
+   fact for each. Lift Blog has a table of current and removed lifts for most mountains. Leave out what you can't source.
 3. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
    mountains in a temporary folder and confirms they're identical, which matters because they're already checked.
 4. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
-   without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain by clicking
+   without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain (or every lift, if you open `#lifts` first) by clicking
    its middle; each `missed` list should be empty, and so should `unknown`, which lists famous
    names that aren't on the map. It doesn't save scores. Never clear localStorage: the leaderboard there belongs to the user.
 5. Take screenshots of a round and of **Show all names**, and check the console for errors.
@@ -175,4 +183,4 @@ Mountains already in the game without buildings stay that way unless the user as
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
 what you couldn't settle.
 Don't commit unless asked; when you do, include the entry, both map files, its files in `tools/layouts` and
-`tools/widths`, `famous.js` and `index.html`.
+`tools/widths`, `famous.js`, `lifts.js` and `index.html`.

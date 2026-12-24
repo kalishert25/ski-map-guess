@@ -3,11 +3,12 @@
     python tools/build_map.py gore
 
 Needs numpy and Pillow. Trails and lifts come from OpenStreetMap (ODbL), terrain from
-the AWS "terrarium" elevation tiles. Downloads are kept in tools/cache.
+the AWS "terrarium" elevation tiles, and the steepness of each trail from USGS laser
+heights. Downloads are kept in tools/cache.
 To add a mountain, add an entry to MOUNTAINS, run this, and add a <script> tag for
 the new maps/<id>.js in index.html.
 """
-import json, math, random, sys, urllib.parse, urllib.request
+import io, json, math, random, sys, time, urllib.error, urllib.parse, urllib.request
 from collections import OrderedDict
 from pathlib import Path
 import numpy as np
@@ -346,7 +347,7 @@ MOUNTAINS = {
             "Learn To Ski And Ride Area": "Learn to Ski & Ride Area", "Skye Hawk": "Skyehawk", "Skyebits": "Skye Bits",
             "Stash Way": "Stashway", "Sundog": "Sun Dog", "The North Way": "The Northway", "Treezy Zone": "Treezy",
             "Northbrook Crossover": "Snowshed Crossover",
-            "Snowdon Six": "Snowdon Six Express",
+            "Snowdon Six": "Snowdon Six Express", "Snowdon Triple": "Snowdon Quad",     # replaced in 2026, on nearly the same line
             # not named on the resort's map
             **dict.fromkeys(["Cascade Runout", "Low Traverse", "Magic Snow Play Park"], ""),
         },
@@ -628,6 +629,7 @@ MOUNTAINS = {
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
 WIDTH, MARGIN, Z = 2800, 330, 13
+FINE = 15                                        # elevation tiles 4x as detailed, for how steep trails are where there's no laser data
 LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "hard",
          "expert": "expert", "freeride": "park"}
 
@@ -702,26 +704,26 @@ def split_ways(ways, splits):
         yield w
 
 
-def tile_xy(lat, lon):
-    n = 2 ** Z
+def tile_xy(lat, lon, zoom=Z):
+    n = 2 ** zoom
     return ((lon + 180) / 360 * n,
             (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * n)
 
 
 class Dem:
-    def __init__(self):
-        self.tiles = {}
+    def __init__(self, zoom=Z):
+        self.tiles, self.zoom = {}, zoom          # tiles at different zooms never share a file name, since their numbers differ
 
     def tile(self, x, y):
         if (x, y) not in self.tiles:
-            p = fetch(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{x}/{y}.png",
+            p = fetch(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{self.zoom}/{x}/{y}.png",
                       CACHE / f"{x}-{y}.png")
             a = np.asarray(Image.open(p).convert("RGB")).astype(float)
             self.tiles[x, y] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
         return self.tiles[x, y]
 
     def at(self, lat, lon):
-        fx, fy = tile_xy(np.asarray(lat, float), np.asarray(lon, float))
+        fx, fy = tile_xy(np.asarray(lat, float), np.asarray(lon, float), self.zoom)
         px, py = fx * 256 - .5, fy * 256 - .5
         x0, y0 = np.floor(px).astype(int), np.floor(py).astype(int)
         u, v = px - x0, py - y0
@@ -732,6 +734,99 @@ class Dem:
         x0 -= tx0 * 256; y0 -= ty0 * 256
         return (m[y0, x0] * (1-u) * (1-v) + m[y0, x0+1] * u * (1-v)
                 + m[y0+1, x0] * (1-u) * v + m[y0+1, x0+1] * u * v)
+
+
+class Laser:
+    """Ground heights the USGS measured by laser, about every 2 m, for how steep the trails are. The elevation tiles smooth
+    short headwalls away. It covers most of the United States; anywhere else, the heights come from `other`."""
+    SIDE, PX, EDGE = .01, 512, .0001             # degrees a side, pixels a side, overlap
+
+    def __init__(self, other): self.tiles, self.other, self.missing = {}, other, False
+
+    def tile(self, i, j):
+        if (i, j) not in self.tiles:
+            p, side, edge = CACHE / f"laser_{i}_{j}.tif", self.SIDE, self.EDGE
+            q = urllib.parse.urlencode({
+                "bbox": ",".join(f"{v:.5f}" for v in (j * side - edge, i * side - edge, (j+1) * side + edge, (i+1) * side + edge)),
+                "bboxSR": 4326, "imageSR": 4326, "size": f"{self.PX},{self.PX}", "format": "tiff", "pixelType": "F32",
+                "interpolation": "RSP_BilinearInterpolation", "f": "image"})
+            for again in range(5):               # the service is often busy
+                if p.exists(): break
+                try:
+                    req = urllib.request.Request("https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/"
+                                                 f"exportImage?{q}", headers=UA)
+                    data = urllib.request.urlopen(req, timeout=60).read()
+                    Image.open(io.BytesIO(data)).load()      # an error page isn't a picture
+                    p.write_bytes(data)
+                except OSError as e:
+                    if again == 4: raise SystemExit(f"Couldn't download laser heights ({e}). Run this again later; what it has so far is kept.")
+                    time.sleep(3 * (again + 1))
+            a = np.asarray(Image.open(p)).astype(float)
+            self.tiles[i, j] = np.where((a > -100) & (a < 9000), a, np.nan)
+        return self.tiles[i, j]
+
+    def at(self, lat, lon):
+        lat, lon = np.asarray(lat, float), np.asarray(lon, float)
+        I, J = np.floor(lat / self.SIDE).astype(int), np.floor(lon / self.SIDE).astype(int)
+        out = np.full(lat.shape, np.nan)
+        for i, j in {*zip(I.ravel().tolist(), J.ravel().tolist())}:
+            a, on, px = self.tile(i, j), (I == i) & (J == j), self.PX / (self.SIDE + 2 * self.EDGE)
+            x, y = (lon[on] - j * self.SIDE + self.EDGE) * px - .5, ((i+1) * self.SIDE + self.EDGE - lat[on]) * px - .5
+            x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int); u, v = x - x0, y - y0
+            out[on] = (a[y0, x0] * (1-u) * (1-v) + a[y0, x0+1] * u * (1-v) + a[y0+1, x0] * (1-u) * v + a[y0+1, x0+1] * u * v)
+        if np.isnan(out).any(): self.missing = True; return self.other.at(lat, lon)      # never mix the two along one trail
+        return out
+
+
+def steepness(parts, dem, over=50):
+    """The angle, in degrees, of a trail's steepest stretch of `over` metres (all of it, if it's shorter), measured on the ground."""
+    lines, ky = [], 111320.0
+    kx = ky * math.cos(math.radians(parts[0][1][0]))
+    for area, la, lo in parts:                   # pieces drawn end to end are one line
+        line = [*zip(la, lo)]
+        for other in lines if not area else []:
+            if other[-1] == line[0]: other += line[1:]
+            elif other[-1] == line[-1]: other += line[-2::-1]
+            elif other[0] == line[-1]: other[:0] = line[:-1]
+            elif other[0] == line[0]: other[:0] = line[:0:-1]
+            else: continue
+            break
+        else:
+            if not area: lines.append(line)
+    best = [(0, 0)]                              # (long enough to trust, slope)
+    for line in lines + [[*zip(la, lo)] for area, la, lo in parts if not area]:
+        la, lo = np.array(line).T
+        d = np.r_[0, np.cumsum(np.hypot(np.diff(la) * ky, np.diff(lo) * kx))]
+        if d[-1] < 1: continue
+        at = np.linspace(0, d[-1], max(2, int(d[-1] / 5) + 1)); h = dem.at(np.interp(at, d, la), np.interp(at, d, lo))
+        n = min(len(at) - 1, round(over / at[1]))
+        best.append((over if at[n] > over * .9 else at[n], np.abs(h[n:] - h[:-n]).max() / at[n]))
+    for area, la, lo in parts:                   # a region, like some glades: a typical way down, not its steepest corner
+        if not area: continue
+        y, x = (la - la[0]) * ky, (lo - lo[0]) * kx
+        X, Y = map(np.ravel, np.meshgrid(np.arange(x.min(), x.max(), 5), np.arange(y.min(), y.max(), 5)))
+        def inside(px, py):
+            hit = np.zeros(px.shape, bool)
+            for ax, ay, bx, by in zip(x, y, x[1:], y[1:]):
+                if ay != by: hit ^= ((ay > py) != (by > py)) & (px < ax + (py - ay) * (bx - ax) / (by - ay))
+            return hit
+        height = lambda px, py: dem.at(la[0] + py / ky, lo[0] + px / kx)
+        ok = inside(X, Y); X, Y = X[ok], Y[ok]
+        if len(X) < 3: continue
+        gx, gy, _ = np.linalg.lstsq(np.c_[X, Y, np.ones(len(X))], height(X, Y), rcond=None)[0]
+        dx, dy = -np.array([gx, gy]) / max(math.hypot(gx, gy), 1e-9)      # downhill, over the whole region
+        along, across = x * dx + y * dy, y * dx - x * dy
+        at = np.arange(along.min(), along.max(), 5.)
+        for far in (over, over / 2):             # the steepest stretch of each of the runs side by side, 10 m apart
+            n, runs = round(far / 5), []
+            for c in np.arange(across.min() + 5, across.max(), 10):
+                px, py = at * dx - c * dy, at * dy + c * dx
+                ok = inside(px, py); h = height(px, py)
+                drops = [(h[i] - h[i + n]) / far for i in range(len(at) - n) if ok[i:i + n + 1].all()]
+                if drops: runs.append(max(0, *drops))
+            if runs: best.append((far, float(np.median(runs)))); break
+    longest = max(b[0] for b in best)            # short scraps count only when there's nothing longer
+    return round(math.degrees(math.atan(max(slope for size, slope in best if size == longest))), 2)
 
 
 def blur(a, r):
@@ -1816,11 +1911,13 @@ def build(mid):
         x, y = place(*finer(*ground(la, lo), 30))      # extra points so lines follow the terrain
         return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
 
+    fine = Laser(Dem(FINE))
     out = {"id": mid, "name": cfg["name"], "place": cfg["place"], "image": f"maps/{mid}.webp",
            "width": width, "height": tall,
            "extras": cfg.get("extras", "glades"),
            "trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
                        "length": round(t["length"]),          # metres on the ground
+                       **({"steep": steepness(t["parts"], fine)} if t["name"] else {}),       # for the steepest trails game
                        **({"slide": True} if t["slide"] else {}),
                        **({"estimated": True} if t["estimated"] else {}),
                        "parts": [{"area": bool(a), "pts": poly(la, lo),
@@ -1830,6 +1927,7 @@ def build(mid):
            "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*cable(*ground(la, lo), n))]
                       if layout else poly(la, lo)}
                      for n, kind, la, lo in lifts if kind != "magic_carpet"]}
+    if fine.missing: print("no laser heights for some trails: their steepness comes from the elevation tiles")
     js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
     (ROOT / "maps" / f"{mid}.js").write_text(js, "utf8")
     named = [t for t in trails.values() if t["name"]]
