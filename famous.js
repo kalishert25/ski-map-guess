@@ -13,4 +13,6 @@ window.FAMOUS_TRAILS = {
     'Double Dipper', 'Downdraft'],
   snowridge: ['South Slope', 'North Slope', 'Snow Pocket', 'Kuersteiner', 'Johannsen', 'Cruikshank', 'Kneeknocker'],
   hickory: ['Hare', 'Winfall', 'Ridge Run', 'Grand Teton', 'Top Notch'],
+  jaypeak: ['Face Chutes', "Tuckerman's Chute", 'Green Beret', 'River Quai', 'Can Am', 'Jet', 'Vermonter', "Ullr's Dream", 'Timbuktu',
+            'Valhalla', 'Everglade', 'Beaver Pond Glade'],
 };
