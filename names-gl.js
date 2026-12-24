@@ -1,9 +1,9 @@
 'use strict';
 // Draws the trail names on the graphics card. Each letter is drawn once, upright, as two small pictures (its white outline
 // and its inside) on one sheet, the atlas. The card then stamps tilted, colored copies along the trails, which is quick
-// enough to do in every frame. Returns null where WebGL 2 is missing; game.js then draws the names on a plain canvas.
+// enough to do in every frame. Returns null without WebGL 2 or a real graphics card; game.js then draws the names on a plain canvas.
 window.glNames = (canvas, family) => {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
   const TOP = 1.12, BOTTOM = .42, PAD = .18; // a letter's cell, in text sizes: above and below the baseline, and at the sides
   const FLOATS = 13; // per stamp: middle, tilt, half size, place on the atlas, color

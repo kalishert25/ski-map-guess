@@ -33,7 +33,7 @@ button, input, select { font: inherit; color: inherit; }
 .trail.reveal .casing { stroke: var(--flag); stroke-width: 14; opacity: 1; animation: pulse .5s 4 alternate; }
 @keyframes pulse { to { stroke-width: 24; } }
 .lift { stroke: #b3261e; stroke-width: 1.5; }
-#glNames { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#glTrails, #glNames { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .names { position: fixed; left: -240px; top: -240px; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 
 #hud { position: fixed; inset: 0 0 auto; display: none; align-items: center; gap: 24px;
