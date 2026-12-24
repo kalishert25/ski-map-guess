@@ -29,6 +29,22 @@
   </div>
 </header>
 
+<header id="daily">
+  <div class="prompt">
+    <strong id="dailyTitle"></strong>
+    <span id="dailyStatus" role="status"></span>
+    <span id="dailyWrong"></span>
+  </div>
+  <form id="dailyForm" autocomplete="off">
+    <div class="combo">
+      <input id="dailyGuess" role="combobox" aria-label="Mountain" aria-autocomplete="list" aria-expanded="false" aria-controls="dailyList" placeholder="Type a mountain" spellcheck="false">
+      <ul id="dailyList" role="listbox" aria-label="Mountains" hidden></ul>
+    </div>
+    <button type="submit">Guess</button>
+  </form>
+  <button id="dailyQuit" type="button">Back to menu</button>
+</header>
+
 <p id="toast" role="status"></p>
 <div id="tag" aria-hidden="true"></div>
 
@@ -43,6 +59,7 @@
   <section id="menu">
     <h1>Name That Trail</h1>
     <p class="lede">The names have come off the map. Put each one back on its trail, as fast as you can.</p>
+    <button id="openDaily" type="button"><strong>Mountain of the day</strong> <span id="dailyNote"></span></button>
     <label class="field" id="mapField">Mountain <select id="mapSelect"></select></label>
     <p id="place"></p>
     <fieldset>
