@@ -33,7 +33,7 @@ window.LIFTS = {
     'Practice Slope Chair': ['Double', 1972, 'Mueller', 1319, 288, 2.7, 'This is the short lift for practicing near the bottom. Mad River\u2019s lifts once had a porcupine problem. In 1957, workers had to fight them off because they kept chewing the rubber on the towers.'],
     'Sunnyside Chair': ['Double', 1961, 'Mueller', 4300, 1405, null, 'Is it still the same lift? The bottom station was replaced in the 1980s, the towers and chairs in 1998, and the middle station in 2024.'],
     'Birdland Chair': ['Double', 1966, 'Mueller', 2400, 500, 4.8, 'The easier trails around it are named after birds: Duck, Robin, Wren, Lark, Loon and Partridge.'],
-    'Single Chair': ['Single', 1948, 'American Steel & Wire', 5234, 1972, 8.7, 'You ride up alone, one person to a chair. When it needed rebuilding in 2007, a two-seat chair would have cost less. The skiers who own the mountain raised about $1.7 million to rebuild the single instead.'], // madriverglen.com; savingplaces.org
+    'Single Chair': ['Single', 1948, 'American Steel & Wire', 5234, 1972, 8.7, 'You ride up alone. It\u2019s one of only two single chairs still running in North America, and the other is in Alaska. When this one needed rebuilding in 2007, a two-seat chair would have cost less. The skiers who own the mountain raised about $1.7 million to rebuild the single instead.'], // madriverglen.com; savingplaces.org
     'Handle Tow': ['Handle tow', null, null, 130, 22, .7, 'This is the whole ride: 130 feet long and about 40 seconds. You hold a handle and it pulls you up Callie\u2019s Corner, the spot for first-timers.'], // 2022 trail map; skiresort.info
   },
   plattekill: {
@@ -43,7 +43,7 @@ window.LIFTS = {
   belleayre: {
     'Hawk Quad': ['Quad', 1999, 'Garaventa CTEC', 3635, 945, 8.1, 'It used to be called the Tomahawk. There\u2019s a stop partway up, so you can get off early.'],
     'Overlook Quad': ['Quad', 2023, 'Doppelmayr', 3412, 896, 7.6, 'Belleayre\u2019s lifts used to have numbers instead of names. The chair here was just called Lift 7.'],
-    'Belleayre Express': ['High-speed quad', 2006, 'Doppelmayr CTEC', 5196, 1138, 5.2, 'Its great-great-grandparent was New York\u2019s first chairlift. That one started in January 1950, when the lieutenant governor pushed a button. Hundreds of people rode it that day, but there wasn\u2019t enough snow to ski.'], // nyskiblog.com, The History of Belleayre Ski Center
+    'Belleayre Express': ['High-speed quad', 2006, 'Doppelmayr CTEC', 5196, 1138, 5.2, 'New York\u2019s first chairlift was here at Belleayre, a single chair that opened in January 1950. Hundreds of people rode it for free on the first day, even though there wasn\u2019t enough snow to ski.'], // nyskiblog.com, The History of Belleayre Ski Center
     'Lightning Quad': ['Quad', 2019, 'Doppelmayr', 3512, 447, 7.8, 'Don\u2019t let the name fool you. Lightning takes almost eight minutes to climb 447 feet.'],
     'Catskill Thunder Gondola': ['Gondola for 8', 2017, 'Doppelmayr', 6391, 1339, 6.4, 'The state owns Gore, Whiteface and Belleayre, and the other two already had gondolas. So Belleayre got one too, the first in the Catskills. The bottom half of the ride is almost flat.'],
   },
