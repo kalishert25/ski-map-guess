@@ -494,6 +494,42 @@ MOUNTAINS = {
         "fast_lifts": {"Flyer Express Quad"},
         "village": True, "widths": True, "heights": 2, "layout": True, "margin": 800, "foreground": 2300, "backdrop": 700,
     },
+    "smuggs": {
+        "name": "Smugglers' Notch",
+        "place": "Jeffersonville, Vermont",
+        "bbox": (44.5545, -72.835, 44.605, -72.745),       # stops short of Stowe, over the ridge
+        "bearing": 130,
+        "rename": {
+            "Link": "Mulcahy's Link", "Rumrunner": "Upper Rumrunner", "Thomke's Express": "Express",
+            "Three Mountain Glades": "Three Mtn. Glades", "Drifter": "Upper Drifter",
+            # not named on the resort's map
+            **dict.fromkeys(["Upper Upper FIS", "Upper Upper FIS Cut-In", "Rumrunner Variation", "Parking Lot 1 Extention",
+                             "Sir Henry's Learning Hill"], ""),
+        },
+        "ways": {84505728: "Crossover", 84505608: "", 1104473237: "", 904498404: "Magic Learning Trail"},
+        "split": {
+            84505734: (44.56629, -72.77559, "Lower Exhibition"),
+            904499259: (44.56277, -72.76054, "Lower Catwalk"),
+            84505693: (44.55823, -72.76445, "Lower Drifter", "Upper Drifter"),
+            84505600: (44.57553, -72.77035, "Midway"),
+            84505711: (44.56458, -72.76303, ""),           # past the liftline the resort's map leaves it unnamed
+        },
+        # not in OSM or clear in the aerial photo: an estimate, below the houses
+        "add": [("Bud's Way", "easy", [(44.58623, -72.78050), (44.58680, -72.78000), (44.58745, -72.77955), (44.58802, -72.77927),
+                                       (44.58800, -72.77800), (44.58820, -72.77690), (44.58845, -72.77590), (44.58885, -72.77515),
+                                       (44.58915, -72.77465)])],
+        "mixed": True,
+        "way_levels": {84505734: ("hard", "mid"), 841354958: "triple", 910849801: "expert", 84505711: ("expert", "hard"),
+                       84505600: ("easy", "mid"), 904498968: "mid", 903451595: "hard", 84505594: "park"},
+        "runs": {"The Black Hole", "Full Nelson"},      # drawn as lines on the resort's map, not as glades
+        "skip_ways": set(),
+        "glades": set(),
+        # the open base that joins the Madonna and Sterling lifts
+        "clear": [[(44.57310, -72.77390), (44.57305, -72.77490), (44.57220, -72.77630), (44.57175, -72.77760),
+                   (44.57090, -72.77730), (44.57130, -72.77600), (44.57190, -72.77460), (44.57240, -72.77340)]],
+        "trees": (9, 1.2), "evergreens": (.40, .75), "forest": (.92, .87), "snow": .4,
+        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration

@@ -15,4 +15,6 @@ window.FAMOUS_TRAILS = {
   hickory: ['Hare', 'Winfall', 'Ridge Run', 'Grand Teton', 'Top Notch'],
   jaypeak: ['Face Chutes', "Tuckerman's Chute", 'Green Beret', 'River Quai', 'Can Am', 'Jet', 'Vermonter', "Ullr's Dream", 'Timbuktu',
             'Valhalla', 'Everglade', 'Beaver Pond Glade'],
+  smuggs: ['The Black Hole', 'Freefall', 'Liftline', 'F.I.S.', "Doc Dempsey's Glades", "Robin's Run", 'Chilcoot', 'Drifter',
+    'Rumrunner', "Smugglers' Alley"],
 };
