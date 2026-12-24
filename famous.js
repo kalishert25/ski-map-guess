@@ -11,12 +11,19 @@ window.FAMOUS_TRAILS = {
     'Uncas': 'Named for Camp Uncas, an Adirondack Great Camp that the banker J. P. Morgan bought in 1896.', // en.wikipedia.org/wiki/Camp_Uncas
     'Tahawus': 'Named for a ghost town nearby. Theodore Roosevelt was hiking close to it in 1901 when word came that President McKinley was dying. He learned he was president at the North Creek train station, just below Gore.', // en.wikipedia.org/wiki/Tahawus,_New_York
     '46er': 'Named for the 46 High Peaks of the Adirondacks. Hikers who climb them all are called 46ers.', // en.wikipedia.org/wiki/Gore_Mountain_(ski_resort)
+    'Backwoods': 'Gore asked the public to name this one in 2022, and “Backwoods” won.', // unofficialnetworks.com/2022/09/12/gore-mountain-new-ski-run
+    'Pine Knot': 'Named for Camp Pine Knot, the first of the Adirondack Great Camps. A college bought it in 1947 for one dollar.', // en.wikipedia.org/wiki/Camp_Pine_Knot; en.wikipedia.org/wiki/Gore_Mountain_(ski_resort)
+    'Pete Gay': 'Named for Pete Gay Mountain, close by. Who was Pete Gay? Even a local guide couldn’t say.', // kids.kiddle.co/Gore_Mountain_(ski_resort); adirondackexplorer.org, Gore-to-Garnet traverse
   },
   whiteface: {
     'Skyward': 'The women’s downhill at the 1980 Olympics started here. Austria’s Annemarie Moser-Pröll won it.', // lakeplacidnews.com 2018-02-02 Olympic Mountain; en.wikipedia.org/wiki/Alpine_skiing_at_the_1980_Winter_Olympics
     'Cloudspin': 'The men’s downhill at the 1980 Olympics started here. Austria’s Leonhard Stock won it.', // the same two
     'The Slides': 'These are the tracks of real landslides, and they open only when ski patrol says they’re safe. Some skiers call one of them Irene, after the 2011 hurricane, though it slid the spring before.', // whiteface.com/?p=2817; lakeplacid.com/story/2013/03/ski-or-ride-slides-whiteface-mountain
     'The Wilmington Trail': 'Whiteface’s longest run. It shares its name with a trail from the 1940s at Marble Mountain, the ski center that came before this one.', // nyskiblog.com/?p=32639
+    "Rand's Last Stand": 'Named for Jay Rand, who jumped on skis at the Winter Olympics and later ran Whiteface.', // lakeplacid.com/story/2013/12/whiteface-mountain-insider
+    "Hoyt's High": 'Named for Jim Hoyt Sr., a ski patroller who worked at Whiteface for more than 50 years. The name was announced at the mountain’s Ski Sweater Ball.', // nj.com/skiing/2008/12/lookout_below_new_mountain_to.html
+    'Wilderness': 'It follows the route of a 1938 racing trail, cut 20 years before this ski area opened. It was New York’s first certified Class A race course.', // adirondacklife.com/2019/06/18/the-whiteface-chronicles; nyskiblog.com/?p=32639
+    'Riva Ridge': 'It shares its name with a ridge in Italy. American ski troops climbed it in the dark one night in 1945 and surprised the Germans, who thought it couldn’t be done.', // army.mil/article/283277; npr.org/2007/09/21/14594652; the tie to this trail is by name
   },
   madriver: {
     'Paradise': 'Near the top you have to drop over a frozen waterfall about four feet high. The entrance isn’t marked, and the trail wasn’t on the official map until 2004.', // en.wikipedia.org/wiki/Mad_River_Glen
@@ -25,21 +32,28 @@ window.FAMOUS_TRAILS = {
     'Catamount': 'The 1954 college championship downhill started here. Chiharu Igaya of Japan, a Dartmouth student, won it.', // newenglandskihistory.com/Vermont/madriverglen.php
     'Antelope': 'Skiing all the way down Lower Antelope used to mean hiking back to the base. A new trail called Marten fixed that in 2015.', // madriverglen.com/history
     'Grand Canyon': 'In the winter of 1952-53, a new trail was cut to join it to Fall Line in time for a women’s championship race.', // newenglandskihistory.com/Vermont/madriverglen.php
+    'Quacky': 'Named for Ken Quackenbush, who ran the mountain for years. He took the last ride on the original Single Chair in 2007.', // madriverglen.com/trail-names; madriverglen.com/history
+    'Porcupine': 'Employees skied it on October 8, 1953, after an early snowfall.', // newenglandskihistory.com/Vermont/madriverglen.php
   },
   plattekill: {
     'Blockbuster': 'The lodge’s bar, the Blockbuster Lounge, is named after it. In the snowless winter of 1995, a newspaper found the owner walking the trail in the mud.', // stormskiing.com/p/podcast-140-plattekill-owners-danielle
     'Northface': 'The lift that replaced its old T-bar was secondhand: a chairlift from Belleayre, just down the road.', // nelsap.org/articles/plattekill.html; en.wikipedia.org/wiki/Plattekill_Mountain
     'Overlook': 'It’s an easy trail with a steep surprise at the end, which the owners have talked about smoothing out.', // stormskiing.com/p/podcast-140-plattekill-owners-danielle
+    'Shredded Mozzarella': 'The lodge has a wooden moose on skis. Fans named it in a Facebook contest, and the winner was “Shredded Moosearella”, after this trail.', // firsttracksonline.com/2016/01/12/plattekill-moose-gets-fat-boy-skis
   },
   belleayre: {
     'Dot Nebel': 'Named for Dorothy “Dot” Nebel, an Olympian who helped lay out Belleayre’s first trails and ran its ski school for 17 years.', // trailforks.com/trails/dot-nebel-b; dailygazette.com 2019-03-21 Ski Lines
     'Onteora': 'Onteora is an old name for the Catskills, said to mean “land in the sky”. It may have been made up in the 1800s to attract tourists.', // en.wikipedia.org/wiki/Catskill_Mountains
     'Deer Run': 'It was made longer, and got its own skier bridge, when the gondola went in.', // en.wikipedia.org/wiki/Belleayre_Mountain
+    'Winnisook': 'In Catskill legend, Winnisook was a Munsee man seven feet tall, known as “the big Indian”. The nearby hamlet is still called Big Indian.', // en.wikipedia.org/wiki/Big_Indian,_New_York
+    'Pepacton': 'It shares its name with a village that’s now underwater. New York City flooded it and three others in the 1950s to make a reservoir.', // en.wikipedia.org/wiki/Pepacton_Reservoir
+    'Belleayre Run': 'The first run by this name was cut in the 1930s, before there were any lifts. It went from the summit fire tower down to the village of Pine Hill.', // nyskiblog.com/directory/ski-area-history/belleayre-ski-center
   },
   hunter: {
     "Racer's Edge": 'In 1989 it got the first automated snowmaking system in the United States.', // en.wikipedia.org/wiki/Hunter_Mountain_(ski_area)
     'Belt Parkway': 'Hunter named many of its trails after New York City roads. This one is a highway famous for its traffic jams.', // web search 2026-12: articles on Hunter's trail names
     'Broadway': 'Another of Hunter’s New York City street names. The lift with the same name was replaced by a six-seater in 2024.', // en.wikipedia.org/wiki/Hunter_Mountain_(ski_area)
+    'Jimmy Huega': 'Jimmie Heuga and Billy Kidd were the first American men to win Olympic medals in alpine skiing, in 1964. Heuga later had multiple sclerosis, and raised money for it with ski events called the Heuga Express.', // cubuffs.com and skiinghistory.org on Jimmie Heuga; OpenStreetMap calls this trail Heuga Express, and the spelling here is the resort map's
   },
   stowe: {
     'Starr': 'It has two Rs because it’s named for C. V. Starr, the insurance magnate who paid for much of early Stowe. It was first called International.', // Brian Lindner on The Octagon podcast, episode 11; newenglandskihistory.com/Vermont/stowe.php
@@ -50,6 +64,11 @@ window.FAMOUS_TRAILS = {
     'Perry Merrill': 'Trail builder Charlie Lord didn’t want a trail named after himself, but his boss, state forester Perry Merrill, insisted. So Lord named the next one after Merrill.', // The Octagon podcast, episode 11
     'Hayride': 'Nobody knows where the name comes from. Stowe’s own ski historian has looked and found nothing.', // The Octagon podcast, episode 11
     'Chin Clip': 'Seen from far away, the first Chin Clip looked like a boxer’s scar on the mountain’s Chin. That trail has grown back into forest, and this one is newer.', // The Octagon podcast, episode 11
+    'Whirlaway': 'Named for a racehorse that won the Triple Crown in 1941. The trail was cut in 1954, the year after he died.', // The Octagon podcast, episode 11
+    'Tres Amigos Glades': 'Three friends cleared these glades without permission. So many people skied them that the resort made them official and named them after the three.', // The Octagon podcast, episode 11
+    "Jake's Ride": 'Named for Jake Burton Carpenter, who founded Burton Snowboards. It used to be called Lullaby Lane.', // The Octagon podcast, episode 11
+    "Houghton's": 'Mrs. Houghton ran a bar at the bottom of the hill. Early skiers would head down to her place for a beer, which may have been Stowe’s first après-ski.', // The Octagon podcast, episode 11
+    "Ryan's Folly": 'Patrollers searched all over for an injured skier. Then one of them, Jimmy Ryan, went off by himself and found the skier here.', // The Octagon podcast, episode 11
   },
   killington: {
     'Outer Limits': 'Sue Smith, the wife of Killington’s founder, came up with the name. The trail had to wait until there was enough snowmaking to cover it.', // mountaintimes.info/2022/02/16/whats-in-a-trail-name
@@ -60,6 +79,9 @@ window.FAMOUS_TRAILS = {
     'Great Northern': 'It’s several old trails joined together. In 2008 it swallowed two called Goat Path and Vail.', // mountaintimes.info/2022/02/16/whats-in-a-trail-name
     'Great Eastern': 'At about three and a half miles, it’s one of the longest ski runs in New England.', // onthesnow.com/news/the-longest-ski-runs-in-new-england; length checked against our map
     'Downdraft': 'Founder Pres Smith laid it out in 1965 and named it for how steep it is.', // mountaintimes.info/2022/02/16/whats-in-a-trail-name
+    'Royal Flush': 'A state inspector called this slope a toilet bowl, so founder Pres Smith named it Royal Flush.', // mountaintimes.info/2022/02/16/whats-in-a-trail-name
+    'Wildfire': 'It was built in 1979 to copy the Olympic giant slalom course at Whiteface, so racers could practice. The name came from a hit song.', // mountaintimes.info/2022/02/16/whats-in-a-trail-name
+    'Snowshed Slope': 'Named for sheds built over a steep logging route around 1910 to keep the snow off. They didn’t work.', // mountaintimes.info/2022/02/16/whats-in-a-trail-name
   },
   snowridge: {
     'Kuersteiner': 'Rudi Kuersteiner ran the ski school here for years. He was well enough known to be on a Snow Ridge postcard.', // cardcow.com/121103; nyskiblog.com/snow-ridge-back-at-full-strength
@@ -69,6 +91,9 @@ window.FAMOUS_TRAILS = {
     'Face Chutes': 'They’re right under the tram, so everyone riding up can watch you ski them.', // snowbrains.com, Jay Peak Face Chute report
     'Jet': 'The old Jet T-bar beside it ran from 1959 to 1985. One skier remembers it launching you right off the ground at the start.', // newenglandskihistory.com/Vermont/jaypeak.php, with a visitor's comment
     "Ullr's Dream": 'Ullr is the Norse god of skiing, and this is Jay’s longest trail.', // jaypeakresort.com trail map; length checked against our map
+    "St. George's Prayer": 'A priest, Father George St. Onge, helped raise about $15,000 for the young ski area. This name was part of the deal.', // jaypeakhistory.com, Who is Walter Foeger; amount from a search summary of it
+    'Sweetheart': 'Volunteers cut it in January 1957, in subzero cold, because the only slope was too steep for beginners.', // vtcng.com, Austrian keyed Jay Peak growth; newenglandskihistory.com/Vermont/jaypeak.php
+    'Haynes': 'Named for Harold Haynes, a high school teacher who was also Jay Peak’s president. He helped lead the crew that cut Sweetheart.', // jaypeakhistory.com, Who is Walter Foeger
   },
   smuggs: {
     'The Black Hole': 'It’s called the only triple black diamond in the East. It started out as an unmarked glade that locals went to for powder.', // travel.yahoo.com, four resorts with triple black diamonds
@@ -76,6 +101,9 @@ window.FAMOUS_TRAILS = {
     "Doc Dempsey's Glades": 'Named for one of the founders of the ski area.', // firsttracksonline.com 2000-03-04
     'Rumrunner': 'The name recalls the smugglers who used this mountain pass to sneak goods past the border during the War of 1812.', // newenglandskihistory.com/Vermont/smugglersnotch.php
     "Smugglers' Alley": 'When it opened for the winter of 1958-59, it was only the ski area’s sixth trail.', // newenglandskihistory.com/Vermont/smugglersnotch.php
+    'Black Snake': 'The Black Snake was a smugglers’ boat on Lake Champlain. In 1808 its crew killed three men in a fight with the officers who came to seize it.', // vermonthistory.org/black-snake-affair; newenglandskihistory.com/Vermont/smugglersnotch.php
+    'Full Nelson': 'Named for Nelson Cushing, who had worked on the mountain so long that the resort said honoring him was easy to decide.', // smuggs.com/facility-location/madonna-mountain or sterling-mountain
+    "Dan's Ford": 'The resort jokes that if you’re a good travel writer and say nice things about Smuggs, you might get a trail named after you too.', // smuggs.com/facility-location/madonna-mountain or sterling-mountain
   },
   jackson: {
     "Corbet's Couloir": 'In 1960 Barry Corbet looked at it and said “Someday someone will ski that.” Patroller Lonnie Ball did in 1967, partly by accident: the snow he was standing on broke off.', // en.wikipedia.org/wiki/Corbet's_Couloir; Powder, 2024-02-01
@@ -86,5 +114,9 @@ window.FAMOUS_TRAILS = {
     "Dick's Ditch": 'Patroller Dick Porter was buried in an avalanche here in 1967. He was dug out alive about an hour later, and the gully has had his name ever since.', // jacksonhole.com/blog/why-dicks-matters
     'Gros Ventre': 'It’s French for “big belly”, the name traders gave a Plains tribe. It was probably a mistake: they seem to have misread a hand sign.', // en.wikipedia.org/wiki/Gros_Ventre
     'Amphitheater': 'The patrollers caught in the 1967 avalanche that named Dick’s Ditch had just skied in through here.', // jacksonhole.com/blog/why-dicks-matters
+    "Pepi's Run": 'Pepi Stiegler won Olympic slalom gold in 1964, then became Jackson’s first ski school director. He cut this run himself.', // jhnewsandguide.com, Resort notables left their names on the map, 2015-12-16
+    'Werner': 'Named for racer Buddy Werner, who was the first choice to run Jackson’s ski school. An avalanche in Switzerland killed him before he could start.', // jhnewsandguide.com, Resort notables left their names on the map, 2015-12-16
+    'Coombs': 'Named for Doug Coombs, twice the world extreme skiing champion. He started the resort’s Steep and Deep camps.', // jhnewsandguide.com, Resort notables left their names on the map, 2015-12-16
+    "Horn's Hole Traverse": 'There’s a four-foot dip here. Patroller Rick Horn fell in, broke both his skis and still skied to the bottom.', // jhnewsandguide.com, Resort notables left their names on the map, 2015-12-16
   },
 };
