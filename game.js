@@ -287,7 +287,9 @@
   /* ---------- pan and zoom ---------- */
   function insets() {
     const W = innerWidth, H = innerHeight;
-    const bar = { play: 'hud', daily: 'daily' }[document.body.dataset.screen], t = bar && $(bar).offsetHeight;
+    const small = matchMedia('(max-width: 720px)').matches, on = document.body.dataset.screen;
+    if (on === 'steep' && !small) return { l: $('steep').offsetWidth, t: 0, w: W - $('steep').offsetWidth, h: H };
+    const bar = { play: 'hud', daily: 'daily', steep: 'steep' }[on], t = bar && $(bar).offsetHeight;
     if (bar) return { l: 0, t, w: W, h: H - t };
     const l = W > 900 ? $('panel').offsetWidth : 0;
     return { l, t: 0, w: W - l, h: H };
@@ -309,7 +311,7 @@
   function fit() {
     const b = insets();
     fitK = view.k = Math.min(b.w / map.width, b.h / map.height);
-    if (!['play', 'daily'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
+    if (!['play', 'daily', 'steep'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
     view.x = b.l + (b.w - map.width * view.k) / 2; view.y = b.t;
     draw();
   }
@@ -350,6 +352,7 @@
       if (d < near) { near = d; hit = t; }
     }
     // where two trails overlap, a click on both counts for the one being asked
+    if (hit && steep) return steep.top.find(t => !steep.found.includes(t) && distance(t, x, y) <= near + 2) || hit;
     return hit && game && pieces(game.now).find(t => distance(t, x, y) <= near + 2) || hit;
   }
   let hovered = null;
@@ -367,16 +370,17 @@
     const [a, b] = [...pointers.values()];
     return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   };
+  const playing = () => game || study || daily || steep;
   svg.addEventListener('pointerdown', e => {
-    if (!(game || study || daily) || e.button) return;
+    if (!playing() || e.button) return;
     svg.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { moved = false; origin = { x: e.clientX, y: e.clientY }; } else moved = true;
   });
   svg.addEventListener('pointermove', e => {
-    if (!(game || study || daily)) return;
+    if (!playing()) return;
     const tag = $('tag');
-    if (study && !pointers.size) { // set the tag's text before it is placed
+    if ((study || steep) && !pointers.size) { // set the tag's text before it is placed
       hover(pick(e.clientX, e.clientY));
       tag.innerHTML = describeAt(e.clientX, e.clientY);
     }
@@ -399,6 +403,7 @@
     svg.classList.remove('drag');
     if (e.type !== 'pointerup' || moved) return;
     if (game) guess(pick(origin.x, origin.y));
+    else if (steep) steepGuess(pick(origin.x, origin.y), e.pointerType !== 'mouse');
     else if (study && pick(origin.x, origin.y)) { toast('', 'good'); $('toast').innerHTML = describeAt(origin.x, origin.y); }
   };
   svg.addEventListener('pointerup', lift);
@@ -406,7 +411,7 @@
   svg.addEventListener('pointerleave', () => { hover(null); $('tag').classList.remove('on'); });
   svg.addEventListener('wheel', e => {
     e.preventDefault();
-    if (game || study || daily) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY);
+    if (playing()) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY);
   }, { passive: false });
   $('zoom').addEventListener('click', e => {
     const z = e.target.dataset.zoom;
@@ -414,7 +419,7 @@
   });
 
   /* ---------- the round ---------- */
-  let game = null, study = false, daily = null, last = null, toastTimer;
+  let game = null, study = false, daily = null, steep = null, last = null, toastTimer;
   const options = () => ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
   const pool = () => trails.filter(t => t.name && ($('glades').checked || !t.glade));
   const pieces = t => t.of || [t];
@@ -652,6 +657,69 @@
     if (daily && daily.day !== today() && over(daily)) openDaily();
   });
 
+  /* ---------- steepest trails ---------- */
+  // Find the ten steepest, in any order. t.steep, from the map builder, is the angle of a trail's steepest 100 m.
+  const angle = t => `${t.steep.toFixed(1)}\u00b0`;
+  function openSteep() {
+    if (map.id !== $('mapSelect').value) loadMap(maps.find(m => m.id === $('mapSelect').value));
+    const ranked = trails.filter(t => t.name).sort((a, b) => b.steep - a.steep);
+    steep = { ranked, top: ranked.slice(0, ranked.length < 20 ? 5 : 10), found: [], wrong: [], aim: null, over: false };
+    trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off', 'found', 'lost', 'tried', 'aim'));
+    clearNames();
+    $('steepMap').value = map.id;
+    showSteep(); screen('steep');
+  }
+  function closeSteep() {
+    steep = null; clearNames();
+    trails.forEach(t => t.g.classList.remove('wrong', 'found', 'lost', 'tried', 'aim'));
+  }
+  function showSteep(fresh) {
+    const { top, found, wrong, over } = steep, left = TRIES - wrong.length;
+    $('steepAsk').textContent = `Click the ${top.length} steepest trails, in any order.`;
+    $('steepStatus').textContent = found.length === top.length ? `You found all ${top.length}!`
+      : over ? `You found ${found.length} of ${top.length}.`
+      : `${found.length} of ${top.length} found, ${left} wrong ${left === 1 ? 'guess' : 'guesses'} left`;
+    $('steepList').replaceChildren(...top.map(t => {
+      const li = document.createElement('li'), got = found.includes(t);
+      if (!got && !over) return li;
+      li.className = `${got ? 'found' : 'lost'}${t === fresh ? ' new' : ''}`;
+      li.innerHTML = `${describe({ ...t, estimated: false })}<span>${angle(t)}</span>`;
+      return li;
+    }));
+    $('steepEnd').textContent = over ? 'Play again' : 'Give up';
+    $('steepEnd').className = over ? 'primary' : '';
+  }
+  function aim(t) { // marks the trail a finger has picked out
+    steep.aim?.g.classList.remove('aim'); steep.aim = t; t?.g.classList.add('aim');
+  }
+  function mark(t, cls, kind) { // on the map, with its name
+    t.g.classList.add(cls); const p = longest(t); addName(t.name, p.pts, kind || p.level || t.level);
+  }
+  function steepGuess(t, touch) {
+    if (!t) return aim(null);
+    const { ranked, top, found, wrong } = steep, rank = `number ${ranked.indexOf(t) + 1} at ${angle(t)}`;
+    if (steep.over) { toast(`${t.name} is ${rank}`, 'good'); return; } // looking around afterwards
+    if (found.includes(t) || wrong.includes(t)) { aim(null); toast(`You already guessed ${t.name}`, ''); return; } // costs nothing
+    if (touch && steep.aim !== t) { aim(t); toast(`${t.name}: tap again to guess`, ''); return; } // no pointer to show the name first
+    aim(null); hover(null);
+    if (top.includes(t)) {
+      found.push(t); mark(t, 'found'); flash(t, 'right', 700); toast(`${t.name} is ${rank}`, 'good');
+      if (found.length === top.length) steep.over = true;
+      showSteep(t);
+    } else {
+      wrong.push(t); mark(t, 'tried', 'none'); flash(t, 'wrong', 700); toast(`${t.name} is only ${rank}`, 'bad');
+      if (wrong.length >= TRIES) endSteep(); else showSteep();
+    }
+    paintNames();
+  }
+  function endSteep() {
+    steep.over = true;
+    for (const t of steep.top) if (!steep.found.includes(t)) mark(t, 'lost', 'miss');
+    showSteep(); paintNames();
+  }
+  $('steepEnd').onclick = () => { if (steep.over) openSteep(); else endSteep(); };
+  $('steepMap').onchange = e => { chooseMap(e.target.value); openSteep(); };
+
   /* ---------- leaderboard ---------- */
   function board(fresh) {
     const o = options(), rows = saved.scores[boardKey()] || [];
@@ -703,6 +771,10 @@
     { id: 'trails', name: 'Name the trails', about: 'Pick a mountain, then put each name back on its trail as fast as you can.',
       note: () => `${maps.length} mountains`, open: menu,
       art: scene('#b7d2e3', '#3f6b57', run('#1f8f45', 'M186 34C214 62 250 74 238 98S262 130 292 142') + run('#1b67c9', 'M184 36C186 66 158 78 170 102S190 130 180 144') + run('#15191b', 'M134 44C122 70 130 86 104 104S84 128 60 142')) },
+    { id: 'steepest', name: 'Steepest trails', about: 'Find the ten steepest trails on a mountain. Three wrong guesses and the round is over.',
+      note: () => `${maps.length} mountains`, open: openSteep,
+      art: '<rect width="320" height="150" fill="#dbe7ee"/><path d="M0 150V22l54 4 150 112 116 4v8z" fill="#234a51"/><path d="M0 22l54 4 150 112 116 4v-10l-112-4L58 14 0 10z" fill="#fff"/>'
+        + '<path d="M112 138h92M146 138a58 58 0 0 1 11.6-34.7" fill="none" stroke="#ffd34d" stroke-width="4" stroke-linecap="round"/><text x="92" y="136" text-anchor="middle" font-size="30" font-weight="700" fill="#ffd34d">37\u00b0</text>' },
   ];
   function showGames() {
     $('games').innerHTML = GAMES.map(g => `<a class="game" href="#${g.id}"><svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g.art}</svg>
@@ -711,6 +783,7 @@
   function go() { // to the game in the address, or home
     const next = GAMES.find(g => `#${g.id}` === location.hash);
     if (study) clearNames();
+    if (steep) closeSteep();
     leave();
     if (daily) { daily = null; closeList(); loadMap(maps.find(m => m.id === $('mapSelect').value)); }
     if (next) next.open(); else { showGames(); screen('home'); }
@@ -724,9 +797,10 @@
   $('toMenu').onclick = $('quit').onclick = menu;
   $('skip').onclick = () => { penalise(SKIP); giveUp(); };
   $('lengths').onchange = $('glades').onchange = () => board();
-  $('mapSelect').append(...maps.map(m => new Option(m.name, m.id)));
+  for (const id of ['mapSelect', 'steepMap']) $(id).append(...maps.map(m => new Option(m.name, m.id)));
   $('mapField').hidden = maps.length < 2;
-  $('mapSelect').onchange = e => { saved.map = e.target.value; persist(); loadMap(maps.find(m => m.id === saved.map)); board(); };
+  function chooseMap(id) { saved.map = $('mapSelect').value = id; persist(); loadMap(maps.find(m => m.id === id)); board(); }
+  $('mapSelect').onchange = e => chooseMap(e.target.value);
   let wide = innerWidth;
   addEventListener('resize', () => {
     const keyboard = innerWidth === wide && document.activeElement === $('dailyGuess'); // a phone's, opening: keep the zoom
