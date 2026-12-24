@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const MISS = 5000, SKIP = 15000, TRIES = 3, REACH = 16; // ms, ms, guesses, click radius in px
+  const MISS = 5000, SKIP = 15000, TRIES = 3, REACH = 16, NEAR = .5; // ms, ms, guesses, click radius in px, degrees
   const LENGTH_BIAS = 0.5; // how much longer trails are favoured: 0 = not at all, 0.5 = 4x as long is about 2x as likely, 1 = about 4x
   const LEVELS = { easy: 'Easier', mid: 'More difficult', mid2: 'Advanced intermediate', hard: 'Most difficult', expert: 'Expert', triple: 'Extreme', park: 'Freestyle', none: 'Unrated' };
   const DIAMONDS = (...xs) => `<path d="${xs.map(x => `M${x} 2.2l6.1 7.8-6.1 7.8-6.1-7.8z`).join('')}"/>`; // one shape, so only its outside is outlined
@@ -697,7 +697,7 @@
   function openSteep() {
     if (map.id !== $('mapSelect').value) loadMap(maps.find(m => m.id === $('mapSelect').value));
     const ranked = trails.filter(t => t.name).sort((a, b) => b.steep - a.steep);
-    steep = { ranked, top: ranked.slice(0, ranked.length < 20 ? 5 : 10), found: [], wrong: [], aim: null, over: false };
+    steep = { ranked, top: ranked.slice(0, ranked.length < 20 ? 5 : 10), found: [], wrong: [], close: [], aim: null, over: false };
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off', 'found', 'lost', 'tried', 'aim'));
     clearNames();
     $('steepMap').value = map.id;
@@ -731,15 +731,17 @@
   }
   function steepGuess(t, touch) {
     if (!t) return aim(null);
-    const { ranked, top, found, wrong } = steep, rank = `number ${ranked.indexOf(t) + 1} at ${angle(t)}`;
+    const { ranked, top, found, wrong, close } = steep, rank = `number ${ranked.indexOf(t) + 1} at ${angle(t)}`;
     if (steep.over) { toast(`${t.name} is ${rank}`, 'good'); return; } // looking around afterwards
-    if (found.includes(t) || wrong.includes(t)) { aim(null); toast(`You already guessed ${t.name}`, ''); return; } // costs nothing
+    if ([found, wrong, close].some(l => l.includes(t))) { aim(null); toast(`You already guessed ${t.name}`, ''); return; } // costs nothing
     if (touch && steep.aim !== t) { aim(t); toast(`${t.name}: tap again to guess`, ''); return; } // no pointer to show the name first
     aim(null); hover(null);
     if (top.includes(t)) {
       found.push(t); mark(t, 'found'); flash(t, 'right', 700); toast(`${t.name} is ${rank}`, 'good');
       if (found.length === top.length) steep.over = true;
       showSteep(t);
+    } else if (top.at(-1).steep - t.steep <= NEAR) { // just missed the list: costs nothing
+      close.push(t); mark(t, 'tried', 'none'); toast(`So close! ${t.name} is ${rank}. No guess lost.`, '');
     } else {
       wrong.push(t); mark(t, 'tried', 'none'); flash(t, 'wrong', 700); toast(`${t.name} is only ${rank}`, 'bad');
       if (wrong.length >= TRIES) endSteep(); else showSteep();
