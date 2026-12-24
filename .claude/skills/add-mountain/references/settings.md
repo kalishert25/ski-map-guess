@@ -26,6 +26,7 @@ area is used again.
 | `extend` | `{id: [(lat, lon), ...]}` adds points after the way's last point |
 | `begin` | `{id: [(lat, lon), ...]}` replaces the way's start: these points, then the way from where the last of them meets it. For a trail that begins somewhere else on the resort's map |
 | `add` | `[(name, difficulty, [(lat, lon), ...])]` for trails missing from OSM. Difficulty is OSM's word: `easy`, `intermediate`, `advanced`, `expert`, `freeride` (park) |
+| `add_lifts` | `[(name, kind, [(lat, lon), ...])]` for lifts missing from OSM, from the bottom up, with a point for each tower. Kind is OSM's word: `chair_lift`, `gondola`, `platter`, `t-bar`, `rope_tow`. Look first for a way tagged `abandoned:aerialway` or `disused:aerialway`, which the download leaves out. Ask before adding a lift that no longer runs |
 | `levels` | `{name: level}` sets a whole trail: `easy`, `mid`, `hard`, `expert`, `park` |
 | `mixed` | `True` draws each piece in its own rating, and the hint gives both |
 | `way_levels` | `{id: level}`, or `{id: (first, second, ...)}` for a split way |
