@@ -40,7 +40,7 @@
     parent.append(n);
     return n;
   };
-  const path = (pts, close) => 'M' + pts.map(p => p.join(' ')).join('L') + (close ? 'Z' : '');
+  const path = (pts, close) => (pts.curve || 'M' + pts.map(p => p.join(' ')).join('L')) + (close ? 'Z' : '');
 
   // Trails come as straight steps. This gives each piece a smooth curve through its main points instead. Points that
   // pieces share stay put, so junctions still meet, and a piece that leads into another bends into it.
@@ -74,11 +74,13 @@
       if (k.length < 3) return pts;
       const all = area ? [k.at(-2), ...k, k[1]] : [onward(k[1], k[0]), ...k, onward(k.at(-2), k.at(-1))];
       const out = [k[0]];
+      out.curve = `M${k[0].join(' ')}`; // the same line as Bezier curves, which the browser draws faster than many short steps
       for (let i = 1; i < all.length - 2; i++) { // centripetal Catmull-Rom: no loops or overshoot at tight bends
         const [a, b, c, d] = all.slice(i - 1, i + 3), [u, v, w] = [[a, b], [b, c], [c, d]].map(([p, q]) => Math.sqrt(gap(p, q)) || 1);
         const [m, n] = [0, 1].map(e => [0, 1].map(x => e
           ? c[x] - b[x] + v * ((d[x] - c[x]) / w - (d[x] - b[x]) / (v + w))
           : c[x] - b[x] + v * ((b[x] - a[x]) / u - (c[x] - a[x]) / (u + v))));
+        out.curve += `C${[b[0] + m[0] / 3, b[1] + m[1] / 3, c[0] - n[0] / 3, c[1] - n[1] / 3, ...c].map(v => +v.toFixed(1)).join(' ')}`;
         const steps = Math.max(1, Math.ceil(gap(b, c) / 6));
         for (let j = 1; j <= steps; j++) {
           const t = j / steps, t2 = t * t, t3 = t2 * t;
