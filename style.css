@@ -36,6 +36,7 @@ button, input, select { font: inherit; color: inherit; }
 .trail.reveal .casing { stroke: var(--flag); stroke-width: 14; opacity: 1; animation: pulse .5s 4 alternate; }
 @keyframes pulse { to { stroke-width: 24; } }
 .lift { stroke: #b3261e; stroke-width: 1.5; }
+.cable .line { stroke: #b3261e; stroke-width: 3.6; } .trail.scenery { opacity: .3; } /* name the lifts */
 #glTrails, #glNames { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .names { position: fixed; left: -240px; top: -240px; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 
@@ -83,6 +84,7 @@ button, input, select { font: inherit; color: inherit; }
 #fact { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(540px, calc(100% - 32px)); padding: 16px 20px 18px;
   background: var(--snow); border-radius: 8px; box-shadow: 0 8px 28px rgba(20,40,45,.45); }
 #fact h2 { font-size: 22px; margin-bottom: 6px; } #fact p { font-size: 17px; }
+#fact #factStats { margin-bottom: 8px; color: var(--soft); font-size: 14.5px; font-weight: 600; }
 #factNext { padding: 10px 18px; border: 0; border-radius: 4px; background: var(--flag); color: #fff; font-weight: 600; cursor: pointer; }
 #factNext:hover { background: #b93421; }
 

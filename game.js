@@ -33,6 +33,7 @@
   /* ---------- map drawing ---------- */
   const lines = new URLSearchParams(location.search).get('lines') !== 'svg' && window.glTrails?.($('glTrails')); // ?lines=svg: the plain lines, to compare
   if (lines) { svg.append($('trails')); $('trails').style.visibility = 'hidden'; } // out of the way of the zoom, but still styled
+  let mode = 'trails', scenery = []; // or 'lifts': then the lifts take the trails' place in the round, and the trails are only scenery
   let map, trails, view = { x: 0, y: 0, k: 1 }, fitK = 1;
   const el = (tag, attrs, parent) => {
     const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -101,26 +102,39 @@
     img.style.visibility = 'hidden'; // don't show the last mountain while this one loads
     img.onload = () => { img.style.visibility = ''; };
     img.setAttribute('href', m.image); img.setAttribute('width', m.width); img.setAttribute('height', m.height);
+    const lifts = mode === 'lifts' ? liftsOf(m) : [];
     for (const l of m.lifts) {
+      if (lifts.some(t => t.parts.some(p => p.pts === l.pts))) continue;
       el('path', { d: path(l.pts), class: 'lift' }, $('lifts'));
       if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
     }
-    trails = smooth(m.trails).map(t => {
+    const add = list => list.map(t => {
       const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}` }, $('trails'));
       for (const c of ['casing', 'line'])
         for (const p of t.parts)
           el('path', { d: path(p.pts, p.area), class: c === 'line' && p.level ? `line ${p.level}` : c }, p.area ? el('g', { class: 'area' }, g) : g);
       return { ...t, g };
     });
-    if (lines) lines.set(trails);
+    scenery = add(smooth(m.trails)); trails = lifts.length ? add(lifts) : scenery;
+    if (lifts.length) scenery.forEach(t => t.g.classList.add('scenery'));
+    if (lines) lines.set(lifts.length ? [...scenery, ...trails] : trails);
     if (daily) return fit(); // the menu stays on the mountain picked there
     $('place').textContent = maps.length > 1 ? m.place : `${m.name}, ${m.place}`;
+    if (mode === 'lifts') return fit();
     if (!trails.some(t => t.name && t.glade)) $('glades').checked = false;
     $('famousField').hidden = !famous().length;
     if (!famous().length && options().len === 'famous') document.querySelector('[name=len]').checked = true;
     $('extras').textContent = m.extras || 'glades';
     fit();
   }
+
+  // The lifts to ask for, as trails. Stage 1 and 2 of a gondola, or its Upper and Lower halves, are one lift.
+  const liftsOf = m => Object.entries(window.LIFTS?.[m.id] || {}).map(([key, [type, year, maker, long, up, ride, fact]]) => {
+    const parts = m.lifts.filter(l => l.name?.replace(/ (Upper|Lower|Stage \d)$/, '').replace(/'/g, '\u2019') === key).map(l => ({ area: false, pts: l.pts }));
+    const feet = n => `${n.toLocaleString('en-US')} ft`, mins = ride < 1 ? 'under a minute' : `${ride} min`;
+    const stats = [type, year && `${year}`, maker, long && `${feet(long)} long`, up && `climbs ${feet(up)}`, ride && `${mins} ride`].filter(Boolean);
+    return { name: key, level: 'cable', type: `${type}${year ? `, ${/^\d/.test(year) ? year : year.toLowerCase()}` : ''}`, group: type, stats, fact, glade: false, parts };
+  }).filter(t => t.parts.length);
 
   /* ---------- names, set into the lines ---------- */
   // A name follows its line and sits in a gap in it: ---- Name ----. It starts from the middle and slides along only to
@@ -137,7 +151,7 @@
   let shown = 0; // the text size on the graphics card now, 0 when there are no names on it
   let stale = true; // the names have moved since the graphics card was told where they are
   $('glNames').addEventListener('ready', () => card.draw(view));
-  const ink = kind => ({ lift: '#8d1d16', none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
+  const ink = kind => ({ lift: '#8d1d16', cable: '#8d1d16', none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
     || style.getPropertyValue(`--${kind === 'expert' || kind === 'triple' ? 'hard' : kind === 'mid2' ? 'mid' : kind}`);
   let names = [], taken = [], sized = 0, drawn = null, pause, job; // taken: the space in use; sized: text size it was laid out for
   function addName(text, pts, kind) {
@@ -420,8 +434,9 @@
 
   /* ---------- the round ---------- */
   let game = null, study = false, daily = null, steep = null, last = null, toastTimer;
-  const options = () => ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
-  const pool = () => trails.filter(t => t.name && ($('glades').checked || !t.glade));
+  const options = () => mode === 'lifts' ? { len: 'all', glades: false } : ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
+  const thing = n => `${mode === 'lifts' ? 'lift' : 'trail'}${n === 1 ? '' : 's'}`;
+  const pool = () => mode === 'lifts' ? trails : trails.filter(t => t.name && ($('glades').checked || !t.glade));
   const pieces = t => t.of || [t];
   // the best-known trails; one that the map splits into Upper and Lower is asked for once, and any piece of it counts
   const famous = () => Object.entries(window.FAMOUS_TRAILS?.[map.id] || {}).map(([name, fact]) => {
@@ -429,7 +444,7 @@
     return { name, fact, of, glade: of.every(t => t.glade), slide: of.every(t => t.slide),
       parts: of.flatMap(t => t.parts.map(p => ({ ...p, level: p.level || t.level }))) };
   }).filter(t => t.of.length);
-  const boardKey = () => { const o = options(); return o.len === 'famous' ? `${map.id}|famous|${famous().length}` : /* times only compare over the same number of trails */ `${map.id}|${o.len}|${o.glades ? 'glades' : 'runs'}`; };
+  const boardKey = () => { const o = options(); return mode === 'lifts' ? `${map.id}|lifts|${trails.length}` : o.len === 'famous' ? `${map.id}|famous|${famous().length}` : /* times only compare over the same number of trails */ `${map.id}|${o.len}|${o.glades ? 'glades' : 'runs'}`; };
   const clock = ms => {
     const s = Math.floor(ms / 100);
     return `${Math.floor(s / 600)}:${String(Math.floor(s / 10) % 60).padStart(2, '0')}.${s % 10}`;
@@ -481,9 +496,10 @@
     return Object.keys(spots).sort((a, b) => top(a) - top(b) || middle(a) - middle(b));
   };
   const setting = t => t.slide ? ' slide' : t.glade ? ' glade' : '';
-  const rating = t => levels(t).map(l => LEVELS[l]).join(', then ') + setting(t);
-  const kind = t => levels(t).sort() + setting(t); // the same ratings in any order
+  const rating = t => t.type || levels(t).map(l => LEVELS[l]).join(', then ') + setting(t);
+  const kind = t => t.group || levels(t).sort() + setting(t); // the same ratings in any order
   const describe = t => { // HTML: the name, its rating symbols, then anything the symbols can't say
+    if (t.type) return `<span class="about">${t.name} (${t.type})</span>`;
     const marks = levels(t).map(l => symbol(l).replace('aria-hidden="true"', `role="img" aria-label="${LEVELS[l]}"`)).join('');
     const notes = [!marks && 'unrated', t.slide ? 'slide' : t.glade && !/glade/i.test(t.name) && 'glade', t.estimated && 'estimated position'];
     const name = (t.name || 'No name in the data').replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -529,7 +545,8 @@
   function showFact(t) { // the clock waits while it's read
     game.held = performance.now();
     $('factName').textContent = t.name; $('factText').textContent = t.fact;
-    $('factNext').textContent = game.i + 1 < game.queue.length ? 'Next trail' : 'See your time';
+    $('factStats').textContent = (t.stats || []).join(' \u00b7 '); $('factStats').hidden = !t.stats;
+    $('factNext').textContent = game.i + 1 < game.queue.length ? `Next ${thing(1)}` : 'See your time';
     $('fact').hidden = false; $('skip').disabled = true; $('tag').classList.remove('on'); $('factNext').focus({ preventScroll: true });
   }
   function closeFact() { $('fact').hidden = true; $('skip').disabled = false; }
@@ -538,7 +555,7 @@
     last = { ms: Math.round(performance.now() - game.t0 + game.penalty), misses: game.misses, lost: game.lost.length };
     const n = game.queue.length, placed = n - last.lost;
     $('finalTime').textContent = clock(last.ms);
-    $('summary').textContent = `${placed} of ${n} trails placed, ${last.misses} wrong ${last.misses === 1 ? 'click' : 'clicks'}` +
+    $('summary').textContent = `${placed} of ${n} ${thing(n)} placed, ${last.misses} wrong ${last.misses === 1 ? 'click' : 'clicks'}` +
       (game.penalty ? `, ${game.penalty / 1000}s in penalties.` : '. Clean run!');
     $('missed').textContent = game.lost.length ? `Worth another look: ${game.lost.join(', ')}.` : '';
     leave(); $('save').hidden = false; $('player').value = saved.player;
@@ -548,6 +565,14 @@
     closeFact(); game = null; study = false; document.body.classList.remove('study'); $('quit').textContent = 'Quit';
     pointers.clear(); hover(null); ruleOut(() => false); svg.classList.remove('drag');
     $('tag').classList.remove('on'); $('penalty').textContent = '';
+  }
+  function setMode(to) { // the same menu and round serve both games
+    if (mode !== to) { mode = to; loadMap(map); }
+    const lifts = to === 'lifts';
+    $('menuTitle').textContent = `Name the ${thing()}`;
+    $('menuLede').textContent = lifts ? 'The names have come off the lifts. Put each one back, and find out something about it as you go.'
+      : 'The names have come off the map. Put each one back on its trail, as fast as you can.';
+    $('lengthField').hidden = lifts; $('trailRules').hidden = lifts; $('liftRules').hidden = !lifts;
   }
   function menu() { if (study) clearNames(); leave(); screen('menu'); board(); }
 
@@ -563,7 +588,7 @@
     named.flatMap(t => t.parts.map(p => [t, p, p.pts.reduce((n, q, i) => n + (i && gap(p.pts[i - 1], q)), 0)]))
       .sort((a, b) => a[2] - b[2]).forEach(([t, p]) => addName(t.name, p.pts, p.level || t.level));
     $('target').textContent = map.name; $('progress').textContent = '';
-    $('marker').textContent = only ? `${famous().length} famous trails` : `${named.length} named trails`;
+    $('marker').textContent = only ? `${famous().length} famous trails` : `${named.length} named ${thing(named.length)}`;
     $('tag').textContent = ''; $('quit').textContent = 'Back to menu';
     screen('play');
   }
@@ -731,13 +756,13 @@
 
   /* ---------- leaderboard ---------- */
   function board(fresh) {
-    const o = options(), rows = saved.scores[boardKey()] || [];
+    const o = options(), lifts = mode === 'lifts', rows = saved.scores[boardKey()] || [];
     const best = o.len === 'famous' ? famous() : [], shown = new Set(best.flatMap(t => t.of));
     trails.forEach(t => t.g.classList.toggle('off', t.glade && !(best.length ? shown.has(t) : o.glades)));
-    $('gladesField').hidden = best.length > 0 || !trails.some(t => t.name && t.glade); // a famous round has its own list
+    $('gladesField').hidden = lifts || best.length > 0 || !trails.some(t => t.name && t.glade); // a famous round has its own list
     $('study').textContent = best.length ? 'Show famous names' : 'Show all names';
     $('allLabel').textContent = `All ${pool().length}`;
-    $('boardName').textContent = `${best.length ? `${best.length} famous` : o.len} trails${o.glades && !best.length ? ` with ${map.extras || 'glades'}` : ''}, ${map.name}`;
+    $('boardName').textContent = lifts ? `${trails.length} lifts, ${map.name}` : `${best.length ? `${best.length} famous` : o.len} trails${o.glades && !best.length ? ` with ${map.extras || 'glades'}` : ''}, ${map.name}`;
     $('scores').replaceChildren(...rows.map((r, i) => {
       const li = document.createElement('li');
       if (r === fresh) li.className = 'new';
@@ -780,6 +805,9 @@
     { id: 'trails', name: 'Name the trails', about: 'Pick a mountain, then put each name back on its trail as fast as you can.',
       note: () => `${maps.length} mountains`, open: menu,
       art: scene('#b7d2e3', '#3f6b57', run('#1f8f45', 'M186 34C214 62 250 74 238 98S262 130 292 142') + run('#1b67c9', 'M184 36C186 66 158 78 170 102S190 130 180 144') + run('#15191b', 'M134 44C122 70 130 86 104 104S84 128 60 142')) },
+    { id: 'lifts', name: 'Name the lifts', about: 'Match every chairlift, gondola and tram to its name, and get a fun fact about each one.',
+      note: () => `${maps.reduce((n, m) => n + liftsOf(m).length, 0)} lifts`, open: menu,
+      art: scene('#c9dbe6', '#2c5560', '<path d="M0 118L320 14" stroke="#14282d" stroke-width="3"/><path d="M160 66v26" stroke="#14282d" stroke-width="4"/><rect x="126" y="90" width="68" height="48" rx="11" fill="#b3261e"/><path d="M134 98h25v18h-25zM161 98h25v18h-25z" fill="#f6fafc"/>') },
     { id: 'steepest', name: 'Steepest trails', about: 'Find the ten steepest trails on a mountain. Three wrong guesses and the round is over.',
       note: () => `${maps.length} mountains`, open: openSteep,
       art: '<rect width="320" height="150" fill="#dbe7ee"/><path d="M0 150V22l54 4 150 112 116 4v8z" fill="#234a51"/><path d="M0 22l54 4 150 112 116 4v-10l-112-4L58 14 0 10z" fill="#fff"/>'
@@ -795,6 +823,7 @@
     if (steep) closeSteep();
     leave();
     if (daily) { daily = null; closeList(); loadMap(maps.find(m => m.id === $('mapSelect').value)); }
+    setMode(next?.id === 'lifts' ? 'lifts' : 'trails');
     if (next) next.open(); else { showGames(); screen('home'); }
     document.title = next ? `${next.name} \u00b7 Name That Trail` : 'Name That Trail';
   }
