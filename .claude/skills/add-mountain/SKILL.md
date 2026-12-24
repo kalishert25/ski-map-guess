@@ -1,6 +1,6 @@
 ---
 name: add-mountain
-description: Add a new ski mountain to the Name That Trail game, or check and correct an existing one against the resort's trail map. Use this whenever the user names a ski area to add ("add Hunter", "can you do Killington next?"), pastes or attaches a resort trail map, says a trail is missing, misnamed, misrated or in the wrong place, or wants a mountain's forest, snow or viewing angle changed. Covers the map builder, its settings, the cross-check and the in-game test.
+description: Add a new ski mountain to the Name That Trail game, or check and correct an existing one against the resort's trail map. Use this whenever the user names a ski area to add ("add Hunter", "can you do Killington next?"), pastes or attaches a resort trail map, says a trail is missing, misnamed, misrated or in the wrong place, says a trail is too wide or too narrow, or wants a mountain's forest, snow or viewing angle changed. Covers the map builder, its settings, the cross-check and the in-game test.
 ---
 
 # Add or correct a mountain
@@ -123,6 +123,17 @@ stay easy to see. Bright specks of snow between trees and pale trees both compet
 that is too dark swallows the black runs. Spacing depends on scale and angle, so numbers don't carry over from
 another mountain. To tune, build two or three variants in scratch copies and compare them with trails drawn on.
 
+Set `"widths": True` for every new mountain, once the trails themselves are settled in step 2. Without it every run is
+cleared 46 m wide; with it, the build measures each trail's real width every 10 m from public tree-height data and saves
+it in `tools/widths/<id>.json`. After building, check:
+
+- **Hidden trails.** The build prints the ones that trees hide in the data. They get 20 m, a guess, so tell the user.
+- **Large open patches.** Usually a real clearing where several runs meet. Compare with the resort's map before
+  changing one.
+- **Wrong widths.** Edit the numbers in the file, metres to the left and right of each point. Rebuilding keeps them.
+- **Later changes to a trail.** The file is only measured once. If you change a trail's `split`, `extend` or `add`
+  afterwards, delete its piece from the file so it's measured again, but not pieces someone edited by hand without asking.
+
 Then add the base area: set `"village": True`, which draws the resort's real buildings, roads, parking, ponds and lift
 towers from OSM. Do this for every new mountain, since it makes the picture look like a place people know. They're part
 of the picture and can't block clicks, but they can hide a trail from view. Search the web
@@ -151,4 +162,5 @@ Mountains already in the game without buildings stay that way unless the user as
 ## 6. Report
 
 Say how many trails there are, what you corrected, which positions are estimates, and what you couldn't settle.
-Don't commit unless asked; when you do, include the entry, both map files, its file in `tools/layouts` and `index.html`.
+Don't commit unless asked; when you do, include the entry, both map files, its files in `tools/layouts` and
+`tools/widths`, and `index.html`.
