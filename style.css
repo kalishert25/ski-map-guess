@@ -55,7 +55,7 @@ button, input, select { font: inherit; color: inherit; }
 #penalty { color: #ffb4a6; }
 .actions { display: flex; gap: 8px; }
 .actions button { background: var(--spruce-2); border: 0; border-radius: 4px; padding: 9px 14px; cursor: pointer; white-space: nowrap; }
-.actions button:hover { background: #316069; }
+.actions button:hover { background: #316069; } .actions button:disabled { opacity: .45; cursor: default; }
 
 #daily { position: fixed; inset: 0 0 auto; z-index: 1; display: none; align-items: center; gap: 8px 16px;
   padding: 10px 18px; background: var(--spruce); color: var(--snow); }
@@ -79,6 +79,12 @@ button, input, select { font: inherit; color: inherit; }
 #toast { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px;
   background: var(--ink); color: #fff; border-radius: 4px; opacity: 0; transition: opacity .15s; pointer-events: none; max-width: 90vw; }
 #toast.show { opacity: 1; } #toast.bad { background: #a92c1b; } #toast.good { background: #17723a; }
+
+#fact { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(540px, calc(100% - 32px)); padding: 16px 20px 18px;
+  background: var(--snow); border-radius: 8px; box-shadow: 0 8px 28px rgba(20,40,45,.45); }
+#fact h2 { font-size: 22px; margin-bottom: 6px; } #fact p { font-size: 17px; }
+#factNext { padding: 10px 18px; border: 0; border-radius: 4px; background: var(--flag); color: #fff; font-weight: 600; cursor: pointer; }
+#factNext:hover { background: #b93421; }
 
 #tag { position: fixed; left: 0; top: 0; display: none; padding: 5px 11px; background: #ffd34d; color: var(--ink);
   font-weight: 600; border-radius: 3px; box-shadow: 0 2px 6px rgba(20,40,45,.35); pointer-events: none; white-space: nowrap; }
@@ -180,6 +186,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
   .prompt { flex-basis: 100%; } #target { font-size: 22px; } #time { font-size: 22px; }
   #daily { flex-wrap: wrap; padding: 8px 12px; } #dailyTitle { font-size: 20px; }
   #dailyForm { flex: 1; min-width: 0; } .combo { flex: 1; width: auto; min-width: 0; } #daily :is(button, a) { padding: 9px 10px; }
+  #fact { left: 12px; bottom: 34px; transform: none; width: calc(100% - 88px); padding: 12px 14px 14px; } #fact p { font-size: 16px; }
   .clock { flex: 1; } #toast { top: 112px; } #panel { padding: 24px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .trail.reveal .casing { animation: none; } #toast, .game { transition: none; } #steepList li.new { animation: none; } .game:hover { transform: none; } }

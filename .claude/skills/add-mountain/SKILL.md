@@ -156,14 +156,14 @@ Mountains already in the game without buildings stay that way unless the user as
 ## 5. Add it to the game and test
 
 1. Add `<script src="maps/<id>.js"></script>` beside the others in `index.html`.
-2. Add the mountain to `famous.js`, which gives it a Famous round. Pick 5 to 10 trails, depending on
-   the size of the mountain, or up to 15 if it really has more well-known ones: the runs people know it for, such as
-   signature steeps, main runs and historic names. Search the web for reviews and trip
-   reports first, and fill the rest from the resort's map. A name covers its Upper and Lower pieces, so write "Goat", not
-   "Upper Goat". It's a judgment call, so tell the user which picks have a source and which are yours. If the mountain
-   already has a list, the user may have edited it: ask before changing it.
-   The build also saves each trail's steepness for the Steepest trails game, so there's no list to make. Play that round once
-   and look at its ten: a surprise there, or a famous steep run that's missing, usually means a wrong name or line.
+2. Add the mountain to `famous.js`, which gives it a Famous round. Each trail comes with a fun fact, shown once it's
+   placed: how it got its name, how it was cut, a race or something that happened there. Look for up to 10 of the runs
+   people know it for, or 15 on a really big mountain, and search the web for their stories. Leave out any trail
+   without a story you can source; a fact about how steep or popular it is doesn't count. Write one to three short
+   sentences in your own words, with the source in the comment after it, and skip details sources disagree on. A name
+   covers its Upper and Lower pieces, so write "Goat", not "Upper Goat". Tell the user which well-known runs you left out
+   and which facts rest on one weak source. If the mountain already has a list, the user may have edited it: ask before
+   changing it. With no facts at all, leave the mountain out of the file; it just won't have a Famous round.
 3. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
    mountains in a temporary folder and confirms they're identical, which matters because they're already checked.
 4. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload

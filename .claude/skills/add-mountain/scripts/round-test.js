@@ -7,7 +7,7 @@
     for (const m of TRAIL_MAPS) {
       $('mapSelect').value = m.id;
       $('mapSelect').dispatchEvent(new Event('change'));
-      const list = window.FAMOUS_TRAILS?.[m.id] || [], base = t => list.includes(t.name) ? t.name : t.name?.replace(/^(Upper|Middle|Lower) /, '');
+      const list = Object.keys(window.FAMOUS_TRAILS?.[m.id] || {}), read = () => { if (!$('fact').hidden) $('factNext').click(); },  base = t => list.includes(t.name) ? t.name : t.name?.replace(/^(Upper|Middle|Lower) /, '');
       const rounds = [...(m.trails.some(t => t.name && t.glade) ? [' with glades'] : []), '', ...(list.length ? [' famous'] : [])];
       for (const round of rounds) {
         const famous = round === ' famous';
@@ -24,9 +24,10 @@
           for (const type of ['pointerdown', 'pointerup'])
             map.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, bubbles: true,
               clientX: x * at.a + at.e, clientY: y * at.d + at.f }));
+          read();
           if (document.body.dataset.screen === 'play' && $('progress').textContent === before) {
             missed.push(name);
-            $('skip').click();
+            $('skip').click(); read();
           }
         }
         result[m.id + round] = { placed: asked - missed.length, missed };

@@ -384,7 +384,7 @@
       hover(pick(e.clientX, e.clientY));
       tag.innerHTML = describeAt(e.clientX, e.clientY);
     }
-    tag.classList.toggle('on', e.pointerType === 'mouse' && !!(game || hovered));
+    tag.classList.toggle('on', e.pointerType === 'mouse' && !!(game ? !game.held : hovered));
     const flip = e.clientX + tag.offsetWidth + 24 > innerWidth;
     tag.style.transform = `translate(${flip ? e.clientX - tag.offsetWidth - 14 : e.clientX + 14}px, ${e.clientY + 16}px)`;
     const p = pointers.get(e.pointerId);
@@ -424,12 +424,12 @@
   const pool = () => trails.filter(t => t.name && ($('glades').checked || !t.glade));
   const pieces = t => t.of || [t];
   // the best-known trails; one that the map splits into Upper and Lower is asked for once, and any piece of it counts
-  const famous = () => (window.FAMOUS_TRAILS?.[map.id] || []).map(name => {
+  const famous = () => Object.entries(window.FAMOUS_TRAILS?.[map.id] || {}).map(([name, fact]) => {
     const of = trails.filter(t => t.name && (t.name === name || t.name.replace(/^(Upper|Middle|Lower) /, '') === name));
-    return { name, of, glade: of.every(t => t.glade), slide: of.every(t => t.slide),
+    return { name, fact, of, glade: of.every(t => t.glade), slide: of.every(t => t.slide),
       parts: of.flatMap(t => t.parts.map(p => ({ ...p, level: p.level || t.level }))) };
   }).filter(t => t.of.length);
-  const boardKey = () => { const o = options(); return o.len === 'famous' ? `${map.id}|famous` : `${map.id}|${o.len}|${o.glades ? 'glades' : 'runs'}`; };
+  const boardKey = () => { const o = options(); return o.len === 'famous' ? `${map.id}|famous|${famous().length}` : /* times only compare over the same number of trails */ `${map.id}|${o.len}|${o.glades ? 'glades' : 'runs'}`; };
   const clock = ms => {
     const s = Math.floor(ms / 100);
     return `${Math.floor(s / 600)}:${String(Math.floor(s / 10) % 60).padStart(2, '0')}.${s % 10}`;
@@ -464,7 +464,7 @@
   }
   function tick() {
     if (!game) return;
-    $('time').textContent = clock(performance.now() - game.t0 + game.penalty);
+    $('time').textContent = clock((game.held || performance.now()) - game.t0 + game.penalty);
     requestAnimationFrame(tick);
   }
   function ask() {
@@ -507,7 +507,7 @@
     $('penalty').textContent = `+${game.penalty / 1000}s`;
   }
   function guess(t) {
-    if (!t) return;
+    if (!t || game.held) return;
     if (pieces(game.now).includes(t)) { toast(game.now.name, 'good'); flash(game.now, 'right', 700); place(true); return; }
     game.misses++; game.tries++; penalise(MISS); flash(t, 'wrong', 700);
     if (game.tries >= TRIES) { giveUp(); return; }
@@ -523,8 +523,17 @@
     const p = longest(t);
     addName(t.name, p.pts, ok ? p.level || t.level : 'miss'); paintNames(); // in the color of the line it sits on
     pieces(t).forEach(({ g }) => g.classList.add('done')); hover(null); ruleOut(() => false);
-    if (++game.i < game.queue.length) ask(); else finish();
+    if (t.fact) showFact(t); else next();
   }
+  function next() { if (++game.i < game.queue.length) ask(); else finish(); }
+  function showFact(t) { // the clock waits while it's read
+    game.held = performance.now();
+    $('factName').textContent = t.name; $('factText').textContent = t.fact;
+    $('factNext').textContent = game.i + 1 < game.queue.length ? 'Next trail' : 'See your time';
+    $('fact').hidden = false; $('skip').disabled = true; $('tag').classList.remove('on'); $('factNext').focus({ preventScroll: true });
+  }
+  function closeFact() { $('fact').hidden = true; $('skip').disabled = false; }
+  $('factNext').onclick = () => { game.t0 += performance.now() - game.held; game.held = 0; closeFact(); next(); };
   function finish() {
     last = { ms: Math.round(performance.now() - game.t0 + game.penalty), misses: game.misses, lost: game.lost.length };
     const n = game.queue.length, placed = n - last.lost;
@@ -536,7 +545,7 @@
     screen('result'); board(); $('player').focus();
   }
   function leave() {
-    game = null; study = false; document.body.classList.remove('study'); $('quit').textContent = 'Quit';
+    closeFact(); game = null; study = false; document.body.classList.remove('study'); $('quit').textContent = 'Quit';
     pointers.clear(); hover(null); ruleOut(() => false); svg.classList.remove('drag');
     $('tag').classList.remove('on'); $('penalty').textContent = '';
   }
