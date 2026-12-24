@@ -10,6 +10,10 @@ description: Add a new ski mountain to the Name That Trail game, or check and co
 the easy part. Most of the work is finding where OSM disagrees with the resort's map, because a wrong name or
 rating makes the game unfair and players who know the mountain notice at once.
 
+The build also ranks the trails for the Steepest trails game, by the steepest 50 m of each one, from USGS laser heights. The
+service is often busy, so a first build can take several minutes. If it gives up, run it again: it keeps what it has.
+Compare the top ten with what the resort's map and reviews call steep, and look into anything surprising.
+
 Read `references/settings.md` before editing an entry: it lists every setting and when to use it.
 
 The helper is `python .claude/skills/add-mountain/scripts/maptool.py <command>`, run from the project folder
