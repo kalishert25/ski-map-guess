@@ -12,6 +12,7 @@ from collections import OrderedDict
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+import widths
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "tools" / "cache"
@@ -20,7 +21,7 @@ UA = {"User-Agent": "trail-game/1.0"}
 MOUNTAINS = {
     "gore": {
         "fast_lifts": {"Adirondack Express", "Hudson Chair", "Burnt Ridge Quad"},
-        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Gore Mountain",
         "place": "North Creek, New York",
         "bbox": (43.62, -74.08, 43.73, -73.94),   # south, west, north, east
@@ -52,7 +53,7 @@ MOUNTAINS = {
     },
     "whiteface": {
         "fast_lifts": {"Face Lift", "The Notch"},
-        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 500,
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 500,
         "name": "Whiteface Mountain",
         "place": "Wilmington, New York",
         "bbox": (44.33, -73.94, 44.42, -73.83),
@@ -94,7 +95,7 @@ MOUNTAINS = {
         "extras": "glades and slides",
     },
     "madriver": {
-        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Mad River Glen",
         "place": "Fayston, Vermont",
         "bbox": (44.187, -72.955, 44.215, -72.895),   # stops short of Sugarbush, just south
@@ -122,7 +123,7 @@ MOUNTAINS = {
         "trees": (9, 1.35), "evergreens": (.10, .45), "forest": (.91, .96), "snow": .2,
     },
     "plattekill": {
-        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Plattekill Mountain",
         "place": "Roxbury, New York",
         "bbox": (42.265, -74.685, 42.315, -74.625),
@@ -156,7 +157,7 @@ MOUNTAINS = {
     },
     "belleayre": {
         "fast_lifts": {"Belleayre Express"},
-        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Belleayre Mountain",
         "place": "Highmount, New York",
         "bbox": (42.11, -74.54, 42.16, -74.475),
@@ -193,7 +194,7 @@ MOUNTAINS = {
     },
     "hunter": {
         "fast_lifts": {"Kaatskill Flyer", "Broadway Express", "Northern Express", "Zephyr Express"},
-        "village": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "name": "Hunter Mountain",
         "place": "Hunter, New York",
         "bbox": (42.165, -74.265, 42.225, -74.185),
@@ -298,7 +299,7 @@ MOUNTAINS = {
         "skip_ways": {448606064, 684185091, 684185092},
         "glades": set(),
         "trees": (12, 1.2), "evergreens": (.12, .85), "forest": (.86, .85), "snow": .5,
-        "village": True, "layout": True,
+        "village": True, "widths": True, "layout": True,
     },
     "killington": {
         "name": "Killington",
@@ -350,7 +351,7 @@ MOUNTAINS = {
         "fast_lifts": {"Ramshead Express Quad", "Skye Peak Express Quad", "Snowshed Express Quad", "Snowdon Six Express",
                        "Needle's Eye Express Quad", "Superstar Express Six"},
         "trees": (11, 1.1), "evergreens": (.42, .92), "forest": (.86, .87), "snow": .5,
-        "village": True, "layout": True,
+        "village": True, "widths": True, "layout": True,
     },
 }
 
@@ -808,7 +809,7 @@ def build(mid):
             glade = name not in cfg.get("runs", ()) and (
                 "Glade" in name or name in cfg["glades"] or t.get("gladed") == "yes")
             rec = trails.setdefault(name or f"_{w['id']}", {
-                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "part_levels": [], "levels": {}, "length": 0, "estimated": w in added})
+                "name": name, "glade": glade or slide, "slide": slide, "parts": [], "part_levels": [], "part_keys": [], "levels": {}, "length": 0, "estimated": w in added})
             level = cfg.get("way_levels", {}).get(w["id"], LEVEL.get(t.get("piste:difficulty")))
             if isinstance(level, tuple):         # one for each half of a split way
                 level = level[w.get("half", 0)]
@@ -817,6 +818,7 @@ def build(mid):
                 rec["levels"][level] = rec["levels"].get(level, 0) + length
             rec["length"] += length / 2 if area else length      # an outline runs down and back up
             rec["parts"].append((area, lat, lon)); rec["part_levels"].append(level)
+            rec["part_keys"].append(f"{w['id']}/{w['half']}" if "half" in w else str(w["id"]))
     for t in trails.values():        # rated by most of its length; "none" if OSM has no rating
         t["level"] = cfg.get("levels", {}).get(t["name"]) or (
             max(t["levels"], key=t["levels"].get) if t["levels"] else "none")
@@ -929,16 +931,30 @@ def build(mid):
         move *= (most / total)[:, None]
         return x + move[:, 0], y + move[:, 1]
 
+    wide = {k: (t["name"], la, lo) for t in trails.values() if not t["glade"]
+            for k, (area, la, lo) in zip(t["part_keys"], t["parts"]) if not area} if cfg.get("widths") else {}
+    if wide:
+        r, f = map(np.concatenate, zip(*[ground(la, lo) for _, la, lo in wide.values()]))
+        least = 17 / np.median(np.abs(screen(r + 5, f)[0] - screen(r - 5, f)[0]) / 10)   # metres that make 17 px, to stay in sight
+        wide = widths.load(mid, cfg["bbox"], ROOT, wide, ground, unground)
     for t in trails.values():
-        for area, la, lo in t["parts"]:
+        for key, (area, la, lo) in zip(t["part_keys"], t["parts"]):
             d, (r, f) = dt if t["glade"] else dc, ground(la, lo)
+            if key in wide:
+                r, f = finer(r, f, 5); left, right = widths.sides(wide[key], r, f, ground)
+                more = np.maximum(least - left - right, 0) / 2; left, right = left + more, right + more
             if pulls:
                 R2, F2 = finer(r, f, 15); (x, y), (x0, y0) = place(R2, F2), screen(R2, F2)
                 moved = np.hypot(x - x0, y - y0) > .5
                 if moved.any():                  # clear the ground where it's drawn
                     r, f = R2, F2; r[moved], f[moved] = ground_at(x[moved], y[moved], f[moved])
             p = [(float(a - r0) * ms, float(c - f0) * ms) for a, c in zip(r, f)]
-            if area: d.polygon(p, fill=255)
+            if key in wide:                      # its own width at every point
+                ahead = np.gradient(np.c_[r, f], axis=0); ahead /= np.maximum(np.hypot(*ahead.T), 1e-9)[:, None]
+                edges = [((np.c_[r, f] + np.c_[-ahead[:, 1], ahead[:, 0]] * w[:, None] - (r0, f0)) * ms) for w in (left, -right)]
+                for k in range(len(r) - 1):
+                    d.polygon([tuple(map(float, e)) for e in (edges[0][k], edges[0][k+1], edges[1][k+1], edges[1][k])], fill=255)
+            elif area: d.polygon(p, fill=255)
             else: d.line(p, fill=255, width=int((70 if t["glade"] else 46) * ms), joint="curve")
     for name, _, la, lo in lifts:                # the strip cleared under each lift
         r, f = ground(la, lo)
