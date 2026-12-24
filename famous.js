@@ -40,7 +40,6 @@ window.FAMOUS_TRAILS = {
     "Racer's Edge": 'In 1989 it got the first automated snowmaking system in the United States.', // en.wikipedia.org/wiki/Hunter_Mountain_(ski_area)
     'Belt Parkway': 'Hunter named many of its trails after New York City roads. This one is a highway famous for its traffic jams.', // web search 2026-12: articles on Hunter's trail names
     'Broadway': 'Another of Hunter’s New York City street names. The lift with the same name was replaced by a six-seater in 2024.', // en.wikipedia.org/wiki/Hunter_Mountain_(ski_area)
-    "Rip's Return": 'It opened in December 2018 as part of the new Hunter North area. Three skiers died there that winter, one of them on this trail. The police and the state looked into the deaths, and Hunter’s own review concluded that the trails were safe.', // timesunion.com 2019-03 "3 deaths on new Hunter Mountain ski trails spark concern"; oracle.newpaltz.edu 2019-03-28
   },
   stowe: {
     'Starr': 'It has two Rs because it’s named for C. V. Starr, the insurance magnate who paid for much of early Stowe. It was first called International.', // Brian Lindner on The Octagon podcast, episode 11; newenglandskihistory.com/Vermont/stowe.php
