@@ -31,6 +31,8 @@
   };
 
   /* ---------- map drawing ---------- */
+  const lines = new URLSearchParams(location.search).get('lines') !== 'svg' && window.glTrails?.($('glTrails')); // ?lines=svg: the plain lines, to compare
+  if (lines) { svg.append($('trails')); $('trails').style.visibility = 'hidden'; } // out of the way of the zoom, but still styled
   let map, trails, view = { x: 0, y: 0, k: 1 }, fitK = 1;
   const el = (tag, attrs, parent) => {
     const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -108,6 +110,7 @@
           el('path', { d: path(p.pts, p.area), class: c === 'line' && p.level ? `line ${p.level}` : c }, p.area ? el('g', { class: 'area' }, g) : g);
       return { ...t, g };
     });
+    if (lines) lines.set(trails);
     if (daily) return fit(); // the menu stays on the mountain picked there
     $('place').textContent = maps.length > 1 ? m.place : `${m.name}, ${m.place}`;
     if (!trails.some(t => t.name && t.glade)) $('glades').checked = false;
@@ -292,6 +295,7 @@
     const hold = (v, start, size, len) => len <= size ? start + (size - len) / 2 : Math.min(start, Math.max(start + size - len, v));
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
     world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+    if (lines) lines.draw(view);
     rest();
     if (card) { resizeNames(); card.draw(view); }
     if (drawn) {
