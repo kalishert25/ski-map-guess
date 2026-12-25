@@ -9,7 +9,6 @@ Tree heights: Meta and World Resources Institute, High Resolution Canopy Height 
 """
 import json, math, struct, urllib.request, zlib
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 

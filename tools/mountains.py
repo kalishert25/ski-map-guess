@@ -1,0 +1,613 @@
+"""The mountains, and how each one is built. Every setting is explained in
+.claude/skills/add-mountain/references/settings.md.
+"""
+
+
+MOUNTAINS = {
+    "gore": {
+        "fast_lifts": {"Adirondack Express", "Hudson Chair", "Burnt Ridge Quad"},
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "name": "Gore Mountain",
+        "place": "North Creek, New York",
+        "bbox": (43.62, -74.08, 43.73, -73.94),   # south, west, north, east
+        "bearing": 288, "view": (1.0, .8),                          # compass direction you look, base to summit
+        # OSM spellings to tidy; segments that end up with one name become one trail
+        "trees": (14, 1.1), "forest": (.82, .92), "snow": .35,
+        "rename": {
+            "Double Barrel(Left Barrell)": "Double Barrel",
+            "Double Barrell(Right Barrel)": "Double Barrel",
+            "Chatimac Glades": "Chatiemac Glades",
+            "Lower Sleighride(Park)": "Lower Sleighride",
+            "The Trench": "The Trench Glade",
+            "Forever Wild": "Forever Wild Glade",
+            "The Dark Side Glades": "Darkside Glades",
+            "McIntyre Glades": "MacIntyre Glades",
+            "Santinoni": "Santanoni",
+            "Mica Park": "Mica",
+            **dict.fromkeys(["Joes Run", "Half pipe", "Ski Bowl Park"], ""),    # not on the resort's map
+            "Twisters Little Sister": "Twister's Little Sister",
+            "Eagles Nest Crossover": "Eagle's Nest Crossover",
+            "Straigh Brook Quad": "Straight Brook Quad",
+        },
+        # OSM ways that stop short: points to add to the end
+        "extend": {1138455067: [(43.6759984, -74.0078775)]},   # Sagamore Glades, to the top of The Gully
+        "skip_ways": {1218301451},                 # stub line duplicating the Darby Woods area
+        "levels": {"46er": "expert", "Forever Wild Glade": "mid"},
+        "glades": {"Darby Woods", "Double Barrel", "High Pines", "Birch Bark Alley",
+                   "The Narrows", "Rabbit Run"},
+    },
+    "whiteface": {
+        "fast_lifts": {"Face Lift", "The Notch"},
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 500,
+        "name": "Whiteface Mountain",
+        "place": "Wilmington, New York",
+        "bbox": (44.33, -73.94, 44.42, -73.83),
+        "bearing": 278,
+        "view": (0.30, 0.68),                      # overrides FORWARD, LIFT for this mountain
+        "trees": (10.5, 1.1), "forest": (.82, .87),
+        # real tree cover; the Slides are opened along their lines, checked against an aerial photo
+        "woods": .5,
+        "woods_fix": [
+            (0.62, [(44.3636, -73.9075), (44.364, -73.904), (44.3645, -73.9022), (44.3655, -73.9005), (44.3662, -73.9),
+                 (44.3676, -73.899), (44.3688, -73.901), (44.369, -73.905), (44.3675, -73.9075)]),   # the summit: scrub too short for the tree heights
+            (0, [(44.36578, -73.90141), (44.36596, -73.89953), (44.36602, -73.89794), (44.36603, -73.89684), (44.3661, -73.89536),
+                 (44.36603, -73.89387), (44.36574, -73.89389), (44.36578, -73.89535), (44.36568, -73.89681), (44.36565, -73.89791),
+                 (44.36556, -73.89947), (44.36535, -73.90133)]),   # The Slides
+            (0, [(44.36671, -73.90041), (44.36662, -73.9), (44.36642, -73.89919), (44.36631, -73.89877), (44.36619, -73.89809),
+                 (44.36604, -73.89725), (44.36572, -73.89736), (44.36586, -73.8982), (44.36597, -73.8989), (44.36607, -73.89935),
+                 (44.36626, -73.90016), (44.36633, -73.90055)]),   # The Slides
+            (0, [(44.36746, -73.89931), (44.3672, -73.8988), (44.36697, -73.89826), (44.36664, -73.8971), (44.36646, -73.89617),
+                 (44.36612, -73.89475), (44.36581, -73.89489), (44.36613, -73.89631), (44.3663, -73.89726), (44.36661, -73.89848),
+                 (44.36685, -73.8991), (44.36709, -73.89964)]),   # The Slides
+            (0, [(44.36815, -73.89865), (44.3677, -73.8968), (44.36742, -73.89591), (44.36696, -73.89508), (44.36669, -73.8945),
+                 (44.36598, -73.89372), (44.3658, -73.89404), (44.36647, -73.89481), (44.36669, -73.89534), (44.36712, -73.89616),
+                 (44.36734, -73.89697), (44.36778, -73.89883)]),   # The Slides
+            (0, [(44.36904, -73.89572), (44.36862, -73.89459), (44.36821, -73.89387), (44.36761, -73.89319), (44.36686, -73.89259),
+                 (44.3662, -73.89199), (44.36608, -73.89224), (44.36674, -73.89286), (44.36747, -73.89348), (44.36803, -73.89413),
+                 (44.36839, -73.89479), (44.36878, -73.8959)]),   # The Slides
+            (0, [(44.366, -73.89381), (44.3658, -73.89324), (44.3653, -73.89279), (44.36504, -73.89243), (44.36463, -73.89191),
+                 (44.36424, -73.89171), (44.36416, -73.89204), (44.36449, -73.89221), (44.36487, -73.89269), (44.36515, -73.89307),
+                 (44.36562, -73.89349), (44.36577, -73.89396)]),   # Slide Out
+        ],
+        # short, frosted trees on the summit and between the Slides, from a winter photo
+        "alpine": [(44.3636, -73.9075), (44.364, -73.904), (44.3645, -73.9022), (44.3654, -73.9), (44.3654, -73.8965),
+                   (44.3656, -73.895), (44.3665, -73.8948), (44.3676, -73.8964), (44.3686, -73.8982), (44.3692, -73.901),
+                   (44.369, -73.905), (44.3675, -73.9075)],
+        "rename": {
+            "U. Valley": "Upper Valley",
+            "L. Valley": "Lower Valley",
+            "Flying squirrel": "Flying Squirrel",
+            "1,900 Road": "1900 Road",
+            "2,200 Road": "2200 Road",
+            "Bobcat Shoot": "Bobcat Chute",
+            "Connector": "Victoria Connector",
+            "Round-A-Bout": "Round-a-bout",
+            "Lookout Mountain Triple": "Lookout Mountain",
+            **{f"Slide {n}": "The Slides" for n in range(1, 6)},   # one name on the resort's map
+        },
+        "skip_ways": {205297074, 205297077},       # Slides 6 and 7: over the back, not on the resort's map
+        "split": {1155877290: (44.3609702, -73.884194, "High Country Road")},   # at Lower Empire
+        # on the resort's map but not in OSM: ends sit on real junctions, the line between is an estimate
+        "add": [
+            ("Pipe Dream", "advanced", [(44.35647, -73.89208), (44.35657, -73.89165), (44.35675, -73.89120),
+                                        (44.35695, -73.89080)]),
+            ("Toll House", "intermediate", [(44.35666, -73.87332), (44.35640, -73.87290), (44.35612, -73.87259)]),
+            ("Fox Island", "easy", [(44.35609, -73.86808), (44.35583, -73.86740), (44.35542, -73.86650),
+                                    (44.35505, -73.86565), (44.35460, -73.86485), (44.35410, -73.86420),
+                                    (44.35365, -73.86362), (44.35320, -73.86279)]),
+        ],
+        # the resort's ratings, where OSM differs
+        "levels": {
+            **dict.fromkeys(["Ausable Run", "Wolf", "Wolf Run", "Brookside", "Danny's Bridge", "Valvehouse Road"], "easy"),
+            **dict.fromkeys(["2200 Road", "On Ramp", "Lower Mackenzie", "Broadway", "Off Broadway"], "mid"),
+            **dict.fromkeys(["Blazer's Bluff", "Lookout Below"], "expert"),
+        },
+        "glades": set(),
+        # off-piste slides: played with the glades, always rated expert
+        "slides": {"The Slides", "Slide Out"},
+        "extras": "glades and slides",
+    },
+    "madriver": {
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "name": "Mad River Glen",
+        "place": "Fayston, Vermont",
+        "bbox": (44.187, -72.955, 44.215, -72.895),   # stops short of Sugarbush, just south
+        "bearing": 228,
+        "rename": {
+            "Robin/Wren": ("Robin", "Wren"),       # shared stretch: counts as either
+            "Slalom hill": "Slalom Hill",
+            "Grass Hopper": "Grasshopper",
+            "S-turn": "S-Turn",
+            "Callie's Corner Handle Tow": "Handle Tow",
+            "Practice Slope Double": "Practice Slope Chair",
+            "Sunnyside Double": "Sunnyside Chair",
+            "Birdland Double": "Birdland Chair",
+            "Ben's Glade": "",                     # not on the resort's map
+        },
+        "skip_ways": set(),
+        "glades": set(),
+        # not glades, whatever the tags or name say: the resort's map shows them as plain trails
+        "runs": {"Paradise", "Upper Glade", "Lower Glade", "Ferret", "Marten", "Gazelle Glades"},
+        "levels": {"Gazelle Glades": "hard"},      # ratings OSM lacks
+        # OSM ways with the wrong name: both are tagged Lark
+        "ways": {1447285299: "Chipmunk Bowl", 1451774348: "Chipmunk Bowl"},
+        # OSM way that is really two trails: (lat, lon) where the second starts, and its name.
+        "split": {31478031: (44.19854, -72.92247, "Lower Lift Line")},   # at the Bunny crossing
+        "trees": (9, 1.35), "evergreens": (.10, .45), "forest": (.91, .96), "snow": .2,
+    },
+    "plattekill": {
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "name": "Plattekill Mountain",
+        "place": "Roxbury, New York",
+        "bbox": (42.265, -74.685, 42.315, -74.625),
+        "bearing": 270,
+        "rename": {
+            "I think I can": "I Think I Can",
+            "Just do it": "Just Do It",
+            "Wing it": "Wing It",
+            "Shredded Mozzeralla": "Shredded Mozzarella",
+        },
+        "ways": {882156013: "Switchback"},      # its second entrance, from the top of Blockbuster
+        "split": {
+            827925421: (42.28507, -74.66150, "Overlook", "Express Lane"),   # at Northface
+            827924012: (42.29347, -74.65511, "Lower Powder Puff"),          # at Crossover
+            882156020: (42.29100, -74.65981, "Rocket"),                     # at Bail Out
+        },
+        # on the resort's map but not in OSM: ends sit on real trails, the line between is an estimate
+        "add": [
+            ("Drop In", "intermediate", [(42.28513, -74.65819), (42.28555, -74.65808), (42.28597, -74.65787)]),
+            ("Whiskey's Way", "intermediate", [(42.29265, -74.65650), (42.29235, -74.65600), (42.29205, -74.65555),
+                                               (42.29178, -74.65500), (42.29155, -74.65455), (42.29118, -74.65425),
+                                               (42.29084, -74.65386)]),
+            ("Rascal's Flats", "easy", [(42.29344, -74.65549), (42.29315, -74.65500), (42.29293, -74.65420),
+                                        (42.29283, -74.65330), (42.29280, -74.65240), (42.29282, -74.65150),
+                                        (42.29287, -74.65090), (42.29294, -74.65053)]),
+        ],
+        "levels": {"Home Run": "mid"},
+        "skip_ways": set(),
+        "glades": set(),
+        "trees": (10, 1.5), "evergreens": (0, .04),
+    },
+    "belleayre": {
+        "fast_lifts": {"Belleayre Express"},
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "name": "Belleayre Mountain",
+        "place": "Highmount, New York",
+        "bbox": (42.11, -74.54, 42.16, -74.475),
+        "bearing": 230,
+        "rename": {
+            "Winisook": "Winnisook",
+            "Winnisook Glade": "Winnisook Glades",
+            "Chippewa Glade": "Chippewa Glades",
+            "Lift Line Glade": "Lift Line Glades",
+            "Dreamcatcher Glade": "Dreamcatcher Glades",
+            "Deer Run Lower": "Lower Deer Run",
+            # not named as trails on the resort's map
+            **dict.fromkeys(["Connector", "Skier Bridge", "Easy Out", "Papoose Landing Learning Area",
+                             "Teepee Flats Learning Area"], ""),
+        },
+        # Highmount, the closed ski area next door, and the link to it
+        "skip_ways": {*range(1362769392, 1362769419), 158017195},
+        "split": {
+            158022260: (42.12774, -74.50986, "Onteora"),        # at Howes Highway
+            158022248: (42.12563, -74.51076, "Wanatuska"),      # at the cross trail below the ridge
+        },
+        # many trails here start black and finish blue, so each piece keeps its own rating
+        "mixed": True,
+        "way_levels": {
+            158022260: ("expert", "mid"), 158022248: ("hard", "mid"),
+            158089779: "hard",                                  # Cathedral Brook
+            385864860: "easy",                                  # Chinook
+        },
+        # on the resort's map but not in OSM: the position is an estimate
+        "add": [("Area 15", "intermediate", [(42.13274, -74.50338), (42.13325, -74.50303), (42.13380, -74.50258),
+                                             (42.13418, -74.50219)])],
+        "glades": set(),
+        "trees": (10.5, 1.2), "evergreens": (.15, .50), "forest": (.86, .93), "snow": .3,
+    },
+    "hunter": {
+        "fast_lifts": {"Kaatskill Flyer", "Broadway Express", "Northern Express", "Zephyr Express"},
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "name": "Hunter Mountain",
+        "place": "Hunter, New York",
+        "bbox": (42.165, -74.265, 42.225, -74.185),
+        "bearing": 214, "view": (.80, 1.0),
+        "rename": {
+            "Colonel's Alternate": "The Colonel's Alternative",
+            "Gun-Hill Road": "Gun Hill Road",
+            "Heuga Express": "Jimmy Huega",
+            "Woodstock": "Woodstock Glades",
+            "Broadway": "",                        # short link, not named on the resort's map
+            "Both Taylor's": ("Upper Taylor's Run", "Taylor's Run"),    # see "split"
+            "Otis": "Otis Quad",
+            "20th Century Quad": "20th Century Limited",
+            "PL Pony Lift": "",
+        },
+        "ways": {
+            48386088: "Upper East Side Drive",
+            1353840928: "Belt Parkway Bypass",
+        },
+        "split": {
+            47793902: (42.20022, -74.22564, "Milky Way", "Lower East Side Drive"),              # where it meets the F Lift
+            774855218: (42.20942, -74.23343, "Lower Sleepy Hollow", "Upper Sleepy Hollow"),     # at Overlook
+            386023555: (42.20247, -74.20769, "Madison Square"),                                 # at Briar Patch
+            386023561: (42.20352, -74.20849, "Gramercy Park"),                                  # at Grand Concourse
+            # OSM's Central Park is the run beside the Otis lift: Macombs. The real one is added below
+            386023558: (42.19757, -74.21105, "Macombs", ""),
+            386023554: (42.19724, -74.21048, "Rip Van Winkle"),                                 # at the top of the Otis
+            # the resort's map runs the two names together between the crossings with Clair's Way
+            547363341: [(42.20134, -74.23500, "Both Taylor's", "Upper Taylor's Run"), (42.20191, -74.23662, "Taylor's Run")],
+            # its ends are links across the slope
+            386023552: [(42.19797, -74.21027, "Rip Van Winkle", ""), (42.19955, -74.20980, "")],
+        },
+        # on the resort's map but not in OSM: traced from clearings in aerial photos, or estimated in open slopes and woods
+        "add": [
+            ("Central Park", "intermediate", [(42.19742, -74.21131), (42.19801, -74.21136), (42.19851, -74.21125),
+                                              (42.19883, -74.21117), (42.19922, -74.21103), (42.19960, -74.21091),
+                                              (42.19985, -74.21079), (42.20013, -74.21082), (42.20045, -74.21076),
+                                              (42.20069, -74.21065), (42.20093, -74.21028), (42.20126, -74.21012)]),
+            ("Mad Box", "advanced", [(42.20206, -74.22934), (42.20218, -74.22917), (42.20231, -74.22896),
+                                     (42.20242, -74.22872), (42.20250, -74.22851), (42.20253, -74.22839)]),
+            ("The Milky Glades", "advanced", [(42.20016, -74.22500), (42.19980, -74.22431), (42.19961, -74.22329),
+                                              (42.19953, -74.22243), (42.19945, -74.22186)]),
+            ("Park Avenue", "advanced", [(42.19971, -74.21603), (42.20003, -74.21566), (42.20041, -74.21514),
+                                         (42.20094, -74.21457), (42.20143, -74.21400), (42.20193, -74.21343),
+                                         (42.20234, -74.21297), (42.20276, -74.21246), (42.20323, -74.21194),
+                                         (42.20359, -74.21166)]),
+            ("Park Avenue West", "advanced", [(42.20193, -74.21403), (42.20236, -74.21371), (42.20274, -74.21331),
+                                              (42.20304, -74.21280), (42.20329, -74.21223)]),
+            ("KMC Drive", "easy", [(42.20352, -74.21589), (42.20389, -74.21619), (42.20410, -74.21589),
+                                   (42.20412, -74.21511), (42.20429, -74.21447), (42.20448, -74.21383),
+                                   (42.20448, -74.21325), (42.20448, -74.21277)]),
+            ("Bucky's Run", "easy", [(42.20356, -74.21083), (42.20385, -74.21025), (42.20402, -74.20979),
+                                     (42.20412, -74.20936), (42.20425, -74.20886)]),
+        ],
+        # no longer runs (OSM: closed in 2016), kept on purpose. The ends are OSM's, the points between are for towers
+        "add_lifts": [("Highlands Poma", "platter", [(42.19688, -74.21050), (42.19641, -74.21065), (42.19594, -74.21081), (42.19547, -74.21096)])],
+        "levels": {"Grand Concourse": "easy", "Which Way Glades": "hard"},
+        "skip_ways": set(),
+        "glades": set(),
+        "runs": {"Empire Trail"},                  # tagged gladed, a plain trail on the resort's map
+        "trees": (8, 1.5), "evergreens": (.40, .10), "forest": (.94, .84), "snow": .4,
+    },
+    "stowe": {
+        "fast_lifts": {"FourRunner Quad", "Sensation Quad", "Sunny Spruce Quad", "Sunrise Six"},
+        "name": "Stowe",
+        "place": "Stowe, Vermont",
+        "bbox": (44.495, -72.835, 44.5545, -72.735),        # stops short of Smugglers' Notch, over the ridge
+        # Spruce Peak climbs across the view, so look down more steeply to keep its trails apart
+        "bearing": 270, "view": (1.0, .8), "margin": 500, "foreground": 1900, "backdrop": 700,
+        "rename": {
+            "Upper Toll Road": "Toll Road",
+            "Upper Lookout": "Lookout",
+            "Main Street": "Main Street Race",
+            "Gondola Skyride": "Gondola",
+            "Over Easy Transfer Gondola": "Over Easy Gondola",
+            # not named on the resort's map
+            **dict.fromkeys(["#1 Cut Across", "#2 Cut Across", "Armando's Alley", "Jug Handle"], ""),
+        },
+        "ways": {
+            458074740: "Upper Perry Merrill", 1241791978: "Upper Perry Merrill",
+            84506966: "Upper Smugglers", 84506967: "Smugglers",
+            203822052: "Football Fields",                       # OSM: Lower Main Street, which is the next run over
+            203937481: "", 203822061: "",                       # a link to Maiden Lane; the lift line below Spruce Line
+            46350308: "Sunrise Six",
+        },
+        "split": {
+            85361196: (44.52050, -72.79590, "Toll Road"),       # turns green at the top of the Sunrise Six
+            84506951: (44.54013, -72.77750, "Lower Main Street"),       # at Base Camp Road
+            84506952: (44.53966, -72.77782, ""),                # at Football Fields
+            84506953: (44.54774, -72.78235, ""),                # at Smugglers
+        },
+        "mixed": True,
+        "way_levels": {
+            85361196: ("mid", "easy"),                          # Toll Road
+            203936108: "mid",                                   # Lower National
+            84506951: ("hard", "mid"), 84506952: "hard", 203822058: "hard", 84506965: "hard",    # the Main Streets
+            84506966: "hard",
+            204474671: "park", 204474668: "park",               # Lower Standard, Lower Gulch
+        },
+        # on the resort's map but not in OSM: the position is an estimate
+        "add": [("Midway Park", "freeride", [(44.53045, -72.79000), (44.53048, -72.78930), (44.53042, -72.78860),
+                                             (44.53030, -72.78790)])],
+        # Gondola base building; the end of the Stowe Derby Trail, off to the cross-country center
+        "skip_ways": {448606064, 684185091, 684185092},
+        "glades": set(),
+        "trees": (12, 1.2), "evergreens": (.12, .85), "forest": (.86, .85), "snow": .5,
+        "village": True, "widths": True, "layout": True,
+    },
+    "killington": {
+        "name": "Killington",
+        "place": "Killington, Vermont",
+        "bbox": (43.585, -72.850, 43.634, -72.735),
+        "bearing": 245, "margin": 500, "foreground": 1900, "backdrop": 330,
+        "rename": {
+            **{f"{n}{dash}{part}": n for n in ("Bunny Buster", "Cascade", "Catwalk", "Conclusion", "Double Dipper", "East Fall",
+                                               "Great Bear", "Great Northern", "Home Stretch", "Mouse Run", "Royal Flush",
+                                               "Skyeburst", "Skyelark", "The Jug", "Vertigo")
+               for dash in (" - ",) for part in ("Upper", "Middle", "Lower")},
+            "Cascade - Headwall": "Cascade", "Vertigo - Headwall": "Vertigo Headwall",
+            "Highline Race Trail": "Highline", "Home Run": "Homerun", "Launch Pad": "Launchpad",
+            "Learn To Ski And Ride Area": "Learn to Ski & Ride Area", "Skye Hawk": "Skyehawk", "Skyebits": "Skye Bits",
+            "Stash Way": "Stashway", "Sundog": "Sun Dog", "The North Way": "The Northway", "Treezy Zone": "Treezy",
+            "Northbrook Crossover": "Snowshed Crossover",
+            "Snowdon Six": "Snowdon Six Express", "Snowdon Triple": "Snowdon Quad",     # replaced in 2026, on nearly the same line
+            # not named on the resort's map
+            **dict.fromkeys(["Cascade Runout", "Low Traverse", "Magic Snow Play Park"], ""),
+        },
+        "ways": {
+            204693641: "", 1509387664: "", 204493072: "",       # links: Great Eastern's loop, Dream Maker Headwall, below Catwalk
+            204693614: "", 1092907192: "", 1092907193: "",      # OSM: Sunrise Trail, but to condos away from the ski map's
+            204704940: "Snowshed Crossover",
+            1509390699: "Grizzly",
+            204851358: "Dream Maker",                           # OSM: Superpipe
+        },
+        "split": {
+            204614059: (43.60556, -72.80527, "Bear Trax"),      # turns green at the South Ridge Link
+            204851365: (43.60615, -72.78565, "Grizzly"),        # where the way down from Skyeburst joins
+        },
+        "mixed": True,
+        "way_levels": {
+            204614059: ("mid", "easy"),
+            204493089: "expert",                                # Catwalk
+            1447279274: "expert", 1508746077: "expert",         # Conclusion
+            204490184: "hard", 907958049: "hard",               # Great Bear
+            204493078: "mid", 204493090: "mid", 204689779: "mid",       # High Traverse, Homerun, Nivis Walk
+            1509284158: "mid", 1509279995: "mid",               # Pipe Dream, The Stash
+        },
+        # on the resort's map but not in OSM: the position is an estimate
+        "add": [("Ledgewood Yurt Trail", "intermediate", [(43.61560, -72.79253), (43.61615, -72.79320), (43.61690, -72.79365),
+                                                          (43.61754, -72.79358)])],
+        # closed runs OSM still lists; the old Devil's Fiddle lift; station buildings
+        "skip_ways": {1509390706, 1509390705, 1509390702, 1509284160, 1509390703, 1509390707, 1509390701, 1509390700, 1509391101,
+                      1509284162, 1509284163, 1509284161, 1509390704, 1509284164, 1509284165,
+                      1496324388, 1436051077, 1436051079, 1436473708, 1436473709},
+        "glades": set(),
+        "fast_lifts": {"Ramshead Express Quad", "Skye Peak Express Quad", "Snowshed Express Quad", "Snowdon Six Express",
+                       "Needle's Eye Express Quad", "Superstar Express Six"},
+        "trees": (11, 1.1), "evergreens": (.42, .92), "forest": (.86, .87), "snow": .5,
+        "village": True, "widths": True, "layout": True,
+    },
+    "snowridge": {
+        "name": "Snow Ridge",
+        "place": "Turin, New York",
+        "bbox": (43.620, -75.445, 43.665, -75.395),
+        "bearing": 270,
+        "rename": {
+            "Sapline Glades": "Sap Line Glades",
+            "Ridge Runner": "Ridge Runner Chair",
+        },
+        "ways": {20100488: "Snow Pocket T-Bar", 1333776758: "Bunny Bowl Carpet"},     # lifts that share a trail's name
+        "split": {1333776782: (43.64363, -75.42380, "Snowy Meadows")},       # the bottom loop of Easy Rider
+        "levels": {"South Park": "park", "North Park": "park", "Lower Gulf Glade": "expert"},
+        "skip_ways": {256605901},                  # Snowy Meadows Chair: not on the resort's map
+        "glades": set(),
+        "trees": (8, 1.45), "evergreens": (.35, .20), "forest": (.92, .86), "snow": .4,
+        "village": (43.630, -75.4238, 43.650, -75.395),       # leaves out a road over the back
+        # the open base that joins the Snow Pocket side to the rest, past the tubing park
+        "clear": [[(43.6368, -75.4214), (43.6376, -75.4222), (43.63835, -75.42225), (43.6389, -75.4219), (43.6396, -75.4205),
+                   (43.6391, -75.4202), (43.6378, -75.4202), (43.6368, -75.4203)]],
+        # the trees left standing there, on the resort's map and in the tree heights: two beside the tubing park, two alone
+        "clumps": [[(43.63800, -75.42185), (43.63845, -75.42190), (43.63860, -75.42145), (43.63865, -75.42120),
+                    (43.63835, -75.42125), (43.63812, -75.42150)],
+                   [(43.63830, -75.42080), (43.63880, -75.42080), (43.63900, -75.42050), (43.63880, -75.42030), (43.63805, -75.42030)],
+                   [(43.63912, -75.42095), (43.63923, -75.42111), (43.63934, -75.42095), (43.63923, -75.42079)],
+                   [(43.63732, -75.42185), (43.63743, -75.42201), (43.63754, -75.42185), (43.63743, -75.42169)]],
+        "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
+    "hickory": {
+        "name": "Hickory Ski Center",
+        "place": "Warrensburg, New York",
+        "bbox": (43.455, -73.850, 43.500, -73.785),
+        "bearing": 164,
+        "rename": {
+            "Jack Rabbit": "Jackrabbit",
+            "Lodgr Run": "Lodge Run",
+            "Snow Shoe Glade": "Snowshoe Glade",
+            "chute": "Snowshoe Glade",             # its top, from the end of Ridge Run
+            "Beatnik Glade": "Lower Beatnik",
+            "Poma #1": "Poma 1", "Poma #2": "Poma 2", "Rope Tow": "Pony Lift",
+        },
+        "split": {
+            1212604285: (43.47340, -73.81555, "Lower Peabody", "Upper Peabody"),
+            1212604289: (43.47300, -73.81657, "Lower Honey Run"),
+        },
+        # OSM leaves gaps between trails that meet
+        "extend": {
+            1212604279: [(43.47173, -73.81056)], 1212604290: [(43.47248, -73.81272)],       # Ridge Run, the top of Snowshoe Glade
+            1212604292: [(43.47171, -73.81035)], 1212604282: [(43.47248, -73.81272)],       # Paul's Peril, Winfall
+            1212604280: [(43.46899, -73.81486)], 1212604281: [(43.47190, -73.81368)],       # Hare, Jackrabbit
+            1212604287: [(43.47096, -73.81589)], 1212604288: [(43.47083, -73.81649)],       # Top Notch, Grand Teton
+        },
+        # Cotton Tail: from the bottom of Jackrabbit, as on the resort's map, not the top of the T-Bar
+        "begin": {1212604284: [(43.47172, -73.81350), (43.47190, -73.81369)]},
+        # cuts without a name on the resort's map. The loop beside Winfall has grown in, so its place is estimated
+        "cuts": [
+            (26, [(43.46820, -73.81222), (43.46835, -73.81170), (43.46850, -73.81115), (43.46885, -73.81150), (43.46925, -73.81225)]),
+            (24, [(43.47173, -73.81056), (43.47160, -73.81155), (43.47150, -73.81235), (43.47168, -73.81272),
+                  (43.47184, -73.81298), (43.47170, -73.81325), (43.47172, -73.81350)]),   # Ridge Run to Cotton Tail
+            (20, [(43.46722, -73.81140), (43.46752, -73.81212)]),                          # Ridge Run to Winfall
+            (24, [(43.47068, -73.81375), (43.47090, -73.81400), (43.47115, -73.81430)]),   # Jackrabbit to the T-Bar
+            (22, [(43.47120, -73.81426), (43.47100, -73.81456), (43.47081, -73.81492), (43.47082, -73.81566), (43.47071, -73.81620)]),
+            (18, [(43.47358, -73.81352), (43.47348, -73.81405), (43.47333, -73.81455)]),   # Snowshoe Glade to Cotton Tail
+        ],
+        # on the resort's map but not in OSM: follows clearings in the tree heights, estimated in between
+        "add": [("Upper Beatnik", "advanced", [(43.46951, -73.81567), (43.46962, -73.81603), (43.46990, -73.81620),
+                                               (43.47018, -73.81635), (43.47050, -73.81655), (43.47083, -73.81677),
+                                               (43.47110, -73.81690), (43.47145, -73.81689)])],
+        "levels": {
+            "Snowshoe Glade": "easy", "Lower Honey Run": "easy", "Lower Peabody": "easy",
+            **dict.fromkeys(["Honey Run", "Upper Peabody", "Lodge Run"], "mid"),
+        },
+        "runs": {"Snowshoe Glade"},                # a plain trail on the resort's map
+        "skip_ways": set(),
+        "glades": set(),
+        # open snow on the resort's map and in the tree heights: the summit, both sides of the Poma 1 top, the way from
+        # Poma 2 to Jackrabbit, the top of the Beatniks, and the base
+        "clear": [
+            [(43.46655, -73.8118), (43.46660, -73.8130), (43.46700, -73.8130), (43.46715, -73.8118)],
+            [(43.46800, -73.8135), (43.46800, -73.8138), (43.46850, -73.8141), (43.46855, -73.8138)],
+            [(43.46880, -73.8141), (43.46880, -73.8149), (43.46920, -73.8149), (43.46925, -73.8141)],
+            [(43.47160, -73.8128), (43.47155, -73.8136), (43.47195, -73.8137), (43.47205, -73.8128)],
+            [(43.47120, -73.8135), (43.47110, -73.8145), (43.47140, -73.8149), (43.47150, -73.8136)],
+            [(43.47065, -73.8161), (43.47070, -73.8168), (43.47100, -73.8171), (43.47145, -73.8170), (43.47110, -73.8164)],
+            [(43.47375, -73.8150), (43.47390, -73.8157), (43.47420, -73.8161), (43.47420, -73.8165), (43.47370, -73.8168),
+             (43.47320, -73.8168), (43.47340, -73.8172), (43.47390, -73.8175), (43.47420, -73.8173), (43.47430, -73.8170),
+             (43.47495, -73.8173), (43.47520, -73.8181), (43.47590, -73.8181), (43.47610, -73.8172), (43.47600, -73.8164),
+             (43.47570, -73.8159), (43.47500, -73.8155), (43.47420, -73.8151)],
+        ],
+        "clumps": [[(43.47460, -73.81605), (43.47480, -73.8163), (43.47510, -73.8164), (43.47520, -73.8162), (43.47500, -73.8161)],
+                   [(43.47430, -73.8161), (43.47435, -73.8165), (43.47455, -73.8165), (43.47460, -73.8162)]],
+        "trees": (8, 1.45), "evergreens": (.45, .40), "forest": (.92, .86), "snow": .4,
+        "village": (43.465, -73.826, 43.480, -73.8155),            # leaves out the highway and pond to the east
+        "whole_roads": {20627560},                 # up to the lodge, beside the Pony Lift
+        # OSM has only a point for it: the gravel beside the road in the aerial photo
+        "parking": [[(43.47562, -73.81817), (43.47562, -73.81783), (43.47540, -73.81771), (43.47520, -73.81760),
+                     (43.47517, -73.81784), (43.47504, -73.81790), (43.47513, -73.81818), (43.47540, -73.81815)]],
+        "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
+    "jaypeak": {
+        "name": "Jay Peak",
+        "place": "Jay, Vermont",
+        "bbox": (44.900, -72.560, 44.965, -72.470),
+        "bearing": 230,
+        "rename": {
+            "The Flash": "Flash", "The Jet": "Jet", "Lower Jet": "Jet", "Upper U.N.": "U.N.", "Lower U.N.": "U.N.",
+            "The Subway": "Subway", "The Willard": "Willard", "Mont L'Entrepide": "Mont l'Entrepide", "Purgutory": "Purgatory",
+            "Kitzbuehel (alt)": "Kitzbuehel", "Lower Ullr's Dream": "Ullr's Dream", "Middle Can Am": "Lower Can Am",
+            **dict.fromkeys(["Upper Northway", "Middle Northway", "Lower Northway"], "Northway"),
+        },
+        "split": {236145591: (44.92820, -72.51476, "Lower Lift Line", "Lift Line")},
+        "mixed": True,
+        "way_levels": {**dict.fromkeys([236002525, 236002523, 201053485, 201053493], "mid"),     # Heaven's Road, Sweetheart, Taxi, Upper Milk Run
+                       236002524: "hard", 201053462: "mid", 1486314344: "easy", 236145591: ("hard", "mid")},          # Green Mountain Boys: blue on top, black below
+        "skip_ways": {1467834665, 1259260283, 1259260282},
+        "glades": set(),
+        # open snow on the resort's map: from the bottom of the Jet across to the Bonaventure Quad
+        "clear": [[(44.92745, -72.50390), (44.92750, -72.50600), (44.92800, -72.50600), (44.92880, -72.50570), (44.92905, -72.50520),
+                   (44.92860, -72.50470), (44.92800, -72.50400)]],
+        # the rocky face beside the tram: its outline, and two bands of cliff from steep ground in USGS laser elevation data
+        "cliffs": [([(44.92215, -72.5235), (44.92280, -72.5244), (44.92310, -72.52465), (44.92350, -72.5248), (44.92400, -72.5254),
+                     (44.92415, -72.5256), (44.92430, -72.5256), (44.92460, -72.5254), (44.92500, -72.5249), (44.92475, -72.5243),
+                     (44.92430, -72.5236), (44.92380, -72.5230), (44.92320, -72.5227), (44.92285, -72.52285), (44.92250, -72.5231)],
+                    [(52, [(44.92270, -72.52370), (44.92310, -72.52420), (44.92340, -72.52440), (44.92360, -72.52470), (44.92390, -72.52500),
+                           (44.92410, -72.52520), (44.92420, -72.52540)]),
+                     (52, [(44.92262, -72.52305), (44.92290, -72.52320), (44.92320, -72.52330), (44.92355, -72.52370), (44.92383, -72.52430),
+                           (44.92415, -72.52480), (44.92455, -72.52510)])])],
+        # under the tram, from a photo: an open face with clumps of scrub, then dense woods as far as Tuckerman's Chute
+        "scrub": [([(44.92456, -72.52580), (44.92470, -72.5254), (44.92500, -72.5249), (44.92505, -72.5246), (44.92535, -72.5243),
+                    (44.92552, -72.5245), (44.92545, -72.5249), (44.92520, -72.5252), (44.92495, -72.52555), (44.92475, -72.52585),
+                    (44.92462, -72.5263), (44.92445, -72.5264)],
+                   [(44.92447, -72.52628), (44.92454, -72.52602), (44.92461, -72.52573), (44.92471, -72.52552), (44.92487, -72.52531),
+                    (44.92506, -72.52510), (44.92526, -72.52485), (44.92551, -72.52457)])],
+        "clumps": [[(44.92455, -72.5266), (44.92470, -72.5262), (44.92480, -72.52595), (44.92500, -72.52565), (44.92525, -72.5253),
+                    (44.92548, -72.5250), (44.92560, -72.5262), (44.92555, -72.52665), (44.92530, -72.52683), (44.92505, -72.52695),
+                    (44.92480, -72.52705), (44.92465, -72.5270)]],
+        "firs": .86, "trees": (9, 1.2), "evergreens": (.40, .75), "forest": (.92, .87), "snow": .4,
+        "fast_lifts": {"Flyer Express Quad"},
+        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 800, "foreground": 2300, "backdrop": 700,
+    },
+    "smuggs": {
+        "name": "Smugglers' Notch",
+        "place": "Jeffersonville, Vermont",
+        "bbox": (44.5545, -72.835, 44.605, -72.745),       # stops short of Stowe, over the ridge
+        "bearing": 130,
+        "rename": {
+            "Link": "Mulcahy's Link", "Rumrunner": "Upper Rumrunner", "Thomke's Express": "Express",
+            "Three Mountain Glades": "Three Mtn. Glades", "Drifter": "Upper Drifter",
+            # not named on the resort's map
+            **dict.fromkeys(["Upper Upper FIS", "Upper Upper FIS Cut-In", "Rumrunner Variation", "Parking Lot 1 Extention",
+                             "Sir Henry's Learning Hill"], ""),
+        },
+        "ways": {84505728: "Crossover", 84505608: "", 1104473237: "", 904498404: "Magic Learning Trail"},
+        "split": {
+            84505734: (44.56629, -72.77559, "Lower Exhibition"),
+            904499259: (44.56277, -72.76054, "Lower Catwalk"),
+            84505693: (44.55823, -72.76445, "Lower Drifter", "Upper Drifter"),
+            84505600: (44.57553, -72.77035, "Midway"),
+            84505711: (44.56458, -72.76303, ""),           # past the liftline the resort's map leaves it unnamed
+        },
+        # not in OSM or clear in the aerial photo: an estimate, below the houses
+        "add": [("Bud's Way", "easy", [(44.58623, -72.78050), (44.58680, -72.78000), (44.58745, -72.77955), (44.58802, -72.77927),
+                                       (44.58800, -72.77800), (44.58820, -72.77690), (44.58845, -72.77590), (44.58885, -72.77515),
+                                       (44.58915, -72.77465)])],
+        "mixed": True,
+        "way_levels": {84505734: ("hard", "mid"), 841354958: "triple", 910849801: "expert", 84505711: ("expert", "hard"),
+                       84505600: ("easy", "mid"), 904498968: "mid", 903451595: "hard", 84505594: "park"},
+        "runs": {"Full Nelson"},      # drawn as a line on the resort's map, not as a glade
+        "skip_ways": set(),
+        "glades": set(),
+        # the open base that joins the Madonna and Sterling lifts
+        "clear": [[(44.57310, -72.77390), (44.57305, -72.77490), (44.57220, -72.77630), (44.57175, -72.77760),
+                   (44.57090, -72.77730), (44.57130, -72.77600), (44.57190, -72.77460), (44.57240, -72.77340)]],
+        "trees": (9, 1.2), "evergreens": (.40, .75), "forest": (.92, .87), "snow": .4,
+        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
+    "jackson": {
+        "name": "Jackson Hole",
+        "place": "Teton Village, Wyoming",
+        "bbox": (43.572, -110.885, 43.622, -110.812),
+        "bearing": 290,
+        "rename": {
+            "Ashley Ridge": "Upper Ashley Ridge", "Kemmerer (Upper)": "Upper Kemmerer", "Kemmerer (Lower)": "Lower Kemmerer",
+            "Dicks Ditch": "Dick's Ditch", "St John's": "St. John's", "Two In The Bush (Table Rock)": "Two In The Bush",
+            "Union Pass Connection": "U.P. Connection", "Cirque Bowl": "Cirque", "Bronco": "Bronco Terrain Park",
+            "The Stash": "", "Solitude Way": "",       # The Stash is in three places on the resort's map; the other isn't on it
+        },
+        "ways": {129586594: "Lower Ashley Ridge", 318672186: "Lower Teewinot", 1466013387: "Upper Moran", 1489631906: "Yeti or Not"},
+        "split": {
+            129586595: (43.59651, -110.84808, "Lower Gros Ventre", "Upper Gros Ventre"),      # where it meets the Teton Traverse
+            318672172: (43.60434, -110.83361, "Lower Moran", "Upper Moran"),                  # at the Togwotee Pass Traverse
+            445005196: (43.60620, -110.83139, "Togwotee Pass Traverse", "Easiest Way"),       # at its hairpin
+            445015232: (43.60362, -110.85620, "", "Headwall"),        # past Beartooth it's only the hike to Casper Bowl
+        },
+        # only names on the resort's map, with no line: estimates, through the middle of each
+        "add": [("Moran Face", "expert", [(43.60789, -110.84020), (43.60720, -110.83800), (43.60620, -110.83650),
+                                          (43.60510, -110.83530), (43.60430, -110.83480), (43.60381, -110.83465)]),
+                ("Saratoga Bowl", "advanced", [(43.60888, -110.82870), (43.60830, -110.82770), (43.60770, -110.82680),
+                                               (43.60710, -110.82580), (43.60660, -110.82490), (43.60610, -110.82420)])],
+        # the resort's own ratings, from its daily trail report
+        "levels": {
+            **dict.fromkeys(["Buck Run", "F.I.S. Cut", "Gannett", "Grand", "Upper Gros Ventre", "Hanging Rock", "Hanna", "Upper Hanna",
+                             "Lower Kemmerer", "Lander Bowl", "Laramie", "Upper Moran", "Moran Traverse", "Nez Perce",
+                             "Rendezvous Trail", "Slalom", "Sleeping Indian", "St. John's", "Sundance", "Upper Sundance", "Symmetry",
+                             "Teewinot", "Teewinot Face", "Tram Line", "Wide Open"], "mid2"),
+            "Corbet's Couloir": "expert", "Bronco Terrain Park": "park",
+        },
+        "skip_ways": {318672230, 1293309745, 1293309746, 1297464829, 1297464831, 1297464832, 1297466408, 1297466409, 1297466410,
+                      1297466411, 1305149292, 1305407651, 1359671101, 1363486574, 1363957790},      # beyond the gates
+        "glades": {"Moran Woods", "Woolsey Woods"},
+        # the bald back of the summit, where the data takes a shaded cliff for trees
+        "woods_fix": [(0, [(43.5930, -110.8760), (43.5972, -110.8700), (43.6000, -110.8688), (43.6010, -110.8640), (43.6035, -110.8600),
+                           (43.6090, -110.8640), (43.6090, -110.9000), (43.5900, -110.9000)])],
+        "skip_roads": {39055279, 39055710, 39057741, 39057760, 39057824, 39057852, 39057969, 39058445,
+                       39059291, 39059979, 39059991, 39060407, 39060456, 39061466, 39061915, 318672202,
+                       318672203, 318672207, 318672208, 318672209, 388159150, 388159151, 1272902958},      # work roads up the mountain
+        "fast_lifts": {"Apres Vous High Speed Quad", "Teewinot High Speed Quad", "Casper Bowl High Speed Quad", "Sublette Quad Chair",
+                       "Thunder Quad Chair", "Teton Lift"},
+        "woods": .5, "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9),
+        "relief": True, "rocky": 5, "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
+    },
+    "silverton": {
+        "name": "Silverton Mountain",
+        "place": "Silverton, Colorado",
+        "bbox": (37.853, -107.690, 37.899, -107.633),
+        "bearing": 172,                             # along the ridge, so the runs down both sides of it show
+        # checked against the photo maps on the resort's site, which rate nothing: it's all advanced and expert
+        "rename": {"Spiltski": "Splitski", "The grande": "The Grande", "ski trail to base": "", "Ski to base": ""},
+        "ways": {198246802: "The Chairlift", 391091449: "1/4 Track"},     # OSM has two called 1/2 Track; this is the one beside Splitski
+        "skip_ways": {391115645},                   # the outline of The Lake, a flat basin and not a run
+        "glades": set(),
+        # OSM's own lines, which the download leaves out because of how they're tagged
+        "add": [("Billboard #2", "expert", [(37.86825, -107.65471), (37.86872, -107.65523), (37.86908, -107.65548), (37.86932, -107.65606),
+                                            (37.86966, -107.65671), (37.86993, -107.65712), (37.87008, -107.65772), (37.87036, -107.65808)]),
+                ("String", "expert", [(37.88585, -107.6542), (37.8865, -107.65463), (37.88778, -107.65484), (37.88837, -107.65512), (37.88899, -107.65541)]),
+                ("Rope Dee Dope #4", "expert", [(37.86949, -107.65448), (37.86952, -107.65413), (37.8696, -107.65386), (37.86988, -107.65317),
+                                                (37.87004, -107.65287), (37.87036, -107.65237)]),
+                ("Rope Dee Dope #3", "expert", [(37.8703, -107.65456), (37.87028, -107.65413), (37.87026, -107.6539), (37.87034, -107.65344),
+                                                (37.87047, -107.65285), (37.8706, -107.65236)])],
+        "levels": dict.fromkeys(["The Grande", "Gnar Couloir", "Fat Guy", "Hell's Gate", "The Maze"], "expert"),
+        "woods": .5, "trees": (9, 1.05), "evergreens": (.8, 1), "forest": (.92, .9),
+        "relief": True, "widths": True, "heights": 2, "village": True,
+    },
+}
