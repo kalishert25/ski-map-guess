@@ -137,4 +137,10 @@ window.LIFTS = {
   silverton: {
     'The Chairlift': ['Double', 2001, 'Yan', null, 1900, null, 'It\u2019s the only lift on the whole mountain, and it\u2019s secondhand. The owner got it from Mammoth Mountain in California, which was getting rid of it. It has no safety bar.'], // climb: silvertonmountain.com; coloradosun.com, Feb 2023
   },
+  magic: {
+    'Red Chair': ['Double', 1971, 'Heron-Poma', 5350, 1500, null, 'Magic shut down in 1991 and most of its lifts were sold off. This one stayed, and it was still there when the mountain opened again in 1997.'], // en.wikipedia.org/wiki/Magic_Mountain_Ski_Area
+    'Black Line Quad': ['Quad', 2024, 'Poma', 5202, 1456, null, 'It was built in 1986 for Stratton, a bigger ski area nearby. Magic bought it in 2018, but getting it running took almost six years.'], // chestertelegraph.org, May 2018; newenglandskihistory.com/Vermont/magicmtn.php; length: magicmtn.com/snow-report; climb: Wikipedia
+    'Green Chair': ['Double', 2019, 'Borvig', 3378, null, null, 'Work on it started in 2003, then stopped. It sat unfinished for about 15 years until new owners got it done.'], // newenglandskihistory.com/Vermont/magicmtn.php; chestertelegraph.org, May 2018; length: magicmtn.com/snow-report
+    'Handle Tow': ['Handle tow', null, null, 600, null, null, 'It pulls you up through the terrain park. There are lights here, so on Fridays and Saturdays you can ski at night.'], // magicmtn.com/snow-report and mountain facts
+  },
 };

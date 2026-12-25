@@ -119,4 +119,16 @@ window.FAMOUS_TRAILS = {
     'Coombs': 'Named for Doug Coombs, twice the world extreme skiing champion. He started the resort’s Steep and Deep camps.', // jhnewsandguide.com, Resort notables left their names on the map, 2015-12-16
     "Horn's Hole Traverse": 'There’s a four-foot dip here. Patroller Rick Horn fell in, broke both his skis and still skied to the bottom.', // jhnewsandguide.com, Resort notables left their names on the map, 2015-12-16
   },
+  magic: {
+    'Slide of Hans': 'Say it fast and it sounds like “sleight of hand”. It’s also a nod to Hans Thorner, the Swiss ski instructor who started Magic.', // allmountainmamas.skivermont.com, Magic Mountain; the writer's reading of the name
+    'Red Line': 'It’s called that because it runs right under the Red Chair.', // firsttracksonline.com 2004-10-04
+    'Talisman': 'Skiers have raced giant slalom down this one.', // firsttracksonline.com 2004-10-04
+    'Wizard': 'It opened for the winter of 1969-70, to give intermediate skiers a way down the west side from the summit.', // newenglandskihistory.com/Vermont/magicmtn.php
+    'Show-Off': 'Magic’s first lift, a T-bar, ran up this slope. When the mountain opened in 1960, it was the only lift there was.', // liftblog.com/magic-mountain-vt, a visitor's comment; T-bar and year: newenglandskihistory.com/Vermont/magicmtn.php
+    'Little Dipper': 'This slope used to be called Hocus Pocus. It opened in 1964 as a beginner area, with its own little chairlift.', // newenglandskihistory.com/skiareaexpansions/Vermont/magicmtn/hocuspocus.php
+    'Rabbit Run': 'It vanished from the trail map in 2008. Now it’s back.', // newenglandskihistory.com/skiareaexpansions/Vermont/magicmtn/hocuspocus.php; the resort's 2026 map
+    'Black Line': 'An older chairlift used to run here. The concrete bases of its towers were left behind, and skiers use them as jumps.', // liftblog.com/black-line-magic-mountain-vt, a visitor's comment
+    'Kinderspiel': 'It’s German for “child’s play”, which fits: it’s one of the easy ones.', // en.wiktionary.org/wiki/Kinderspiel
+    'Goniff Glade': 'Goniff is a Yiddish word for a thief.', // merriam-webster.com/dictionary/goniff
+  },
 };

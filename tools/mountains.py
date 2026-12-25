@@ -622,4 +622,42 @@ MOUNTAINS = {
         "woods": .5, "trees": (9, 1.05), "evergreens": (.8, 1), "forest": (.92, .9),
         "relief": True, "widths": True, "heights": 2, "village": True,
     },
+    "magic": {
+        "name": "Magic Mountain",
+        "place": "Londonderry, Vermont",
+        "bbox": (43.180, -72.795, 43.212, -72.750),
+        "bearing": 145,                             # between the lifts' own direction and the resort map's, which shows both sides
+        # checked against the resort's 2026 map
+        "rename": {"Slide Of Hans": "Slide of Hans", "Show Off": "Show-Off", "Lower Red Line": "Lower Redline",
+                   "Terrain Park Tow": "Handle Tow"},
+        "ways": {
+            231018834: "Wand",                      # its first turn, off Upper Magic Carpet
+            231035739: "Rabbit Run",
+            233075039: "Mystery",                   # where it leaves the Wand on the resort's map, across from Trick
+            231035431: "Bailout", 231027417: "Bailout",      # the resort's map carries it on across Black Line and Red Line to the Wand
+        },
+        "split": {
+            231011093: (43.19298, -72.75844, "Betwixt", "White Out"),
+            231019953: (43.19996, -72.76384, "Phoenix", "Thorner's Corner"),
+            231029074: (43.18912, -72.76547, "Upper Wizard", "Upper Wizard"),            # black from its last bend
+            231031018: (43.19711, -72.76811, "Lower Magician", "Heart of Magician"),     # at the link from the Wand
+            233527284: (43.19837, -72.75871, "Wand", ""),    # before that it's a cut-through from Up Your Sleeve
+        },
+        "add": [("Abracadabra", "easy", [(43.19997, -72.77035), (43.20030, -72.77090), (43.20063, -72.77146), (43.20095, -72.77201)]),
+                ("Wand", "easy", [(43.19769, -72.76748), (43.19750, -72.76760), (43.19733, -72.76774), (43.19722, -72.76794),
+                                  (43.19711, -72.76811)])],      # the link to Lower Magician: a gap in the tree heights
+        "mixed": True,
+        "way_levels": {
+            231011093: ("mid", "easy"), 231026906: "mid", 231029074: ("mid", "hard"), 231019102: "expert",
+            231031018: ("hard", "easy"), 231032916: "hard", 231033494: "hard", 231037222: "easy", 231027417: "mid",
+        },
+        "skip_ways": {233126116},                   # the old tubing tow: the resort lists one handle tow, 600 feet long, and this isn't it
+        "glades": set(),
+        "skip_roads": {233199748},                  # a work road over the summit
+        # the open base between the Red Chair and the Black Line Quad
+        "clear": [[(43.20190, -72.77140), (43.20135, -72.77130), (43.20100, -72.77170), (43.20090, -72.77220), (43.20110, -72.77270),
+                   (43.20140, -72.77235), (43.20190, -72.77215), (43.20210, -72.77190)]],
+        "trees": (10, 1.25), "evergreens": (.25, .55), "forest": (.95, .93), "snow": .35,
+        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+    },
 }
