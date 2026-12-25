@@ -607,17 +607,47 @@ MOUNTAINS = {
         "bearing": 172,                             # along the ridge, so the runs down both sides of it show
         # checked against the photo maps on the resort's site, which rate nothing: it's all advanced and expert
         "rename": {"Spiltski": "Splitski", "The grande": "The Grande", "ski trail to base": "", "Ski to base": ""},
-        "ways": {198246802: "The Chairlift", 391091449: "1/4 Track"},     # OSM has two called 1/2 Track; this is the one beside Splitski
+        "ways": {198246802: "The Chairlift", 391091449: "1/4 Track",    # OSM has two called 1/2 Track; this is the one beside Splitski
+                 391115642: "Pope Face"},                          # carries on where Pope Face stops
         "skip_ways": {391115645},                   # the outline of The Lake, a flat basin and not a run
-        "glades": set(),
-        # OSM's own lines, which the download leaves out because of how they're tagged
+        "split": {391032260: (37.8811, -107.6508, "Sugarhill"),           # where the Cabin bowl narrows to a gully
+                  391032263: (37.87815, -107.64905, "Waterfall Ramp")},   # at the cliff band
+        "glades": {"Larry", "Moe", "Curly", "Joey", "100 Acre Woods", "Twig Snapper", "Concussion Woods", "Super Snapper", "Ultimate Snapper"},
+        # the first four are OSM's own lines, which the download leaves out because of how they're tagged. The rest aren't in OSM:
+        # estimates, down the fall line from where the resort's photos point
         "add": [("Billboard #2", "expert", [(37.86825, -107.65471), (37.86872, -107.65523), (37.86908, -107.65548), (37.86932, -107.65606),
                                             (37.86966, -107.65671), (37.86993, -107.65712), (37.87008, -107.65772), (37.87036, -107.65808)]),
                 ("String", "expert", [(37.88585, -107.6542), (37.8865, -107.65463), (37.88778, -107.65484), (37.88837, -107.65512), (37.88899, -107.65541)]),
                 ("Rope Dee Dope #4", "expert", [(37.86949, -107.65448), (37.86952, -107.65413), (37.8696, -107.65386), (37.86988, -107.65317),
                                                 (37.87004, -107.65287), (37.87036, -107.65237)]),
                 ("Rope Dee Dope #3", "expert", [(37.8703, -107.65456), (37.87028, -107.65413), (37.87026, -107.6539), (37.87034, -107.65344),
-                                                (37.87047, -107.65285), (37.8706, -107.65236)])],
+                                                (37.87047, -107.65285), (37.8706, -107.65236)]),
+                ("The Next Frontier", "expert", [(37.85900, -107.65042), (37.85973, -107.65080), (37.86037, -107.65107),
+                                                 (37.86102, -107.65127), (37.86145, -107.65192), (37.86160, -107.65274)]),
+                ("Vodka Shots", "expert", [(37.87485, -107.64940), (37.87497, -107.64890), (37.87507, -107.64845),
+                                           (37.87512, -107.64795)]),
+                ("Chaser Face", "expert", [(37.87505, -107.64765), (37.87522, -107.64729), (37.87545, -107.64660),
+                                           (37.87580, -107.64590), (37.87640, -107.64510)]),
+                ("Larry", "expert", [(37.88275, -107.65110), (37.88300, -107.65000), (37.88330, -107.64910),
+                                     (37.88360, -107.64859), (37.88410, -107.64800), (37.88450, -107.64755)]),
+                ("Moe", "expert", [(37.88300, -107.65185), (37.88355, -107.65085), (37.88409, -107.64964),
+                                   (37.88470, -107.64870), (37.88525, -107.64800)]),
+                ("Curly", "expert", [(37.88350, -107.65215), (37.88415, -107.65130), (37.88471, -107.65046),
+                                     (37.88540, -107.64960), (37.88620, -107.64890)]),
+                ("Joey", "expert", [(37.88430, -107.65200), (37.88500, -107.65120), (37.88543, -107.65070),
+                                    (37.88600, -107.65000), (37.88670, -107.64920)]),
+                ("100 Acre Woods", "expert", [(37.88440, -107.65430), (37.88490, -107.65370), (37.88550, -107.65325),
+                                              (37.88620, -107.65300), (37.88720, -107.65230), (37.88810, -107.65130)]),
+                ("Twig Snapper", "expert", [(37.87915, -107.66080), (37.87895, -107.66250), (37.87860, -107.66390),
+                                            (37.87835, -107.66500), (37.87860, -107.66610), (37.87910, -107.66730),
+                                            (37.87965, -107.66860)]),
+                ("Concussion Woods", "expert", [(37.87455, -107.66130), (37.87460, -107.66230), (37.87475, -107.66330),
+                                                (37.87530, -107.66410), (37.87610, -107.66495)]),
+                ("Super Snapper", "expert", [(37.87410, -107.66200), (37.87405, -107.66380), (37.87400, -107.66549),
+                                             (37.87390, -107.66680)]),
+                ("Ultimate Snapper", "expert", [(37.86820, -107.66460), (37.86790, -107.66680), (37.86843, -107.66822),
+                                                (37.86930, -107.66960), (37.86970, -107.67130)])],
+        "lift_turns": {"The Chairlift": [(37.87896, -107.65714), (37.87840, -107.65621)]},     # the two ends of the flat shoulder
         "levels": dict.fromkeys(["The Grande", "Gnar Couloir", "Fat Guy", "Hell's Gate", "The Maze"], "expert"),
         "woods": .5, "trees": (9, 1.05), "evergreens": (.8, 1), "forest": (.92, .9),
         "relief": True, "widths": True, "heights": 2, "village": True,

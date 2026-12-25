@@ -742,7 +742,7 @@ class Build:
                                      for (a, la, lo), lv in zip(t["parts"], t["part_levels"])]}
                           for t in trails.values()],
                "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*self.cable(*self.ground(la, lo), n))]
-                          if layout else poly(la, lo)}
+                          if layout else straight(la, lo, cfg["lift_turns"][n]) if n in cfg.get("lift_turns", {}) else poly(la, lo)}
                          for n, kind, la, lo in lifts if kind != "magic_carpet"]}
         if fine.missing: print("no laser heights for some trails: their steepness comes from the elevation tiles")
         js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
@@ -750,6 +750,9 @@ class Build:
         named = [t for t in trails.values() if t["name"]]
         lost = {t["name"] or "(no name)" for t in out["trails"] for p in t["parts"] for x, y in p["pts"]
                 if not (20 < x < width - 20 and 20 < y < tall - 20)}
+        def straight(la, lo, turns):             # a lift's line, turning only at the given places
+            x, y = self.place(*self.ground(*np.array([(la[0], lo[0]), *turns, (la[-1], lo[-1])]).T))
+            return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
         if lost: print("trails that run off the picture:", ", ".join(sorted(lost)))
         print(self.mid, width, tall, "named", len(named), "glades", sum(t["glade"] for t in named), "js", len(js))
 
