@@ -324,8 +324,8 @@
     const b = insets(), w = map.width * view.k, h = map.height * view.k;
     const hold = (v, start, size, len) => len <= size ? start + (size - len) / 2 : Math.min(start, Math.max(start + size - len, v));
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
-    world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
-    view.slim = slim(); world.style.setProperty('--slim', view.slim);
+    for (const g of [world, $('lifts')]) g.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+    view.slim = slim(); $('lifts').style.setProperty('--slim', view.slim);
     if (lines) lines.draw(view);
     rest();
     if (card) { resizeNames(); card.draw(view); }
