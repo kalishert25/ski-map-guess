@@ -141,4 +141,17 @@ window.FAMOUS_TRAILS = {
     'Osprey': 'An osprey is a big bird that eats almost nothing but fish.', // en.wikipedia.org/wiki/Osprey
     'Grand Prix': 'It used to be called Devil’s Bit.', // liftblog.com/granite-peak-mountain-creek-nj, a visitor's comment
   },
+  loveland: {
+    "Bennett's Bowl": 'Al Bennett ran the ski area in its early days. He pulled skiers up the hill on a rope tow powered by a Model T engine.', // 5280.com, 6 Reasons to Shred at Loveland; skiloveland.com/history
+    "Chet's Run": 'It’s named for Chet Upham, whose family has owned Loveland since the 1950s. It goes past the Ginny Lee Cabin, which is named for his wife Virginia.', // 5280.com, 6 Reasons to Shred at Loveland; skiloveland.com/history
+    'Zip Basin Street': 'Zip is short for the Zipfelbergers, a ski club that hiked up here in the 1930s. There was no lift on this side until 1990.', // skiloveland.com/history; denvergazette.com, 2022-11-02
+    'Forest Meadow': 'Couples get married here on skis every Valentine’s Day. In 2025 there were 130 of them at once.', // coloradosun.com, 2025-02-14 (Associated Press)
+    'Over the Rainbow': 'It used to be called just Rainbow. In 1996 the ski patrol set off an avalanche that made the run bigger, so they gave it a bigger name.', // coloradosummitmag.com, Summit County's Top 40 Runs, 2017; only seen in a search summary
+    'Poma Line': 'A Poma is a lift that drags you uphill on a little round seat. One ran here from 1970 until 2015, when the Ptarmigan Lift took over.', // liftblog.com/loveland-co; skiloveland.com/history
+    'The Face': 'It ends on the wrong side of Interstate 70. To get back to the lodge, you ski through a tunnel under the highway.', // the resort's map
+    'Marmot': 'No lift goes to the top of this one. You hike, or catch a free ride along the Continental Divide in a snowcat.', // skiloveland.com/the-ridge-cat
+    'Mambo': 'There was a Mambo Cafe near here too. It opened in the winter of 1958-59, by the bottom of what’s now Lift 4.', // skiloveland.com/history
+    'Roulette': 'Look at the other runs off Lift 6: Blackjack, Keno, Royal Flush, Dealer’s Choice. They’re all named after gambling.', // the resort's map
+    'Apollo': 'Apollo was the space program that landed people on the Moon. The run beside it is Mercury, the name of the one that first sent Americans into space.', // en.wikipedia.org/wiki/Project_Mercury, Apollo_program
+  },
 };

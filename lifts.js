@@ -152,4 +152,15 @@ window.LIFTS = {
     'Vernon Triple': ['Triple', 1981, 'Borvig', 4253, 942, null, 'It\u2019s the only lift left from before 1998, when new owners tore out almost all the others and renamed the place Mountain Creek.'], // liftblog.com/vernon-mountain-creek-nj; en.wikipedia.org/wiki/Mountain_Creek
     'Sugar Quad': ['Quad', 1998, 'Partek', 1087, 196, null, 'Five lifts were built here in 1998. The other four came from Doppelmayr, but this little one didn\u2019t.'], // skiresort.com; liftblog.com/sugar-mountain-creek-nj, which says Borvig; size: en.wikipedia.org/wiki/Mountain_Creek
   },
+  loveland: {
+    'Chet\u2019s Dream': ['High-speed quad', 2018, 'Leitner-Poma', 2595, 991, 2.6, 'It\u2019s the only high-speed lift here. It cut a 9 minute ride to under 3. The name honors Chet Upham, the longtime owner, and was picked from almost 3,000 ideas people sent in.'], // skiloveland.com/history; cbsnews.com, New Loveland Ski Lift Given Name
+    'Lift 2': ['Triple', 1985, 'Yan', null, 348, null, 'It used to be twice as long. In 2015 the top half was taken down and the Ptarmigan Lift was built to do that part.'], // climb: skiloveland.com mountain stats
+    'Lift 3': ['Quad', 1996, 'Poma', 3363, 819, 7.5, 'Loveland Valley opened in 1961 to give beginners new slopes. They were losing their old ones to the highway and the Eisenhower Tunnel.'], // skiloveland.com/history
+    'Lift 4': ['Triple', 2011, 'Leitner-Poma', 3554, 1079, 7.1, 'The Eisenhower Tunnel takes Interstate 70 under the mountains right below the bottom of this lift.'], // summitdaily.com, A look back at Loveland Ski Area, 2012-10-27
+    'Lift 6': ['Triple', 2022, 'Leitner-Poma', 3255, 664, 6.9, 'Lift 2 crosses right over the top of it. The old Lift 6 even shared one of its towers.'], // liftblog.com/6-loveland-co
+    'Lift 7': ['Quad', 2025, 'Leitner-Poma', 954, 135, 3.2, 'It was built with four seats on each chair, but they run it as a three-seater to make it easier for ski school.'], // en.wikipedia.org/wiki/Loveland_Ski_Area
+    'Lift 8': ['Quad', 1990, 'Yan', 3837, 894, 8.5, 'It was the first lift on the north side of the highway. Before that, people hiked up to ski here, starting with a club called the Zipfelbergers in the 1930s.'], // skiloveland.com/history
+    'Lift 9': ['Quad', 1998, 'Poma', 4742, 1255, 10.5, 'It climbs to 12,700 feet, right on the Continental Divide. Loveland says it was the highest chairlift in the world when it opened.'], // skiloveland.com/history
+    'Ptarmigan Lift': ['Triple', 2015, 'Leitner-Poma', 3085, 764, 6.2, 'A ptarmigan is a bird that turns white in winter. In 1991 a couple got married at the cabin at the top on Valentine\u2019s Day, and that grew into a huge group wedding every year.'], // en.wikipedia.org/wiki/Ptarmigan; coloradosun.com, 2025-02-14
+  },
 };

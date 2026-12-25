@@ -118,7 +118,9 @@ the map, never artwork. Finish step 2 first: a trail with the wrong name gives w
 
 Tune in the JSON file; `layout` keeps these when you run it again. `size` is the picture, `shift` moves everything
 (more room at the left or top), `scale` stretches it, and `ridge` lists x, the height of the ridge line, and where the
-trails begin below it.
+trails begin below it. `keep` is how much of the resort map's arrangement to follow, from 1 (all, unless you set it) to 0 (the ground's
+true shape). When open slopes look stretched into streaks, lower it (`.5` for Loveland) and set `ridge` close to where the ridge then
+falls by itself. The trails move, so check that they still sit much as on the resort's map.
 
 Skip this step when the resort has no single picture to match, such as separate photos of each face, as at Silverton. Choose a
 `bearing` that shows every face, often along the ridge, and still use the photos to check names and where rock shows.

@@ -762,4 +762,33 @@ MOUNTAINS = {
         "village": (41.150, -74.560, 41.208, -74.495),      # leaves out houses behind Vernon Peak, which showed over the ridge
         "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
     },
+    "loveland": {
+        "name": "Loveland Ski Area",
+        "place": "Georgetown, Colorado",
+        "bbox": (39.655, -105.930, 39.710, -105.860),
+        "bearing": 215,                             # between the Basin's lifts and the Valley's, which climb the opposite way
+        # checked against the resort's map, and its trail report for ratings the map leaves unclear
+        "rename": {"Awesome Ungroomed": "", "Bennett's Bowl Ungroomed": "Bennett's Bowl", "Fire Bowl Ungroomed": "Fire Bowl",
+                   "Dueces Wild Ungroomed": "Deuces Wild", "Fire Cut": "Firecut", "Fail Safe Catwalk": "Fail Safe",
+                   "In The Mood": "In the Mood"},
+        "ways": {624146740: "North Chute"},         # the one that crosses Zippity Split
+        "split": {
+            208425175: (39.67374, -105.89845, "Richard's Run", "Upper Richard's"),       # at Mambo
+            377703479: (39.67090, -105.90447, "Blackjack", "South Blackjack"),            # where North Blackjack comes in
+            624146746: (39.67520, -105.90997, "Lower Creek Trail", "Creek Trail"),       # at the bottom of Lift 9
+        },
+        # down the fall line from the knob at gate 1 South, between Jelly Roll and Primer Bowl
+        "add": [("Castle Rock", "advanced", [(39.67095, -105.92245), (39.67112, -105.92170), (39.67142, -105.92095), (39.67180, -105.92020),
+                                             (39.67215, -105.91960), (39.67244, -105.91924)])],
+        "levels": {"Deuces Wild": "easy", "Primer Bowl": "hard", "Marmot": "expert", "Super Nova": "expert",
+                   "Royal Flush": "park", "Straight Flush": "park"},
+        "skip_ways": {
+            1565063675, 1216224217, 1467918862,     # hiking and snowcat routes along the Divide
+            208425183, 624124500,                   # outlines of glades that OSM also has as lines
+        },
+        "glades": {"Cat Walk Trees", "Cat's Nix Trees", "Fail Safe Trees"},
+        "fast_lifts": {"Chet's Dream"},             # the only one, by the resort's site and Lift Blog
+        "woods": .5, "trees": (9, 1.05), "evergreens": (1, 1), "forest": (.92, .9),
+        "relief": True, "crest": 350, "village": True, "widths": True, "heights": 2, "layout": True, "margin": 830, "foreground": 1900, "backdrop": 1500,
+    },
 }

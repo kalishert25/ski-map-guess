@@ -16,8 +16,8 @@ SHADES = (.80, .90, 1.0, 1.08)
 
 
 WALLS = [(118, 82, 58), (134, 98, 70), (104, 78, 64), (126, 66, 52), (112, 110, 104)]    # timber, a red one, stone
-ROADS = {"secondary": 17, "tertiary": 13, "residential": 10, "service": 8}                # metres, drawn wide to be seen
-ROAD_LIKE = {"trunk": "secondary", "primary": "secondary", "unclassified": "tertiary"}     # OSM's other road types, drawn as these
+ROADS = {"motorway": 15, "secondary": 17, "tertiary": 13, "residential": 10, "service": 8}                # metres, drawn wide to be seen
+ROAD_LIKE = {"motorway_link": "tertiary", "trunk": "secondary", "primary": "secondary", "unclassified": "tertiary"}     # OSM's other road types, drawn as these
 CARS = [(178, 52, 44), (52, 84, 132), (60, 64, 70), (226, 228, 230), (120, 126, 132), (70, 104, 88)]
 
 
@@ -129,6 +129,36 @@ def draw_building(im, foot, high, wall, windows, flat):
             d.line(T(e + e[:1]), fill=edge, width=3)
     xs, ys = [p[0] for p in foot], [p[1] for p in foot]
     sketch(im, (min(xs) - high, min(ys) - high * 2, max(xs) + 1, max(ys) + high * .4), paint)
+
+
+def draw_portal(im, mouths, wide, back):
+    """Where a highway goes into a hill: a concrete front with a dark opening `wide` pixels across at each of `mouths`, from left
+    to right. `back` is the way into the hill on screen."""
+    high, side, deep = wide * 1.75, wide * 1.15, wide * 1.5
+    (ax, ay), (bx, by) = mouths[0], mouths[-1]
+    lean = (by - ay) / (bx - ax) if bx > ax else 0
+    lean = max(-.35, min(.35, lean)); level = lambda x: ay + (x - ax) * lean
+    x0, x1 = ax - side, bx + side; n = math.hypot(*back) or 1; gx, gy = back[0] / n * deep, back[1] / n * deep
+    front = [(x0, level(x0)), (x1, level(x1))]
+
+    def paint(d, T):
+        (p, q), up = front, lambda pt, h: (pt[0], pt[1] - h)
+        far = lambda pt: (pt[0] + gx, pt[1] + gy)
+        d.polygon(T([(p[0] - wide * .7, p[1] + wide * .2), (q[0] - wide * .2, q[1] + wide * .2), q, p]), fill=(70, 92, 124, 70))      # shadow
+        e = q if gx > 0 else p
+        d.polygon(T([e, far(e), up(far(e), high), up(e, high)]), fill=(134, 138, 142, 255))
+        d.polygon(T([up(p, high), up(q, high), up(far(q), high), up(far(p), high)]), fill=(247, 250, 252, 255))
+        d.polygon(T([p, q, up(q, high), up(p, high)]), fill=(186, 184, 176, 255))
+        d.polygon(T([up(p, high * .8), up(q, high * .8), up(q, high), up(p, high)]), fill=(158, 156, 150, 255))
+        d.line(T([up(p, high), up(q, high)]), fill=(250, 252, 253, 255), width=5)
+        for x, _ in mouths:
+            y, half = level(x), wide / 2
+            for grow, c in ((.7, (222, 220, 212, 255)), (0, (34, 38, 46, 255))):
+                r = half + grow
+                arch = [(x + r * math.cos(a * math.pi / 12), y - wide * .55 - r * .8 * math.sin(a * math.pi / 12)) for a in range(13)]
+                d.polygon(T([(x + r, y + r * lean), *arch, (x - r, y - r * lean)]), fill=c)
+    xs = [x0, x1, x0 + gx, x1 + gx]; ys = [p[1] for p in front]
+    sketch(im, (min(xs) - wide, min(ys) - high - deep - 2, max(xs) + 2, max(ys) + wide * .4), paint)
 
 
 def draw_tower(im, x, y, tall, across):

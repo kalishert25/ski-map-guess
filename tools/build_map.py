@@ -20,7 +20,7 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import widths
-from art import (CARS, ROADS, ROAD_LIKE, TERMINAL, WALLS, draw_building, draw_chair, draw_terminal, draw_tower, draw_tram_cabin,
+from art import (CARS, ROADS, ROAD_LIKE, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
                  draw_tram_tower, overlap, terminal_place, tree_sprites)
 from bend import fit_bend, level_ridge
 from mountains import MOUNTAINS
@@ -216,6 +216,9 @@ class Build:
             la, lo, x, y = np.array(layout["points"]).T
             (wider, taller), (dx, dy) = layout["scale"], layout["shift"]
             src, dst = np.c_[self.plain(*self.ground(la, lo))], np.c_[x * wider + dx, y * taller + dy]
+            if "keep" in layout:                 # partway back to how the ground really lies, so slopes aren't stretched into streaks
+                a, b = src - src.mean(0), dst - dst.mean(0)
+                dst = layout["keep"] * dst + (1 - layout["keep"]) * (a * (a * b).sum() / (a * a).sum() + dst.mean(0))
             up = self.up(F, H)
             if to_crest: up = np.where(F < self.crest(), up, -1e9)       # only what will be shown
             sky_y = (vtop - up.max(0)) * s
@@ -389,7 +392,8 @@ class Build:
         area = cfg["village"]                    # True for everything, or (south, west, north, east) for just that part
         runs = np.asarray(cut) > 0
         scene = load_scene(self.mid, cfg["bbox"])
-        is_road = lambda t: ROAD_LIKE.get(t.get("highway"), t.get("highway")) in ROADS and t.get("service") not in ("driveway", "parking_aisle")
+        is_road = lambda t: (ROAD_LIKE.get(t.get("highway"), t.get("highway")) in ROADS and t.get("service") not in ("driveway", "parking_aisle")
+                             and not (t["highway"].startswith("motorway") and "tunnel" in t))
         spot_of = lambda p: (p["lat"], p["lon"])
         scene = scene + missing_links(scene, is_road)
         scene += [{"type": "way", "tags": {"amenity": "parking"}, "geometry": [{"lat": la, "lon": lo} for la, lo in [*lot, lot[0]]]}
@@ -398,6 +402,7 @@ class Build:
         for e in scene:
             if e["type"] == "way" and is_road(e.get("tags", {})):
                 for at in {spot_of(p) for p in e["geometry"]}: meets[at] = meets.get(at, 0) + 1
+        mouths = []                              # where highways go underground, and which way
         for e in scene:
             t = e.get("tags", {})
             if e["type"] == "node":
@@ -407,6 +412,10 @@ class Build:
                 continue
             r, f = self.ground(la, lo)
             if f.min() > allf.max() + 250: continue       # lost in the hills behind
+            if t.get("highway", "").startswith("motorway") and "tunnel" in t:
+                for k, n in ((0, 1), (-1, -2)):
+                    if spot_of(e["geometry"][k]) in meets and r0 + 20 < r[k] < r1 - 20 and f0 + 20 < f[k] < f1 - 20: mouths.append((r[k], f[k], r[n] - r[k], f[n] - f[k]))
+                continue
             if is_road(t):
                 if e.get("id") in cfg.get("skip_roads", ()): continue
                 road = ROAD_LIKE.get(t["highway"], t["highway"])
@@ -423,7 +432,7 @@ class Build:
                     # no scraps, but a short piece that joins other roads stays: OSM splits roads at bridges
                     tied = [j for j, k, n in zip(joined, (0, -1), (0, len(r) - 1)) if some[k] == n]
                     if keep[some[0]] and len(some) > 1 and (every[some[-1]] - every[some[0]] > 40 or tied and all(tied)):
-                        flat.append((road, r[some], f[some])); self.clear(r[some], f[some], {"secondary": 26, "tertiary": 22}.get(road, 18))
+                        flat.append((road, r[some], f[some])); self.clear(r[some], f[some], {"motorway": 26, "secondary": 26, "tertiary": 22}.get(road, 18))
             elif not (r.min() > r0 + 20 and r.max() < r1 - 20 and f.min() > f0 + 20 and f.max() < f1 - 20):
                 continue
             elif "building" in t:
@@ -449,6 +458,20 @@ class Build:
                 flat.append(("water", r, f)); self.clear(r, f, 14, True)
             elif t.get("leisure") == "golf_course":
                 self.dt.polygon([((a - r0) * MS, (c - f0) * MS) for a, c in zip(r, f)], fill=255)
+        self.stand_tunnels(mouths)
+
+    def stand_tunnels(self, mouths):   # one front for tubes side by side
+        while mouths:
+            first = mouths[0]
+            both = [m for m in mouths if math.hypot(m[0] - first[0], m[1] - first[1]) < 70 and m[2] * first[2] + m[3] * first[3] > 0]
+            mouths = [m for m in mouths if m not in both]
+            r, f, dr, df = np.array(both).T; n = np.hypot(dr, df)
+            x, y = self.screen(r, f); x2, y2 = self.screen(r + dr / n * 40, f + df / n * 40)
+            back = float((x2 - x).mean()), float((y2 - y).mean())
+            if back[1] >= 0: continue            # it opens away from the viewer, behind its own hill
+            spots = sorted(zip(x.tolist(), y.tolist()))
+            self.clear(np.r_[r, r + dr / n * 40], np.r_[f, f + df / n * 40], 60)
+            self.stand(f.mean(), max(b for _, b in spots), lambda im, a=(spots, ROADS["motorway"] * self.s * 1.3, back): draw_portal(im, *a))
 
     def stand_lifts(self):   # towers, chairs, cabins and terminals
         lifts = self.lifts
@@ -615,7 +638,7 @@ class Build:
             t = np.union1d(np.linspace(0, u[-1], max(2, int(u[-1] / 15))), u)
             x, y = self.screen(np.interp(t, u, r), np.interp(t, u, f))
             return [(float(a) * 2, float(c) * 2) for a, c in zip(x, y)]
-        order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "tertiary": 4, "secondary": 5}
+        order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "tertiary": 4, "secondary": 5, "motorway": 6}
         flat.sort(key=lambda z: order[z[0]])
         for kind, r, f in flat:
             p = trace(r, f)
@@ -727,6 +750,9 @@ class Build:
         def poly(la, lo):
             x, y = self.place(*finer(*self.ground(la, lo), 30))      # extra points so lines follow the terrain
             return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
+        def straight(la, lo, turns):             # a lift's line, turning only at the given places
+            x, y = self.place(*self.ground(*np.array([(la[0], lo[0]), *turns, (la[-1], lo[-1])]).T))
+            return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
 
         fine = Laser(Dem(FINE))
         out = {"id": self.mid, "name": cfg["name"], "place": cfg["place"], "image": f"maps/{self.mid}.webp",
@@ -750,9 +776,6 @@ class Build:
         named = [t for t in trails.values() if t["name"]]
         lost = {t["name"] or "(no name)" for t in out["trails"] for p in t["parts"] for x, y in p["pts"]
                 if not (20 < x < width - 20 and 20 < y < tall - 20)}
-        def straight(la, lo, turns):             # a lift's line, turning only at the given places
-            x, y = self.place(*self.ground(*np.array([(la[0], lo[0]), *turns, (la[-1], lo[-1])]).T))
-            return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
         if lost: print("trails that run off the picture:", ", ".join(sorted(lost)))
         print(self.mid, width, tall, "named", len(named), "glades", sum(t["glade"] for t in named), "js", len(js))
 
