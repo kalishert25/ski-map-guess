@@ -23,7 +23,8 @@ def fit_bend(src, dst, size, slack=.004):
     gx, gy = np.arange(-edge, size[0] // cell + edge + 2), np.arange(-edge, size[1] // cell + edge + 2)
     X, Y = np.meshgrid(gx * cell / unit, gy * cell / unit)
     grid = exact(np.c_[X.ravel(), Y.ravel()]).reshape(*X.shape, 2) * unit
-    turn = np.cross(np.diff(grid, axis=1)[:-1], np.diff(grid, axis=0)[:, :-1])[edge:-edge, edge:-edge]
+    right, down = np.diff(grid, axis=1)[:-1], np.diff(grid, axis=0)[:, :-1]
+    turn = (right[..., 0] * down[..., 1] - right[..., 1] * down[..., 0])[edge:-edge, edge:-edge]
     print(f"bend: {(turn <= 0).mean():.1%} of the picture folded over")
 
     def back(x, y):

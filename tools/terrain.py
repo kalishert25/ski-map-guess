@@ -1,7 +1,7 @@
 """The ground: how steep a trail is, and what color the snow and rock are."""
 import math
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 
 def blur(a, r):
@@ -79,10 +79,11 @@ def cloud(rng, X, Y, wide, tall, slant=0.):
     return g[i, j] * (1-u) * (1-v) + g[i, j+1] * u * (1-v) + g[i+1, j] * (1-u) * v + g[i+1, j+1] * u * v
 
 
-def sculpt(H, step, light, runs, rocky=0):
+def sculpt(H, step, light, runs, rocky=0, dusted=0):
     """Colors bare ground by its real shape, from fine laser heights: rock where it's steep, snow lying in the hollows between ribs, lit
     from one side with the shadows that ridges and ribs throw. `runs` is 1 along the trails, which stay snow; `rocky` is how many degrees less steep
-    ground can be and still show rock. Gives a color for each spot."""
+    ground can be and still show rock, and `dusted` (0 to 1)
+    is how much snow lies over the rock, leaving lighter, broken bits. Gives a color for each spot."""
     soft = lambda a, m: blur(a, max(1, round(m / step)))
     ease = lambda a, lo, hi: (lambda k: k * k * (3 - 2 * k))(np.clip((a - lo) / (hi - lo), 0, 1))
     gy, gx = np.gradient(H, step); steep = np.degrees(np.arctan(np.hypot(gx, gy))); up_ = np.sqrt(gx**2 + gy**2 + 1)
@@ -111,68 +112,8 @@ def sculpt(H, step, light, runs, rocky=0):
     streak = .6 * noise(3.2, 3.2) + .4 * noise(7, 7)              # cracks and faces too small for the laser
     lit = np.clip(-.10 + .42 * sun + .50 * side ** 1.6 + .30 * tilt + (streak - .5) * .55, 0, 1)[..., None]
     stone = np.array([22, 35, 70.]) * (1 - lit) + np.array([138, 152, 182.]) * lit
+    if dusted:
+        stone = stone + (np.array([168, 178, 196.]) + 60 * (lit - .5) - stone) * dusted * .7
+        rock = rock * (1 - dusted * (1 - ease(.6 * noise(11, 6) + .4 * noise(4, 3), .50, .60)))       # only the highest bits stick out
     rock = (rock * .95)[..., None]
     return snow * (1 - rock) + stone * rock
-
-# Rock painted by hand, only for Jay Peak. Remove these two when it moves to "relief".
-def paint_cliffs(im, outline, bands, seed):
-    """Paints a rocky face onto the slope, before any trees: cool shade under a bright lip, and bare rock along `bands`
-    (half its width, line), broken up by snow and by chutes running down through it. All in pixels of the picture. Gives where
-    trees are scarce: the corner, and how bare each pixel is."""
-    rng = np.random.default_rng(seed); pad = 30
-    x0, y0 = (int(v) - pad for v in np.min(outline, 0)); x1, y1 = (int(v) + pad for v in np.max(outline, 0))
-    Y, X = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(float); shape = X.shape
-    noise = lambda *size: cloud(rng, X, Y, *size)
-    def mask(draw, soft):
-        m = Image.new("L", shape[::-1]); draw(ImageDraw.Draw(m))
-        return np.asarray(m.filter(ImageFilter.GaussianBlur(soft))) / 255.
-    spot = [(float(x - x0), float(y - y0)) for x, y in outline]
-    ragged = (noise(26, 40) - .5) * 9 + (noise(7, 12) - .5) * 5                      # the lip isn't a straight line
-    inside = mask(lambda d: d.polygon(spot, fill=255), 1)
-    inside = inside[np.clip(Y + ragged, 0, shape[0] - 1).astype(int), X.astype(int)]
-    def lifted(d):                               # the same outline drawn upwards too, so only the sides and foot fade out
-        for up in range(0, 90, 6): d.polygon([(x, y - up) for x, y in spot], fill=255)
-    face = inside * np.clip(mask(lifted, 15) * 2 - .9, 0, 1)
-
-    chute = np.clip((.36 - noise(21, 170, .6)) / .09, 0, 1) * (.6 + .4 * noise(9, 60, .6))        # snow running down
-    rock = np.zeros(shape)
-    for half, line in bands:
-        line = np.array(line, float) - (x0, y0); a, d = line[:-1], np.diff(line, axis=0); far = np.full(shape, 1e9)
-        for (ax, ay), (dx, dy) in zip(a, d):
-            k = np.clip(((X - ax) * dx + (Y - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1)
-            far = np.minimum(far, np.hypot(X - ax - k * dx, Y - ay - k * dy))
-        rock = np.maximum(rock, 1.15 - far / (half * (.30 + 1.35 * noise(34, 26))))
-    grain = .42 * noise(11, 13, .25) + .33 * noise(4, 9, .35) + .25 * noise(2.2, 4.5, .35)          # broken along the fall line
-    ledge = noise(16, 3.2, -1.2)                                                      # snow lying on small ledges
-    cover = np.clip((np.clip(rock, 0, 1) * .95 + (grain - .5) * 1.5 - .27 - .30 * (ledge > .68)) / .14, 0, 1) * face * (1 - chute)
-    relief = np.gradient(grain, axis=1) * 3.2 - np.gradient(grain, axis=0) * 1.5     # lit from the upper left, only slightly
-    tone = np.clip(.5 + relief + (noise(5, 8, .35) - .5) * .7, 0, 1)[..., None]
-
-    img = np.asarray(im.crop((x0, y0, x1, y1)).convert("RGB")).astype(float)
-    shade = (face * (.92 - .6 * chute) * (.8 + .2 * noise(40, 50, .5)))[..., None]
-    img = img * (1 - shade * (1 - np.array([.80, .87, .955])))
-    stone = np.array([62, 74, 94.]) * (1 - tone) + np.array([140, 152, 170.]) * tone
-    img = img * (1 - cover[..., None] * .9) + stone * cover[..., None] * .9
-    im.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8")), (x0, y0))
-    return x0, y0, np.maximum(chute * 1.0, np.clip(rock * 1.6, 0, 1) * .62) * face
-
-
-def paint_scrub(im, outline, way, seed):
-    """Paints an open, windblown face onto the slope: brush poking through the snow, and small ledges of rock. Gives where trees
-    are scarce, as paint_cliffs does: they stand in clumps, away from the line `way`. All in pixels of the picture."""
-    rng = np.random.default_rng(seed); pad = 12
-    x0, y0 = (int(v) - pad for v in np.min(outline, 0)); x1, y1 = (int(v) + pad for v in np.max(outline, 0))
-    Y, X = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(float)
-    noise = lambda *size: cloud(rng, X, Y, *size)
-    m = Image.new("L", X.shape[::-1]); ImageDraw.Draw(m).polygon([(float(x - x0), float(y - y0)) for x, y in outline], fill=255)
-    face = np.asarray(m.filter(ImageFilter.GaussianBlur(4))) / 255.
-    far = np.min([np.hypot(X - x + x0, Y - y + y0) for x, y in way], 0)
-    clump = np.clip((noise(20, 30, -.15) * .7 + noise(8, 11) * .3 - .41) / .10, 0, 1) * np.clip((far - 6) / 5, 0, 1)
-    brush = np.clip((noise(2.6, 2.2) - .58) / .25, 0, 1) * np.clip((noise(15, 18) - .52) / .2 + clump * .5, 0, 1) * .42
-    ledge = np.clip((noise(15, 4.2, -.5) - .66) / .07, 0, 1) * np.clip((noise(30, 24) - .44) / .10, 0, 1) * (.45 + .55 * noise(2.2, 3))
-    img = np.asarray(im.crop((x0, y0, x1, y1)).convert("RGB")).astype(float)
-    img *= 1 - (face * .10 * noise(11, 60, -.15))[..., None] * np.array([1.3, 1, .6])                # faint furrows downhill
-    for cover, c in ((brush, (104, 116, 112)), (ledge, (74, 82, 97))):
-        cover = (cover * face)[..., None]; img = img * (1 - cover) + np.array(c, float) * cover
-    im.paste(Image.fromarray(np.clip(img, 0, 255).astype("uint8")), (x0, y0))
-    return x0, y0, 1 - clump * .92
