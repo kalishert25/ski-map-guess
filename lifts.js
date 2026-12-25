@@ -143,4 +143,13 @@ window.LIFTS = {
     'Green Chair': ['Double', 2019, 'Borvig', 3378, null, null, 'Work on it started in 2003, then stopped. It sat unfinished for about 15 years until new owners got it done.'], // newenglandskihistory.com/Vermont/magicmtn.php; chestertelegraph.org, May 2018; length: magicmtn.com/snow-report
     'Handle Tow': ['Handle tow', null, null, 600, null, null, 'It pulls you up through the terrain park. There are lights here, so on Fridays and Saturdays you can ski at night.'], // magicmtn.com/snow-report and mountain facts
   },
+  creek: {
+    'Cabriolet': ['Open gondola for 8', 1998, 'Doppelmayr', 3639, 850, null, 'You stand up in open cabins, like riding in a bucket. Most lifts like this just link a parking lot to a village, but this one goes to the top of a mountain.'], // en.wikipedia.org/wiki/Mountain_Creek; liftblog.com/cabriolet-mountain-creek-nj
+    'South Peak Express': ['High-speed quad', 1998, 'Doppelmayr', 5546, 995, null, 'It has the biggest climb of any lift here, and almost everything you can ski from it is terrain park.'], // en.wikipedia.org/wiki/Mountain_Creek; year and maker: skiresort.com; the resort's map
+    'Bear Peak Express': ['High-speed quad', 1998, 'Doppelmayr', 3200, 675, null, 'Doppelmayr built three high-speed lifts here in 1998. This is the shortest.'], // liftblog.com/bear-peak-express-mountain-creek-nj; size: en.wikipedia.org/wiki/Mountain_Creek
+    'Granite Peak Quad': ['Quad', 1998, 'Doppelmayr', 3616, 859, null, 'When it opened, it took over from all the other lifts on Granite Peak.'], // liftblog.com/granite-peak-mountain-creek-nj; size: en.wikipedia.org/wiki/Mountain_Creek
+    'Sojourn Double': ['Double', 2012, 'Partek', 4800, null, null, 'It connects two parts of the resort. The old one was taken out in 2010, and until this one was built, people had to take a shuttle bus.'], // firsttracksonline.com, July 2012; length: en.wikipedia.org/wiki/Mountain_Creek
+    'Vernon Triple': ['Triple', 1981, 'Borvig', 4253, 942, null, 'It\u2019s the only lift left from before 1998, when new owners tore out almost all the others and renamed the place Mountain Creek.'], // liftblog.com/vernon-mountain-creek-nj; en.wikipedia.org/wiki/Mountain_Creek
+    'Sugar Quad': ['Quad', 1998, 'Partek', 1087, 196, null, 'Five lifts were built here in 1998. The other four came from Doppelmayr, but this little one didn\u2019t.'], // skiresort.com; liftblog.com/sugar-mountain-creek-nj, which says Borvig; size: en.wikipedia.org/wiki/Mountain_Creek
+  },
 };

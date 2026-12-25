@@ -165,7 +165,7 @@ class Build:
                 if t["aerialway"] not in ("station", "pylon"):
                     lifts.append((names[0], t["aerialway"], lat, lon))
                 continue
-            if t.get("piste:type") != "downhill":
+            if t.get("piste:type") not in ("downhill", "snow_park"):       # parks are only downloaded with "parks"
                 continue
             area = len(lat) > 3 and t.get("area") != "no" and lat[0] == lat[-1] and lon[0] == lon[-1]
             length = float(np.hypot(np.diff(lat) * ky, np.diff(lon) * kx).sum())

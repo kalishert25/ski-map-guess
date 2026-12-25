@@ -131,4 +131,14 @@ window.FAMOUS_TRAILS = {
     'Kinderspiel': 'It’s German for “child’s play”, which fits: it’s one of the easy ones.', // en.wiktionary.org/wiki/Kinderspiel
     'Goniff Glade': 'Goniff is a Yiddish word for a thief.', // merriam-webster.com/dictionary/goniff
   },
+  creek: {
+    'Southern Sojourn': 'Sojourn means a short stay somewhere. This trail takes you from Granite Peak over to South Peak. When the chairlift beside it was gone from 2010 to 2012, people had to take a shuttle bus between them.', // firsttracksonline.com, July 2012
+    'Garden State': 'The Garden State is New Jersey’s nickname.', // en.wikipedia.org/wiki/New_Jersey
+    "Halley's Comet": 'The real Halley’s Comet flies past about every 75 years. It last came in 1986, and it’s due back in 2061.', // en.wikipedia.org/wiki/Halley's_Comet
+    'Khyber Pass': 'The real Khyber Pass goes through the mountains between Pakistan and Afghanistan. It was part of the Silk Road, the old trade route across Asia.', // en.wikipedia.org/wiki/Khyber_Pass
+    'Independence Pass': 'There’s a much bigger Independence Pass in Colorado, near Aspen. It’s over 12,000 feet high, and the road closes every winter because of the snow.', // en.wikipedia.org/wiki/Independence_Pass
+    'Sayonara': 'It’s a Japanese word for goodbye.', // en.wiktionary.org/wiki/sayonara
+    'Osprey': 'An osprey is a big bird that eats almost nothing but fish.', // en.wikipedia.org/wiki/Osprey
+    'Grand Prix': 'It used to be called Devil’s Bit.', // liftblog.com/granite-peak-mountain-creek-nj, a visitor's comment
+  },
 };

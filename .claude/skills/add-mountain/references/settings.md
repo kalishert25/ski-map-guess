@@ -30,6 +30,7 @@ area is used again.
 | `levels` | `{name: level}` sets a whole trail: `easy`, `mid`, `mid2` (double blue), `hard`, `expert` (double black), `triple` (triple black), `park` |
 | `mixed` | `True` draws each piece in its own rating, and the hint gives both |
 | `way_levels` | `{id: level}`, or `{id: (first, second, ...)}` for a split way |
+| `parks` | `True` also downloads terrain parks that OSM tags `piste:type=snow_park`, which are left out otherwise. They keep their OSM rating, so set `park` in `way_levels` or `levels`. Delete `<id>.osm.json` after changing it. Used by Mountain Creek |
 | `runs` | Names that contain "Glade" but are ordinary runs |
 | `slides` | Off-piste names, always expert, played with the glades |
 | `extras` | Wording of the glades checkbox, e.g. "glades and slides" |

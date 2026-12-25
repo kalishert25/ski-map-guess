@@ -3,6 +3,7 @@ import io, json, math, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from mountains import MOUNTAINS
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,7 +22,8 @@ def fetch(url, path, data=None):
 
 def load_osm(mid, bbox):
     b = ",".join(map(str, bbox))
-    q = f'[out:json][timeout:90];(way["piste:type"="downhill"]({b});way["aerialway"]({b}););out geom;'
+    parks = f'way["piste:type"="snow_park"]({b});' if MOUNTAINS[mid].get("parks") else ""
+    q = f'[out:json][timeout:90];(way["piste:type"="downhill"]({b});{parks}way["aerialway"]({b}););out geom;'
     p = fetch("https://overpass-api.de/api/interpreter", CACHE / f"{mid}.osm.json",
               urllib.parse.urlencode({"data": q}).encode())
     return [e for e in json.loads(p.read_text("utf8"))["elements"] if e["type"] == "way"]
