@@ -559,7 +559,7 @@ MOUNTAINS = {
         "name": "Jackson Hole",
         "place": "Teton Village, Wyoming",
         "bbox": (43.572, -110.885, 43.622, -110.812),
-        "bearing": 290,
+        "bearing": 310,
         "rename": {
             "Ashley Ridge": "Upper Ashley Ridge", "Kemmerer (Upper)": "Upper Kemmerer", "Kemmerer (Lower)": "Lower Kemmerer",
             "Dicks Ditch": "Dick's Ditch", "St John's": "St. John's", "Two In The Bush (Table Rock)": "Two In The Bush",
@@ -598,7 +598,7 @@ MOUNTAINS = {
         "fast_lifts": {"Apres Vous High Speed Quad", "Teewinot High Speed Quad", "Casper Bowl High Speed Quad", "Sublette Quad Chair",
                        "Thunder Quad Chair", "Teton Lift"},
         "woods": .5, "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9),
-        "relief": True, "rocky": 5, "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
+        "relief": True, "rocky": 5, "crest": 350, "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
     },
     "silverton": {
         "name": "Silverton Mountain",

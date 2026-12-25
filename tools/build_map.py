@@ -31,7 +31,6 @@ FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height ex
 WIDTH, MARGIN = 2800, 330
 MS = 1 / 3.0                   # tree masks: pixels to a metre
 BEHIND = 35                    # metres of ground shown past the crest
-SKYLINE = 120                  # metres of ground kept behind the highest trails, when what's beyond has to go
 LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "hard",
          "expert": "expert", "freeride": "park"}
 
@@ -62,8 +61,8 @@ class Build:
         self.shape_ground()
         self.bend_picture()
         if self.cfg.get("relief") and self.squeeze() > 3:            # cliffs would be smeared flat under the ridge
-            print("ground behind the highest trails left out: it squeezed the cliffs")
-            self.shape_ground(SKYLINE); self.bend_picture()
+            print("ground behind the crest left out of the bend: it squeezed the cliffs")
+            self.bend_picture(to_crest=True)
         self.keep_runs_under_lifts()
         self.clear_trees()
         if self.cfg.get("village"): self.village()
@@ -190,7 +189,7 @@ class Build:
                 max(t["levels"], key=t["levels"].get) if t["levels"] else "none")
         self.trails, self.lifts = trails, lifts
 
-    def shape_ground(self, skyline=None):        # a grid of heights, as far as the picture reaches
+    def shape_ground(self):                      # a grid of heights, as far as the picture reaches
         cfg, dem = self.cfg, Dem()
         allr, allf = zip(*[self.ground(la, lo) for t in self.trails.values() for _, la, lo in t["parts"]])
         allr, allf = np.concatenate(allr), np.concatenate(allf)
@@ -202,15 +201,10 @@ class Build:
         if cfg.get("relief"): dem, step = Laser(dem), 2.0            # fine enough that chutes and ribs are really there
         R, F = np.meshgrid(np.arange(r0, r1, step), np.arange(f0, f1, step))
         H = blur(dem.at(*self.unground(R, F)), 1 if cfg.get("relief") else int(12 / step))
-        if skyline:                              # end the ground this far behind the highest trails
-            across = np.arange(r0, r1, 20.)
-            last = np.array([(allf - .45 * abs(allr - x)).max() for x in across])       # sloping away on both sides of the highest trails
-            last = np.convolve(np.pad(last, 12, "edge"), np.hanning(27)[1:-1] / np.hanning(27).sum(), "valid") + skyline
-            H -= np.maximum(F - np.interp(R, across, last), 0) ** 1.35 * .12
         self.allr, self.allf, self.r0, self.r1, self.f0, self.f1 = allr, allf, r0, r1, f0, f1
         self.s, self.step, self.F, self.H = s, step, F, H            # s: pixels to a metre
 
-    def bend_picture(self):
+    def bend_picture(self, to_crest=False):
         cfg, allr, allf, s, step, F, H = self.cfg, self.allr, self.allf, self.s, self.step, self.F, self.H
         self.vtop = vtop = self.up(F, H).max() + 170
         vbot = self.up(allf, self.height(allr, allf)).min() - (1500 if cfg.get("layout") else 150)      # a bend needs some to spare
@@ -222,7 +216,9 @@ class Build:
             la, lo, x, y = np.array(layout["points"]).T
             (wider, taller), (dx, dy) = layout["scale"], layout["shift"]
             src, dst = np.c_[self.plain(*self.ground(la, lo))], np.c_[x * wider + dx, y * taller + dy]
-            sky_y = (vtop - self.up(F, H).max(0)) * s
+            up = self.up(F, H)
+            if to_crest: up = np.where(F < self.crest(), up, -1e9)       # only what will be shown
+            sky_y = (vtop - up.max(0)) * s
             bent, unbent = fit_bend(src, dst, layout["size"])
             off = np.hypot(*(np.c_[bent(*src.T)] - dst).T)
             print(f"landmarks: {off.mean():.0f} px off on average, the worst are")
@@ -562,6 +558,9 @@ class Build:
         runs = np.array([(self.allf - .8 * abs(self.allr - x)).max() for x in some])         # never in front of a trail
         high = H[((away - self.f0) / step).astype(int)][:, ((some - self.r0) / step).astype(int)].T
         high = np.where(away < runs[:, None], -1e6, high - .05 * (away - runs[:, None]))     # of two ridges, rather the nearer
+        if self.cfg.get("crest"):                # no farther back than this, falling away on both sides: a peak beyond isn't the resort's
+            most = np.array([(self.allf - .45 * abs(self.allr - x)).max() for x in some]) + self.cfg["crest"]
+            high = np.where(away > np.maximum(most, runs + 20)[:, None], -1e5 - away, high)
         best, came = high[0], []                 # the highest line across that never jumps from one ridge to another
         for row in high[1:]:
             ways = np.stack([np.pad(best, 3, constant_values=-1e9)[3 + k:3 + k + len(best)] - 3 * abs(k) for k in range(-3, 4)])
