@@ -52,7 +52,7 @@ def level_ridge(there, back, crest, aim, size):
     pad = 600; xs = np.arange(-pad, size[0] + pad)
     even = lambda v: np.convolve(np.pad(v, 120, "edge"), np.ones(241) / 241, "valid")
     # today's ridge: going down each column of the bent picture, the first spot that isn't sky
-    cols, rows = np.arange(-pad, size[0] + pad + 8, 8.), np.arange(-900, size[1], 3.)
+    cols, rows = np.arange(-pad, size[0] + pad + 8, 8.), np.arange(-4500, size[1], 3.)
     px, py = back(*np.meshgrid(cols, rows))
     land = py >= np.interp(px, *crest)
     old = np.interp(xs, cols, np.where(land.any(0), rows[land.argmax(0)], rows[-1]))

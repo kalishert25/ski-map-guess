@@ -207,7 +207,7 @@ MOUNTAINS = {
     },
     "hunter": {
         "fast_lifts": {"Kaatskill Flyer", "Broadway Express", "Northern Express", "Zephyr Express"},
-        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 2400,      # back to the true summit
         "name": "Hunter Mountain",
         "place": "Hunter, New York",
         "bbox": (42.165, -74.265, 42.225, -74.185),

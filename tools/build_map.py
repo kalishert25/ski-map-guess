@@ -30,6 +30,7 @@ from terrain import blur, patches, sculpt, steepness
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
 WIDTH, MARGIN = 2800, 330
 MS = 1 / 3.0                   # tree masks: pixels to a metre
+BEHIND = 35                    # metres of ground shown past the crest
 SKYLINE = 120                  # metres of ground kept behind the highest trails, when what's beyond has to go
 LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "hard",
          "expert": "expert", "freeride": "park"}
@@ -555,6 +556,21 @@ class Build:
             col = col * (1 - (1 - floor) * near * (1 - np.asarray(bare_) / 255.))[..., None]
         return col
 
+    def crest(self):   # how far away the mountain's top is in each column of the grid: past it the back side drops away, out of sight
+        H, step = self.H, self.step; across = self.r0 + np.arange(H.shape[1]) * step
+        some, away = np.arange(across[0], across[-1], 20.), np.arange(self.f0, self.f0 + (H.shape[0] - 1) * step, 10.)
+        runs = np.array([(self.allf - .8 * abs(self.allr - x)).max() for x in some])         # never in front of a trail
+        high = H[((away - self.f0) / step).astype(int)][:, ((some - self.r0) / step).astype(int)].T
+        high = np.where(away < runs[:, None], -1e6, high - .05 * (away - runs[:, None]))     # of two ridges, rather the nearer
+        best, came = high[0], []                 # the highest line across that never jumps from one ridge to another
+        for row in high[1:]:
+            ways = np.stack([np.pad(best, 3, constant_values=-1e9)[3 + k:3 + k + len(best)] - 3 * abs(k) for k in range(-3, 4)])
+            came.append(ways.argmax(0) - 3); best = ways.max(0) + row
+        at = [int(best.argmax())]
+        for k in came[::-1]: at.append(at[-1] + int(k[at[-1]]))
+        far = np.convolve(np.pad(np.maximum(away[at[::-1]], runs), 12, "edge"), np.hanning(27)[1:-1] / np.hanning(27).sum(), "valid")
+        return np.interp(across, some, np.maximum(far, runs)) + BEHIND
+
     def paint_ground(self, col):   # far to near, so ridges hide what is behind them
         cfg, layout, r0, f0, s, step, H = self.cfg, self.layout, self.r0, self.f0, self.s, self.step, self.H
         width, tall = WIDTH, self.HEIGHT
@@ -565,13 +581,16 @@ class Build:
         xs = np.arange(WIDTH); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
         b = cj.astype(int); v = cj - b
         deep = 20 if cfg.get("relief") else 8    # pixels painted for each row, to reach the next one; steep faces need more
+        end = self.crest()[b] if layout else np.full(WIDTH, np.inf)      # a layout puts the top trails at the skyline
         for i in range(H.shape[0] - 1, -1, -1):
+            shown = f0 + i * step < end
+            if not shown.any(): continue
             h = H[i, b] * (1 - v) + H[i, b + 1] * v
             y = (self.vtop - self.up(f0 + i * step, h)) * s
             c = col[i, b] * (1 - v)[:, None] + col[i, b + 1] * v[:, None]
             y = np.floor(y).astype(int)
             for k in range(deep):
-                ok = (y + k >= 0) & (y + k < tall)
+                ok = shown & (y + k >= 0) & (y + k < tall)
                 img[y[ok] + k, xs[ok]] = c[ok]
                 seen[y[ok] + k, xs[ok]] = f0 + i * step
         if layout:
@@ -581,13 +600,15 @@ class Build:
             i, j = y.astype(int), x.astype(int); u, v = (x - j)[..., None], (y - i)[..., None]
             img = img[i, j] * (1-u) * (1-v) + img[i, j+1] * u * (1-v) + img[i+1, j] * (1-u) * v + img[i+1, j+1] * u * v
             seen, self.across = seen[i, j], r0 + x / s
+            sky = np.clip(np.arange(tall) / tall * 1.8, 0, 1)[:, None, None]
+            img = np.where(np.isnan(seen)[..., None], np.array([126, 172, 208.]) + np.array([100, 66, 37.]) * sky, img)
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
         crisp = round(min(110, (.75 - s) * 453)) if cfg.get("relief") else 0
         if crisp > 0: im = im.filter(ImageFilter.UnsharpMask(2.2, crisp, 0))         # small ribs get lost on a big mountain
         self.im, self.seen, self.width, self.tall = im, seen, width, tall
 
     def paint_roads(self):   # what lies on the ground: roads, parking, ponds
-        cfg, flat, s, width, tall = self.cfg, self.flat, self.s, self.width, self.tall
+        cfg, flat, s, seen, width, tall = self.cfg, self.flat, self.s, self.seen, self.width, self.tall
         if not flat: return
         large = self.im.resize((width * 2, tall * 2), Image.BICUBIC); d = ImageDraw.Draw(large)
         def trace(r, f):                         # with extra points, to follow the ground
@@ -622,7 +643,9 @@ class Build:
                     if spot[int(c), int(a)] and spot[int(c) - 5, int(a)] and self.dice.random() < .62:
                         x, y = map(float, self.screen(r.min() + a, f.min() + c))
                         d.rectangle([x * 2 - 2, y * 2 - 3, x * 2 + 1, y * 2 + 2], fill=self.dice.choice(CARS))
-        self.im = large.resize((width, tall), Image.BOX)
+        im = large.resize((width, tall), Image.BOX)
+        if self.layout: im.paste(self.im, mask=Image.fromarray(np.isnan(seen)))              # roads end where they go over the top
+        self.im = im
 
     def plant_trees(self):
         cfg, layout, im, props, r0, r1, f0, f1 = self.cfg, self.layout, self.im, self.props, self.r0, self.r1, self.f0, self.f1
@@ -693,7 +716,7 @@ class Build:
             sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
             up_hill = min(1, max(0, (float(self.height(a, c)) - h0) / (h1 - h0)))
             z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
-            if rnd.random() < (c - back) / 260: kind = "far"
+            if rnd.random() < (c - back) / 260 and not layout: kind = "far"
             elif up_hill > cfg.get("firs", 2) or mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
             else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
             n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
