@@ -3,20 +3,20 @@
   const MISS = 5000, SKIP = 15000, TRIES = 3, REACH = 16, NEAR = .5; // ms, ms, guesses, click radius in px, degrees
   const LENGTH_BIAS = 0.5; // how much longer trails are favoured: 0 = not at all, 0.5 = 4x as long is about 2x as likely, 1 = about 4x
   const LEVELS = { easy: 'Easier', mid: 'More difficult', mid2: 'Advanced intermediate', hard: 'Most difficult', expert: 'Expert', triple: 'Extreme', park: 'Freestyle', none: 'Unrated' };
-  const DIAMONDS = (...xs) => `<path d="${xs.map(x => `M${x} 2.2l6.1 7.8-6.1 7.8-6.1-7.8z`).join('')}"/>`; // one shape, so only its outside is outlined
-  const SYMBOLS = { // [width, shape], all 20 tall
-    easy: [20, '<circle cx="10" cy="10" r="8.5"/>'],
-    mid: [20, '<rect x="2" y="2" width="16" height="16"/>'],
-    mid2: [24, '<path d="M2 2h12v4h8v12h-12v-4h-8z"/>'], // two squares, the second a step lower
+  const DIAMONDS = (...xs) => xs.map(x => `M${x} 2.2l6.1 7.8-6.1 7.8-6.1-7.8z`).join(''); // one shape, so only its outside is outlined
+  const SYMBOLS = { // [width, outline], all 20 tall
+    easy: [20, 'M1.5 10a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0z'],
+    mid: [20, 'M2 2h16v16h-16z'],
+    mid2: [24, 'M2 2h12v4h8v12h-12v-4h-8z'], // two squares, the second a step lower
     hard: [16, DIAMONDS(8)],
     expert: [25, DIAMONDS(8, 17)],
     triple: [34, DIAMONDS(8, 17, 26)],
-    park: [30, '<rect x="1.5" y="3" width="27" height="14" rx="7"/>'],
+    park: [30, 'M8.5 3h13a7 7 0 0 1 0 14h-13a7 7 0 0 1 0-14z'],
   };
   const symbol = level => {
     if (!SYMBOLS[level]) return '';
     const [w, shape] = SYMBOLS[level];
-    return `<svg class="symbol ${level}" viewBox="0 0 ${w} 20" width="${w}" height="20" aria-hidden="true">${shape}</svg>`;
+    return `<svg class="symbol ${level}" viewBox="0 0 ${w} 20" width="${w}" height="20" aria-hidden="true"><path d="${shape}"/></svg>`;
   };
   const STORE = 'name-that-trail';
   const $ = id => document.getElementById(id);
@@ -35,6 +35,8 @@
   if (lines) { svg.append($('trails')); $('trails').style.visibility = 'hidden'; } // out of the way of the zoom, but still styled
   let mode = 'trails', scenery = []; // or 'lifts': then the lifts take the trails' place in the round, and the trails are only scenery
   let map, trails, view = { x: 0, y: 0, k: 1 }, fitK = 1;
+  let busy = 1; // how slim lines and names start out: under 1 on a mountain with many trails, or a small screen
+  const slim = () => busy + (1 - busy) * Math.min(1, Math.max(0, (view.k / fitK - 1) / 2)); // full size from three times closer
   const el = (tag, attrs, parent) => {
     const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const a in attrs) n.setAttribute(a, attrs[a]);
@@ -105,7 +107,11 @@
     const lifts = mode === 'lifts' ? liftsOf(m) : [];
     for (const l of m.lifts) {
       if (lifts.some(t => t.parts.some(p => p.pts === l.pts))) continue;
-      el('path', { d: path(l.pts), class: 'lift' }, $('lifts'));
+      const [low, high] = l.pts[0][1] > l.pts.at(-1)[1] ? [l.pts[0], l.pts.at(-1)] : [l.pts.at(-1), l.pts[0]];
+      const spot = p => `M${p.join(' ')}h.01`; // a square where it starts and a dot at the top
+      for (const edge of [' edge', ''])
+        for (const [d, end] of [[path(l.pts), ''], [spot(low), ' end base'], [spot(high), ' end']])
+          el('path', { d, class: `lift${end}${edge}` }, $('lifts'));
       if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
     }
     const add = list => list.map(t => {
@@ -146,20 +152,23 @@
   // not on the graphics card: there, a canvas that isn't showing saves its drawing up and does it all in one go
   const penFor = canvas => canvas.getContext('2d', { willReadFrequently: true });
   let [sheet, back] = document.querySelectorAll('.names'), pen = penFor(sheet);
-  const style = getComputedStyle(document.documentElement), family = style.fontFamily;
+  const style = getComputedStyle(document.documentElement), family = style.getPropertyValue('--map-font');
   const card = new URLSearchParams(location.search).get('names') !== '2d' && window.glNames?.($('glNames'), family); // ?names=2d: the plain canvas, to compare
   let shown = 0; // the text size on the graphics card now, 0 when there are no names on it
   let stale = true; // the names have moved since the graphics card was told where they are
   $('glNames').addEventListener('ready', () => card.draw(view));
-  const ink = kind => ({ lift: '#8d1d16', cable: '#8d1d16', none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
+  const ink = kind => ({ lift: style.getPropertyValue('--cable'), cable: style.getPropertyValue('--cable'), none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
     || style.getPropertyValue(`--${kind === 'expert' || kind === 'triple' ? 'hard' : kind === 'mid2' ? 'mid' : kind}`);
   let names = [], taken = [], sized = 0, drawn = null, pause, job; // taken: the space in use; sized: text size it was laid out for
   function addName(text, pts, kind) {
-    const ends = [0], lift = kind === 'lift', weight = lift ? 400 : 600;
+    const ends = [0], lift = kind === 'lift', weight = 900, mark = SYMBOLS[kind], MARK = .9; // its rating symbol comes first, this tall
     for (let i = 1; i < pts.length; i++) ends.push(ends[i - 1] + gap(pts[i - 1], pts[i]));
     pen.font = `${weight} 100px ${family}`;
-    const upTo = [...text].map((_, i, all) => pen.measureText(all.slice(0, i + 1).join('')).width / 100);
-    names.push({ text, pts, ends, lift, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .9 : 1, placed: 0 });
+    text = text.toUpperCase();
+    const from = mark ? mark[0] / 20 * MARK : 0;
+    const upTo = [...(mark ? ' ' + text : text)].map((_, i, all) => from + pen.measureText(all.slice(0, i + 1).join('')).width / 100 + (i + 1) * .03);
+    if (mark) { text = `\n ${text}`; upTo.unshift(from); } // the line break stands for the symbol
+    names.push({ text, shape: mark && { level: kind, wide: mark[0], d: mark[1], tall: MARK }, pts, ends, lift, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .92 : 1, placed: 0 });
   }
   function along({ pts, ends }, d) { // the point this far down the line, carrying straight on past either end
     let lo = 1, hi = pts.length - 1;
@@ -242,19 +251,19 @@
     };
     run();
   }
-  const textSize = () => Math.min(16, 11 * Math.sqrt(view.k / fitK)) / view.k; // the names nearly keep their size on screen
+  const textSize = () => Math.min(15, 9.5 * Math.sqrt(slim() * view.k / fitK)) / view.k; // the names nearly keep their size on screen
   function resizeNames() { // while zooming: every name stays at its spot, and looks for the best one on the next pause
     const px = textSize();
     if (!shown || px === shown) return;
     for (const name of names) setLabel(name, px * name.size, true);
-    card.set(names, view.k); shown = px; sized = 0; stale = true;
+    card.set(names, view.k, slim()); shown = px; sized = 0; stale = true;
   }
   function* redraw() { // gives the number of letters drawn in each step
     const px = textSize();
     if (px !== sized) { sized = px; taken = []; for (const name of names) name.placed = 0; }
     for (const name of names) if (name.placed !== px) { setLabel(name, px * name.size); name.placed = px; stale = true; yield 0; }
     if (card) {
-      if (stale) { card.set(names, view.k); card.draw(view); stale = false; shown = px; }
+      if (stale) { card.set(names, view.k, slim()); card.draw(view); stale = false; shown = px; }
       return;
     }
 
@@ -275,17 +284,20 @@
     function* write(list) {
       next.setTransform(1, 0, 0, 1, 0, 0);
       for (const { cut, lift } of list) if (cut) {
-        next.lineWidth = (lift ? 3 : 6) * dpr;
+        next.lineWidth = (lift ? 5 : 7.2) * slim() * dpr;
         next.beginPath(); for (const [x, y] of cut) next.lineTo(X(x), Y(y)); next.stroke();
       }
-      for (const { letters, em, weight, color } of list) {
+      for (const { letters, em, weight, color, shape } of list) {
         const size = em * k * dpr;
         next.font = `${weight} ${size}px ${family}`; next.fillStyle = color; next.lineWidth = size * .28;
         for (const pass of ['strokeText', 'fillText'])
           for (const { ch, at, turn } of letters) {
             const c = Math.cos(turn), d = Math.sin(turn);
             next.setTransform(c, d, -d, c, X(at[0]), Y(at[1]));
-            next[pass](ch, 0, size * .35);
+            if (ch !== '\n') { next[pass](ch, 0, size * .35); continue; }
+            const s = shape.tall * size / 20; // the symbol, in a box 20 tall
+            next.save(); next.scale(s, s); next.translate(-shape.wide / 2, -10); next.lineWidth = size * .28 / s;
+            next[pass === 'fillText' ? 'fill' : 'stroke'](new Path2D(shape.d)); next.restore();
           }
         yield letters.length;
       }
@@ -313,6 +325,7 @@
     const hold = (v, start, size, len) => len <= size ? start + (size - len) / 2 : Math.min(start, Math.max(start + size - len, v));
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
     world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+    view.slim = slim(); world.style.setProperty('--slim', view.slim);
     if (lines) lines.draw(view);
     rest();
     if (card) { resizeNames(); card.draw(view); }
@@ -325,6 +338,7 @@
   function fit() {
     const b = insets();
     fitK = view.k = Math.min(b.w / map.width, b.h / map.height);
+    busy = Math.max(.5, Math.min(1, Math.sqrt(60 / map.trails.filter(t => t.name).length)) * Math.min(1, Math.sqrt(map.width * fitK / 900)));
     if (!['play', 'daily', 'steep'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
     view.x = b.l + (b.w - map.width * view.k) / 2; view.y = b.t;
     draw();

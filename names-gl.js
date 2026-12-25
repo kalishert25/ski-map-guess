@@ -55,22 +55,26 @@ window.glNames = (canvas, family) => {
     pen.fillRect(0, 0, 16, 16); // plain white, for the gaps in the lines
     cells = new Map(); next = { x: 24, y: 0 }; changed = true;
   }
-  function cell(ch, weight, outline) {
-    const key = ch + weight + outline;
+  function cell(ch, weight, outline, shape) { // shape: the rating symbol drawn in place of a line break
+    const mark = ch === '\n', key = (mark ? shape.level : ch) + weight + outline;
     let c = cells.get(key);
     if (c) return c;
     pen.font = `${weight} ${em}px ${family}`;
-    const wide = Math.ceil(pen.measureText(ch).width + 2 * PAD * em), tall = Math.ceil((TOP + BOTTOM) * em);
+    const wide = Math.ceil((mark ? shape.wide / 20 * shape.tall * em : pen.measureText(ch).width) + 2 * PAD * em), tall = Math.ceil((TOP + BOTTOM) * em);
     if (next.x + wide > sheet.width) next = { x: 0, y: next.y + tall + 8 };
     const { x, y } = next;
     pen.lineWidth = em * .28;
-    pen[outline ? 'strokeText' : 'fillText'](ch, x + wide / 2, y + TOP * em);
+    if (mark) { // as high as the middle of the letters
+      const s = shape.tall * em / 20;
+      pen.save(); pen.translate(x + wide / 2, y + (TOP - .35) * em); pen.scale(s, s); pen.translate(-shape.wide / 2, -10);
+      pen.lineWidth /= s; pen[outline ? 'stroke' : 'fill'](new Path2D(shape.d)); pen.restore();
+    } else pen[outline ? 'strokeText' : 'fillText'](ch, x + wide / 2, y + TOP * em);
     c = { uv: [x, y, x + wide, y + tall].map(v => v / 2048), w: wide / em / 2, h: tall / em / 2 };
     cells.set(key, c); next.x += wide + 8; changed = true;
     return c;
   }
 
-  function set(names, k) { // where everything goes, in the map's own units; k: the zoom it was laid out for
+  function set(names, k, slim = 1) { // where everything goes, in the map's own units; k: the zoom it was laid out for, slim: how wide the lines are, 1 being full
     if (scale !== (devicePixelRatio || 1)) freshSheet();
     const total = names.reduce((n, { cut, letters }) => n + (cut ? cut.length - 1 : 0) + letters.length * 2, 0);
     const data = new Float32Array(total * FLOATS), white = [1, 1, 1], blank = [4, 4, 12, 12].map(v => v / 2048);
@@ -82,17 +86,17 @@ window.glNames = (canvas, family) => {
     for (const { cut, lift } of names) if (cut)
       for (let j = 1; j < cut.length; j++) {
         const [ax, ay] = cut[j - 1], [bx, by] = cut[j], long = Math.hypot(bx - ax, by - ay) || 1;
-        stamp((ax + bx) / 2, (ay + by) / 2, (bx - ax) / long, (by - ay) / long, long / 2 + .3 / k, (lift ? 1.5 : 3) / k, blank, white);
+        stamp((ax + bx) / 2, (ay + by) / 2, (bx - ax) / long, (by - ay) / long, long / 2 + .3 / k, (lift ? 2.5 : 3.6) * slim / k, blank, white);
       }
-    for (const { letters, em: size, weight, color } of names) {
+    for (const { letters, em: size, weight, color, shape } of names) {
       const rgb = [1, 3, 5].map(at => parseInt(color.trim().slice(at, at + 2), 16) / 255), drop = ((BOTTOM - TOP) / 2 + .35) * size;
       for (const outline of [true, false])
         for (const { ch, at, turn } of letters) {
-          const c = Math.cos(turn), s = Math.sin(turn), g = cell(ch, weight, outline);
+          const c = Math.cos(turn), s = Math.sin(turn), g = cell(ch, weight, outline, shape);
           stamp(at[0] - s * drop, at[1] + c * drop, c, s, g.w * size, g.h * size, g.uv, outline ? white : rgb);
         }
     }
-    count = total; last = [names, k];
+    count = total; last = [names, k, slim];
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     if (changed) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.generateMipmap(gl.TEXTURE_2D); changed = false;

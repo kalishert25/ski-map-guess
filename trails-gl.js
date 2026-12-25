@@ -10,23 +10,27 @@ window.glTrails = canvas => {
   const VERTEX = `#version 300 es
     layout(location=0) in vec2 spot; layout(location=1) in vec2 bend; layout(location=2) in vec2 ahead;
     layout(location=3) in float side; layout(location=4) in float past; layout(location=5) in float far;
-    uniform vec3 view; uniform vec2 win; uniform float reach; out vec2 off; out float along;
+    layout(location=6) in vec3 ends;
+    uniform vec3 view; uniform vec2 win; uniform float reach; out vec2 off; out float along; out vec3 tips;
     void main() {
       vec2 at = spot * view.z + view.xy + (bend * side + ahead * past) * reach;
-      off = vec2(past, side) * reach; along = far * view.z + past * reach;
+      off = vec2(past, side) * reach; along = far * view.z + past * reach; tips = vec3(ends.x * view.z, ends.yz);
       gl_Position = vec4(at.x / win.x * 2. - 1., 1. - at.y / win.y * 2., 0, 1);
     }`;
   const FRAGMENT = `#version 300 es
-    precision highp float; in vec2 off; in float along; out vec4 color;
-    uniform vec4 paint; uniform float wide, inner, dpr; uniform vec2 dash; uniform bool plain;
+    precision highp float; in vec2 off; in float along; in vec3 tips; out vec4 color;
+    uniform vec4 paint; uniform float wide, inner, dpr, room; uniform vec2 dash; uniform bool plain;
     float cover(float w, float d) { return clamp((w / 2. - d) * dpr + .5, 0., 1.); }
     void main() {
       float d = length(off), a = 1.;
       if (dash.y > 0.) { float m = mod(along + dash.y / 2., dash.x + dash.y) - dash.y / 2.; d = length(vec2(max(0., max(-m, m - dash.x)), off.y)); }
+      float cut = min(room, tips.x * .2), before = tips.y * cut - along, after = along - tips.x + tips.z * cut; // stop short of other trails
+      if (tips.y > 0. && before > 0.) d = max(d, length(vec2(before, off.y)));
+      if (tips.z > 0. && after > 0.) d = max(d, length(vec2(after, off.y)));
       if (!plain) a = cover(wide, d) * (inner > 0. ? 1. - cover(inner, d) : 1.);
       color = vec4(paint.rgb, 1.) * paint.a * a;
     }`;
-  const FLOATS = 9;
+  const FLOATS = 12, ROOM = 8; // how far a line stops from a junction with another trail, in pixels
   let program, at, trails = [], ribbons = null, waiting = 0, view = null;
 
   function setUp() {
@@ -37,9 +41,9 @@ window.glTrails = canvas => {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
     gl.useProgram(program);
-    at = Object.fromEntries(['view', 'win', 'reach', 'paint', 'wide', 'inner', 'dpr', 'dash', 'plain'].map(n => [n, gl.getUniformLocation(program, n)]));
+    at = Object.fromEntries(['view', 'win', 'reach', 'paint', 'wide', 'inner', 'dpr', 'dash', 'plain', 'room'].map(n => [n, gl.getUniformLocation(program, n)]));
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    [2, 2, 2, 1, 1, 1].reduce((from, n, i) => {
+    [2, 2, 2, 1, 1, 1, 3].reduce((from, n, i) => {
       gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, from * 4);
       return from + n;
     }, 0);
@@ -47,14 +51,14 @@ window.glTrails = canvas => {
     return true;
   }
 
-  function ribbon(out, pts) {
+  function ribbon(out, pts, stops) { // stops: whether each end meets another trail
     pts = pts.filter((p, i) => !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
     if (pts.length < 2) return;
     const ways = pts.slice(1).map((p, i) => { const x = p[0] - pts[i][0], y = p[1] - pts[i][1], n = Math.hypot(x, y); return [x / n, y / n, n]; });
-    const first = out.length;
+    const first = out.length, tips = [ways.reduce((n, w) => n + w[2], 0), ...stops.map(Number)];
     let far = 0;
     const pair = ([x, y], bend, way, past) => {
-      const l = [x, y, ...bend, way[0], way[1], -1, past, far], r = [x, y, ...bend, way[0], way[1], 1, past, far];
+      const l = [x, y, ...bend, way[0], way[1], -1, past, far, ...tips], r = [x, y, ...bend, way[0], way[1], 1, past, far, ...tips];
       if (out.length > first && past < 0) out.push(...out.slice(-FLOATS), ...l); // a new stretch: jump there without drawing
       out.push(...l, ...r);
     };
@@ -69,11 +73,16 @@ window.glTrails = canvas => {
     }
   }
   function set(list) {
-    const data = [];
-    trails = list.map(({ g, parts }) => ({ g, parts: parts.map(p => {
-      const from = data.length / FLOATS; ribbon(data, p.area ? [...p.pts, p.pts[0]] : p.pts);
+    const data = [], owners = new Map(); // which trails pass each point
+    for (const { name, g, parts } of list) for (const p of parts) for (const q of p.pts) {
+      const key = String(q); if (!owners.has(key)) owners.set(key, new Set());
+      owners.get(key).add(name || g);
+    }
+    const meets = ({ name, parts }, p, q) => owners.get(String(q)).size > 1 && !parts.some(o => o !== p && o.pts.some(r => String(r) === String(q)));
+    trails = list.map(t => ({ g: t.g, parts: t.parts.map(p => {
+      const from = data.length / FLOATS; ribbon(data, p.area ? [...p.pts, p.pts[0]] : p.pts, p.area ? [false, false] : [p.pts[0], p.pts.at(-1)].map(q => meets(t, p, q)));
       const mid = data.length / FLOATS;
-      if (p.area) for (const [x, y] of p.pts) data.push(x, y, 0, 0, 0, 0, 0, 0, 0);
+      if (p.area) for (const [x, y] of p.pts) data.push(x, y, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
       return { from, count: mid - from, mid, corners: p.area ? p.pts.length : 0 };
     }) }));
     ribbons = new Float32Array(data); gl.bufferData(gl.ARRAY_BUFFER, ribbons, gl.STATIC_DRAW);
@@ -103,7 +112,7 @@ window.glTrails = canvas => {
     const dpr = devicePixelRatio || 1, w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-    gl.uniform3f(at.view, v.x, v.y, v.k); gl.uniform2f(at.win, innerWidth, innerHeight); gl.uniform1f(at.dpr, dpr);
+    gl.uniform3f(at.view, v.x, v.y, v.k); gl.uniform2f(at.win, innerWidth, innerHeight); gl.uniform1f(at.dpr, dpr); gl.uniform1f(at.room, ROOM * v.slim);
     let moving = false;
     for (const t of trails) {
       if (t.g.classList.contains('reveal')) { look(t); moving = true; } // it pulses
@@ -119,9 +128,9 @@ window.glTrails = canvas => {
           gl.stencilFunc(gl.EQUAL, 1, 1); gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO); gl.drawArrays(gl.TRIANGLE_FAN, p.mid, p.corners);
           gl.disable(gl.STENCIL_TEST);
         }
-        gl.uniform1i(at.plain, 0); paint(l.paint); gl.uniform1f(at.wide, l.wide); gl.uniform1f(at.reach, l.wide / 2 + 1);
-        gl.uniform1f(at.inner, edge && t.opacity < 1 && !t.looks[i + n].dash[1] ? t.looks[i + n].wide : 0); // no white showing through a faded line
-        gl.uniform2f(at.dash, ...l.dash);
+        gl.uniform1i(at.plain, 0); paint(l.paint); gl.uniform1f(at.wide, l.wide * v.slim); gl.uniform1f(at.reach, l.wide * v.slim / 2 + 1);
+        gl.uniform1f(at.inner, edge && t.opacity < 1 && !t.looks[i + n].dash[1] ? t.looks[i + n].wide * v.slim : 0); // no white showing through a faded line
+        gl.uniform2f(at.dash, ...l.dash.map(d => d * v.slim));
         gl.drawArrays(gl.TRIANGLE_STRIP, p.from, p.count);
       });
     }
