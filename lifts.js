@@ -134,4 +134,7 @@ window.LIFTS = {
     'Eagle\u2019s Rest': ['Quad', 2019, 'Skytrac', 1584, 281, 4, 'It was the first lift in Wyoming made by a company called Skytrac. It\u2019s squeezed in between two gondolas, the Bridger and the Sweetwater.'],
     'Sweetwater Gondola': ['Gondola for 8', 2016, 'Doppelmayr', 4339, 1275, 7.5, 'It stops partway at Solitude Station, which has its own beginner area up on the mountain. So first-timers can ride a gondola to their lesson.'],
   },
+  silverton: {
+    'The Chairlift': ['Double', 2001, 'Yan', null, 1900, null, 'It\u2019s the only lift on the whole mountain, and it\u2019s secondhand. The owner got it from Mammoth Mountain in California, which was getting rid of it. It has no safety bar.'], // climb: silvertonmountain.com; coloradosun.com, Feb 2023
+  },
 };

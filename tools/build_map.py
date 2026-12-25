@@ -625,6 +625,28 @@ MOUNTAINS = {
         "woods": .5, "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9), "snow": .45,
         "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
     },
+    "silverton": {
+        "name": "Silverton Mountain",
+        "place": "Silverton, Colorado",
+        "bbox": (37.853, -107.690, 37.899, -107.633),
+        "bearing": 172,                             # along the ridge, so the runs down both sides of it show
+        # checked against the photo maps on the resort's site, which rate nothing: it's all advanced and expert
+        "rename": {"Spiltski": "Splitski", "The grande": "The Grande", "ski trail to base": "", "Ski to base": ""},
+        "ways": {198246802: "The Chairlift", 391091449: "1/4 Track"},     # OSM has two called 1/2 Track; this is the one beside Splitski
+        "skip_ways": {391115645},                   # the outline of The Lake, a flat basin and not a run
+        "glades": set(),
+        # OSM's own lines, which the download leaves out because of how they're tagged
+        "add": [("Billboard #2", "expert", [(37.86825, -107.65471), (37.86872, -107.65523), (37.86908, -107.65548), (37.86932, -107.65606),
+                                            (37.86966, -107.65671), (37.86993, -107.65712), (37.87008, -107.65772), (37.87036, -107.65808)]),
+                ("String", "expert", [(37.88585, -107.6542), (37.8865, -107.65463), (37.88778, -107.65484), (37.88837, -107.65512), (37.88899, -107.65541)]),
+                ("Rope Dee Dope #4", "expert", [(37.86949, -107.65448), (37.86952, -107.65413), (37.8696, -107.65386), (37.86988, -107.65317),
+                                                (37.87004, -107.65287), (37.87036, -107.65237)]),
+                ("Rope Dee Dope #3", "expert", [(37.8703, -107.65456), (37.87028, -107.65413), (37.87026, -107.6539), (37.87034, -107.65344),
+                                                (37.87047, -107.65285), (37.8706, -107.65236)])],
+        "levels": dict.fromkeys(["The Grande", "Gnar Couloir", "Fat Guy", "Hell's Gate", "The Maze"], "expert"),
+        "woods": .5, "trees": (9, 1.05), "evergreens": (.8, 1), "forest": (.92, .9), "fill": 20,
+        "relief": .95, "widths": True, "heights": 2, "village": True,
+    },
 }
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -1284,6 +1306,41 @@ def paint_ribs(im, chutes, keep, steep):
     return x0, y0, want
 
 
+def sculpt(H, step, light, runs, strength):
+    """Colors bare ground by its real shape, from fine laser heights: rock where it's steep, snow lying in the hollows between ribs, lit
+    from one side with the shadows that ridges and ribs throw. `runs` is 1 along the trails, which stay snow. Gives a color for each spot."""
+    soft = lambda a, m: blur(a, max(1, round(m / step)))
+    ease = lambda a, lo, hi: (lambda k: k * k * (3 - 2 * k))(np.clip((a - lo) / (hi - lo), 0, 1))
+    gy, gx = np.gradient(H, step); steep = np.degrees(np.arctan(np.hypot(gx, gy))); up_ = np.sqrt(gx**2 + gy**2 + 1)
+    facing = lambda v: (-gx * v[0] - gy * v[1] + v[2]) / up_ / np.linalg.norm(v)
+    near, wide = H - soft(H, 7), H - soft(H, 22)                 # above 0 on a rib, below 0 in a gully
+    dark = np.zeros(H.shape); flat = math.hypot(light[0], light[1])
+    for k in range(1, 90):                                       # is there higher ground toward the light?
+        far = (k + k * k / 60) * step; i, j = round(far * light[1] / flat / step), round(far * light[0] / flat / step)
+        edge = np.full(H.shape, -1e9)
+        a, b = np.s_[max(0, -i):H.shape[0] - max(0, i)], np.s_[max(0, -j):H.shape[1] - max(0, j)]
+        edge[a, b] = H[max(0, i):H.shape[0] - max(0, -i), max(0, j):H.shape[1] - max(0, -j)]
+        dark = np.maximum(dark, np.clip((edge - H - far * light[2] / flat) / (1.5 + far * .06), 0, 1))
+    sun = np.clip(facing(light), 0, 1) * (1 - soft(dark, 2) * .9)
+    side = np.clip(facing((-.75, -.45, .38)), 0, 1)              # the sky's light, low from the left, shows the ribs inside a shadow
+    hollow = np.clip(-near / 2.2, 0, 1) * .45 + np.clip(-wide / 9, 0, 1) * .55; rib = np.clip(near / 2.2, 0, 1) * .5 + np.clip(wide / 9, 0, 1) * .5
+
+    rng = np.random.default_rng(7); Y, X = np.mgrid[0:H.shape[0], 0:H.shape[1]].astype(float) * step; noise = lambda *size: cloud(rng, X, Y, *size)
+    grain = .5 * noise(9, 9) + .3 * noise(4.5, 4.5) + .2 * noise(30, 30)
+    rock = ease(steep + 14 * rib - 15 * hollow + (grain - .5) * 15, 40, 48) * (1 - ease(runs, .15, .7))
+    shelf = np.abs(((H + 5 * noise(60, 60) + 2 * noise(14, 14)) / 13) % 1 - .5) * 2      # level beds, with snow lying along some of them
+    rock = rock * (1 - .75 * ease(shelf, .80, .97) * ease(noise(38, 38), .42, .62))
+    tilt = np.clip(near / 1.6, -1, 1) * .5 + np.clip(wide / 8, -1, 1) * .5
+    snow = np.clip(.02 + .72 * sun ** 1.25 + .30 * side + .20 * tilt - .16 * hollow, 0, 1)[..., None]
+    snow = np.where(snow < .5, np.array([112, 143, 194.]) + (np.array([190, 210, 232.]) - np.array([112, 143, 194.])) * snow * 2,
+                    np.array([190, 210, 232.]) + (np.array([253, 254, 254.]) - np.array([190, 210, 232.])) * (snow * 2 - 1))
+    streak = .6 * noise(3.2, 3.2) + .4 * noise(7, 7)              # cracks and faces too small for the laser
+    lit = np.clip(-.10 + .42 * sun + .50 * side ** 1.6 + .30 * tilt + (streak - .5) * .55, 0, 1)[..., None]
+    stone = np.array([22, 35, 70.]) * (1 - lit) + np.array([138, 152, 182.]) * lit
+    rock = (rock * strength)[..., None]
+    return snow * (1 - rock) + stone * rock
+
+
 def paint_cliffs(im, outline, bands, seed, layered=False):
     """Paints a rocky face onto the slope, before any trees: cool shade under a bright lip, and bare rock along `bands`
     (half its width, line), broken up by snow and by chutes running down through it. All in pixels of the picture. Gives where
@@ -1399,8 +1456,10 @@ def build(mid):
     f0, f1 = allf.min() - cfg.get("foreground", margin * 1.6), allf.max() + cfg.get("backdrop", margin * 3)
     s = WIDTH / (r1 - r0)
     step = 6.0 if s < 1.15 else 3.0          # finer ground for smaller mountains
+    relief = cfg.get("relief")               # carve the ground itself from laser heights, so chutes and ribs are really there
+    if relief: dem, step = Laser(dem), 2.0
     R, F = np.meshgrid(np.arange(r0, r1, step), np.arange(f0, f1, step))
-    H = blur(dem.at(*unground(R, F)), int(12 / step))
+    H = blur(dem.at(*unground(R, F)), 1 if relief else int(12 / step))
 
     def height(r, f):
         i = np.clip((np.asarray(f) - f0) / step, 0, H.shape[0] - 1.01)
@@ -1748,6 +1807,12 @@ def build(mid):
         dim = 1 - np.clip(((-tx * light[0] - ty * light[1] + light[2]) / np.sqrt(tx**2 + ty**2 + 1) - .35) / .6, 0, 1)
         dim = (np.clip((slope - 28) / 18, 0, 1) * (.25 + .75 * dim) * cfg.get("steep", 0))[..., None]
         col = col * (1 - dim) + np.array([108, 138, 186.]) * dim
+    if relief:
+        runs = Image.new("L", H.shape[::-1]); d = ImageDraw.Draw(runs)       # snow stays on every trail
+        for t in trails.values():
+            for area, la, lo in t["parts"]:
+                if not area: d.line([(float((a - r0) / step), float((c - f0) / step)) for a, c in zip(*ground(la, lo))], fill=255, width=round(16 / step), joint="curve")
+        col = sculpt(H, step, light, np.asarray(runs.filter(ImageFilter.GaussianBlur(6 / step))) / 255., relief)
     tone, floor = cfg.get("forest", (1, 1))      # brightness of the trees, and of the snow under them
     if floor != 1:
         open_ = Image.fromarray(cut if woods is None else np.maximum(cut, (255 * (1 - woods)).astype("u1"))).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
@@ -1764,7 +1829,7 @@ def build(mid):
         y = (vtop - up(f0 + i * step, h)) * s
         c = col[i, b] * (1 - v)[:, None] + col[i, b + 1] * v[:, None]
         y = np.floor(y).astype(int)
-        for k in range(8):
+        for k in range(cfg.get("fill", 8)):      # deep enough to close the gap to the next row; steep faces need more
             ok = (y + k >= 0) & (y + k < HEIGHT)
             img[y[ok] + k, xs[ok]] = c[ok]
             seen[y[ok] + k, xs[ok]] = f0 + i * step
