@@ -1,6 +1,6 @@
 # Mountain settings
 
-Each entry in `MOUNTAINS` (`tools/build_map.py`). Coordinates are `(lat, lon)`. Trail names in every setting except
+Each entry in `MOUNTAINS` (`tools/mountains.py`). Coordinates are `(lat, lon)`. Trail names in every setting except
 `rename`'s keys are the final, corrected ones. Read existing entries for working examples.
 
 ## Required
@@ -10,7 +10,7 @@ Each entry in `MOUNTAINS` (`tools/build_map.py`). Coordinates are `(lat, lon)`. 
 | `name`, `place` | Shown in the menu, e.g. "Belleayre Mountain", "Highmount, New York" |
 | `bbox` | `(south, west, north, east)` |
 | `bearing` | Compass direction you look, base to summit |
-| `rename` | `{OSM name: correct name}`, for trails and lifts. `""` keeps it drawn but unnamed |
+| `rename` | `{OSM name: correct name}`, for trails and lifts. `""` keeps it drawn but unnamed. Never use `""` as the OSM name: it matches everything without a name. To name one unnamed lift or trail, use `ways` |
 | `skip_ways` | OSM ids to leave out entirely, trails or lifts |
 | `glades` | Names to treat as glades when neither the name nor OSM says so |
 
@@ -40,7 +40,8 @@ Things that catch people out:
   rating is that of most of its length, unless `levels` sets it.
 - Don't use `ways` and `split` on the same id: `ways` is applied afterwards and would rename both halves.
 - With `mixed`, a piece's own rating beats `levels`. Correct pieces through `way_levels`.
-- OSM `advanced` is a single black diamond (`hard`), `expert` a double.
+- OSM `advanced` is a single black diamond (`hard`), `expert` a double. `extreme` comes out unrated: set it in `levels`.
+- `add` marks a trail "estimated position", even when its points are OSM's own.
 
 ## Look
 
@@ -49,7 +50,7 @@ Things that catch people out:
 | `trees` | `(spacing, size)`; lower spacing is denser | `(19, 1)` |
 | `evergreens` | Share of evergreens at the `(base, top)` | `(.25, .75)` |
 | `forest` | Brightness of `(trees, snow under them)` | `(1, 1)` |
-| `snow` | 0 to 1, how much to brighten shaded snow | `0` |
+| `snow` | 0 to 1, how much to brighten shaded snow. Not used with `relief` | `0` |
 | `view` | `(ground depth, height)`. Raise the second, lower the first, for a steeper, more head-on mountain | `(.56, 1.10)` |
 | `margin` | Metres around the trails | `330` |
 | `foreground`, `backdrop` | Metres of terrain in front of the base and behind the top | from `margin` |
@@ -60,14 +61,14 @@ Things that catch people out:
 | `clear` | `[[(lat, lon), ...], ...]` outlines of open snow to keep free of trees where no trail runs, such as a base area that joins two sides | none |
 | `clumps` | Outlines like `clear`, applied after it: trees that stand in open snow or inside a trail's width | none |
 | `cuts` | `[(metres wide, [(lat, lon), ...]), ...]` strips cut through the woods that have no name on the resort's map, such as links between trails: seen in the picture, never drawn as a line or asked | none |
-| `cliffs` | `[(outline, [(metres wide, line), ...]), ...]` a rocky face, painted onto the slope: `outline` is the whole face, which gets cool shade under a crisp upper edge and small scattered trees; each `line` is a band of bare rock across it. Find the bands as ground steeper than about 45°. Keep the outline just clear of trails, as it puts trees back inside a trail's cleared width | none |
-| `steep` | 0 to 1: darkens the shade on ground steeper than about 30°, from sharper heights than the rest of the picture, so faces and gullies stand out. `.8` for Jackson Hole | 0 |
-| `chutes` | `[trail name, ...]` builds ribs of rock between and beside these couloirs, more where the ground is steeper. Every trail itself stays snow. The rock is drawn like `layered` cliffs. Works best with `steep`. Leave out a `cliffs` band that would cross them | none |
-| `layered` | `True` draws `cliffs` as broken layers of blocks with snow on the ledges, like a painted trail map, instead of one rough face | off |
-| `scrub` | `[(outline, way), ...]` an open, windblown face: clumps of small evergreens, brush and little rock ledges, kept off the line `way`, usually the trail through it. Puts trees back inside a trail's cleared width | none |
+| `relief` | `True` carves the ground from laser heights, about every 2 m, instead of a smoothed grid: chutes and ribs are really there, lit from one side, with rock where it's steep and snow in the hollows. For mountains with cliffs, such as Silverton and Jackson Hole. Sharpening, and ending the ground behind the resort when there's a `layout`, are worked out by the build. `snow` has no effect with it. Needs laser coverage, so the United States only | off |
+| `crest` | With `relief` and `layout`: metres behind the highest trails (falling away on both sides) past which no ridge counts as the resort's. Use it when a peak beyond the resort shows up. `350` for Jackson Hole | no limit |
+| `rocky` | With `relief`: how many degrees less steep ground can be and still show rock. Higher shows more, below 0 less. `5` for Jackson Hole | `0` |
+| `dusted` | With `relief`: 0 to 1, how much snow lies over the rock, leaving lighter, broken bits, for faces that are mostly snow. `.85` for Jay Peak | `0` |
 | `woods` | For mountains with bowls and open faces: trees grow only where they really stand, by version 2 of the public tree heights. The number is the share of ground under trees that counts as thick forest: lower draws more trees, `.5` suits Jackson Hole. Ground steeper than about 45° stays bare. Compare with an aerial photo first: shaded slopes and blocky patches in the data can pass for forest. Cached as `<id>.woods.png`: delete it after changing `bbox` | off: forest everywhere but the runs |
-| `woods_fix` | `[(thickness, [(lat, lon), ...]), ...]` corrects `woods` inside an outline: 0 bare, about .3 scattered, 1 thick | none |
+| `woods_fix` | `[(thickness, [(lat, lon), ...]), ...]` corrects `woods` inside an outline: 0 bare, about .3 scattered, 1 thick. | none |
 | `alpine` | `[(lat, lon), ...]` an outline near a summit where trees are short, squat and white with frost, in clumps, growing into normal forest at the edge. Needs `woods` and `layout`; the tree heights miss trees this short, so set how thick they are with `woods_fix`, about .6 | none |
+| `buried` | With `alpine`: 0 to 1, how deep snow buries the short trees where they are sparse, up to only the tips. `1` or so for Jay Peak | `0` |
 | `firs` | How far up the mountain, 0 to 1, only evergreens grow | never |
 | `fast_lifts` | Names of the high-speed (detachable) chairs, drawn with a long enclosed terminal like the gondolas; the rest get an open bullwheel. Look each one up, as OSM doesn't say and names mislead: Whiteface's Falcon Flyer is fixed-grip. Trams need no setting: OSM marks them `cable_car`, and they get their own docks, tall towers and two large cabins | none |
 | `widths` | `True` clears each trail to its real width instead of 46 m everywhere, left and right separately. The first build measures it every 10 m from a public map of tree heights and saves it in `tools/widths/<id>.json`; edit the numbers there to change a trail at any point. Only pieces missing from the file are measured, so delete one (or the file) to measure it again. The build prints trails that are hidden by trees and get 20 m. Trails are never drawn thinner than 17 px, about 35 m on a map as zoomed out as Killington, so narrow ones stay in sight; the file keeps the real width. Glades keep their own look. Tree heights are cached as `<id>.trees.png`: delete it after changing `bbox` | off |

@@ -8,7 +8,9 @@
     maptool.py landmarks <id> <points.txt>           list junctions and lift ends, to fill in from the resort's map
     maptool.py layout  <id> <points.txt>             turn the filled-in list into tools/layouts/<id>.json
     maptool.py compare <id> <image> <out.png>        the resort's map above ours with its trails drawn on
+    maptool.py cliffs  <id>                          how much ground is cliff-steep, and the trails beside it
     maptool.py regress [<id to skip> ...]            rebuild the other mountains, confirm they're identical
+    maptool.py against <commit> [<id> ...]           build with that commit's builder and yours, confirm they're identical
 """
 import filecmp, json, math, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -17,6 +19,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_map as bm
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ORDER = ["triple", "expert", "hard", "park", "mid2", "mid", "easy", "none"]
@@ -201,6 +204,50 @@ def compare(mid, image, out):
     page.paste(both[0], (0, 0)); page.paste(both[1], (0, both[0].height + 10)); page.save(out); print(out)
 
 
+def cliffs(mid):
+    laser, skip = bm.Laser(bm.Dem(bm.FINE)), bm.MOUNTAINS[mid]["skip_ways"]
+    ways = [w for w in osm(mid) if "piste:type" in w["tags"] and w["id"] not in skip]
+    spots = [(p["lat"], p["lon"]) for w in ways for p in w["geometry"]]
+    (s, w0), (n, e) = np.min(spots, 0) - .001, np.max(spots, 0) + .001
+    ky, kx, step = 111320, 111320 * math.cos(math.radians((s + n) / 2)), 5
+    lon, lat = np.meshgrid(np.arange(w0, e, step / kx), np.arange(s, n, step / ky))
+    down, over = np.gradient(laser.at(lat, lon), step); steep = np.degrees(np.arctan(np.hypot(down, over)))
+    if laser.missing: print("no laser heights for part of this: treat the numbers as low")
+    print(f"{(steep > 45).mean():.1%} of the ground around the trails is steeper than 45 degrees, {(steep > 55).mean():.1%} steeper than 55")
+    near = {}
+    for w in ways:
+        line = np.array([(p["lat"], p["lon"]) for p in w["geometry"]])
+        line = np.concatenate([np.linspace(a, b, 12) for a, b in zip(line, line[1:])])
+        rock = []
+        for la, lo in line:
+            i, j = int((la - s) * ky / step), int((lo - w0) * kx / step)
+            rock.append((steep[max(0, i - 8):i + 9, max(0, j - 8):j + 9] > 45).mean())        # within 40 m
+        name = w["tags"].get("name", "(no name)"); near[name] = max(near.get(name, 0), float(np.mean(rock)))
+    for name, much in sorted(near.items(), key=lambda q: -q[1]):
+        if much > .08: print(f"  {much:4.0%} of the ground beside {name}")
+
+
+def against(commit, *ids):
+    """The same downloads for both, so only the builder can make a difference."""
+    bad = False
+    with tempfile.TemporaryDirectory() as tmp:
+        old, new = Path(tmp) / "old", Path(tmp) / "new"
+        shutil.copytree(ROOT / "tools", new / "tools"); shutil.copytree(ROOT / "tools", old / "tools")
+        for f in (old / "tools").glob("*.py"): f.unlink()
+        for f in subprocess.check_output(["git", "ls-tree", "--name-only", commit, "tools/"], cwd=ROOT, text=True).split():
+            if f.endswith(".py"): (old / f).write_bytes(subprocess.check_output(["git", "show", f"{commit}:{f}"], cwd=ROOT))
+        for d in (old, new): (d / "maps").mkdir()
+        for m in ids or bm.MOUNTAINS:
+            codes = []
+            for d in (old, new):                             # one at a time, sharing whatever the first one downloads
+                codes.append(subprocess.run([sys.executable, "-B", str(d / "tools" / "build_map.py"), m], stdout=subprocess.DEVNULL).returncode)
+                if d is old: shutil.copytree(old / "tools" / "cache", new / "tools" / "cache", dirs_exist_ok=True)
+            if codes[0]: print(m, "not checked: the old builder doesn't have it, or a download failed"); bad = True; continue
+            ok = not codes[1] and all(filecmp.cmp(old / "maps" / f, new / "maps" / f, shallow=False) for f in (f"{m}.js", f"{m}.webp"))
+            print(m, "identical" if ok else "CHANGED"); bad |= not ok
+    return bad
+
+
 def regress(*skip):
     bad = False
     with tempfile.TemporaryDirectory() as tmp:
@@ -214,6 +261,6 @@ def regress(*skip):
 
 
 if __name__ == "__main__":
-    commands = {f.__name__: f for f in (survey, near, label, crop, check, landmarks, layout, compare, regress)}
+    commands = {f.__name__: f for f in (survey, near, label, crop, check, landmarks, layout, compare, cliffs, regress, against)}
     if len(sys.argv) < 2 or sys.argv[1] not in commands: sys.exit(__doc__)
     sys.exit(commands[sys.argv[1]](*sys.argv[2:]))

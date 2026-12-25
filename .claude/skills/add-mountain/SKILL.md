@@ -5,13 +5,15 @@ description: Add a new ski mountain to the Name That Trail game, or check and co
 
 # Add or correct a mountain
 
-`tools/build_map.py` turns OpenStreetMap (OSM) trails and elevation tiles into `maps/<id>.js` and
-`maps/<id>.webp`. A new mountain is one entry in its `MOUNTAINS` dict plus one `<script>` tag. The build is
+`tools/build_map.py` turns OpenStreetMap (OSM) trails and real ground heights into `maps/<id>.js` and
+`maps/<id>.webp`. A new mountain is one entry in `MOUNTAINS`, in `tools/mountains.py`, plus one `<script>` tag. The other
+files in `tools` are the builder: change them only when no setting does the job. The build is
 the easy part. Most of the work is finding where OSM disagrees with the resort's map, because a wrong name or
 rating makes the game unfair and players who know the mountain notice at once.
 
 The build also ranks the trails for the Steepest trails game, by the steepest 50 m of each one, from USGS laser heights. The
-service is often busy, so a first build can take several minutes. If it gives up, run it again: it keeps what it has.
+service is often busy, so a first build can take several minutes, or ten with `relief`. If it gives up, run it again: it keeps
+what it has. The OSM server is busy too: after a 429 or 502, wait a little and try again.
 Compare the top ten with what the resort's map and reviews call steep, and look into anything surprising.
 
 Read `references/settings.md` before editing an entry: it lists every setting and when to use it.
@@ -22,7 +24,7 @@ and called `maptool` below. Put its output images and your working files in a sc
 ## 1. First build
 
 1. Check `git status`, so you know which changes are yours.
-2. Add an entry with `name`, `place`, `bbox`, `bearing`, `rename: {}`, `skip_ways: set()`, `glades: set()`.
+2. In `tools/mountains.py`, add an entry with `name`, `place`, `bbox`, `bearing`, `rename: {}`, `skip_ways: set()`, `glades: set()`.
    Find the resort's coordinates and pad the box by about 1 km. `bearing` is the compass direction you look
    from base to summit; start with a guess.
 3. `maptool survey <id>` downloads the data and lists every trail and lift with its OSM id, rating and ends. It
@@ -34,6 +36,9 @@ and called `maptool` below. Put its output images and your working files in a sc
 
 Look through the survey for things that don't belong: a neighboring or abandoned ski area, removed lifts, or
 links leading off to them. List those ids in `skip_ways`; left in, they also stretch the frame.
+
+The survey leaves out ways tagged `piste:type=yes`, and the build gives no rating to ways rated `extreme`. If a well-known run is
+missing or unrated, look at its tags in OSM, then use `add` or `levels`.
 
 If OSM has few or no named trails, stop and tell the user. The game can't be built well from guesses.
 
@@ -115,6 +120,9 @@ Tune in the JSON file; `layout` keeps these when you run it again. `size` is the
 (more room at the left or top), `scale` stretches it, and `ridge` lists x, the height of the ridge line, and where the
 trails begin below it.
 
+Skip this step when the resort has no single picture to match, such as separate photos of each face, as at Silverton. Choose a
+`bearing` that shows every face, often along the ridge, and still use the photos to check names and where rock shows.
+
 Skip this step without a resort map, and tell the user so. For a mountain already in the game, ask before bending it:
 players have learned the old picture.
 
@@ -126,6 +134,19 @@ lighter strips, and a tree mix like the resort's map. The user has cared most ab
 stay easy to see. Bright specks of snow between trees and pale trees both compete with the lines, while a forest
 that is too dark swallows the black runs. Spacing depends on scale and angle, so numbers don't carry over from
 another mountain. To tune, build two or three variants in scratch copies and compare them with trails drawn on.
+
+Then check for cliffs, on every mountain. `maptool cliffs <id>` lists how much ground is steeper than 45°, from laser heights, and
+the trails beside it. Compare with the resort's map and photos of the faces.
+
+- **Rock walls, couloirs or chutes:** set `"relief": True`. It carves the ground from laser heights, so chutes are really cut
+  in, with rock where it's steep and snow in the hollows. Never paint rock on by hand: it looks like a texture lying on the snow.
+- **Too little or too much rock** next to the photos: adjust `rocky`.
+- **Streaked or squashed cliffs under the ridge:** the layout is pressing too much ground into the space above the trails. When
+  it's bad, the build leaves that ground out and says so. If it still shows, give the ridge more room in the layout file's `ridge`.
+- **None:** leave `relief` off, and say in the report that you checked.
+
+The black runs must still be easy to follow where they cross dark rock. Moving a finished mountain to `relief` shifts its trails by a
+few pixels and changes its look, so show the user before and after.
 
 Set `"widths": True` for every new mountain, once the trails themselves are settled in step 2. Without it every run is
 cleared 46 m wide; with it, the build measures each trail's real width every 10 m from public tree-height data and saves
@@ -170,8 +191,10 @@ Mountains already in the game without buildings stay that way unless the user as
    changing it. With no facts at all, leave the mountain out of the file; it just won't have a Famous round.
    Do the same for its lifts in `lifts.js`, which **Name the lifts** uses: type, opening year, maker, size and a sourced fun
    fact for each. Lift Blog has a table of current and removed lifts for most mountains. Leave out what you can't source.
-3. If you changed `build_map.py` beyond the new entry, run `maptool regress <id>`. It rebuilds the other
-   mountains in a temporary folder and confirms they're identical, which matters because they're already checked.
+3. If you changed the builder itself, and not only `mountains.py`, run `maptool against HEAD`. It builds each mountain with the
+   committed builder and with yours, from the same downloads, and confirms the pictures and trails are identical, which matters
+   because they're already checked. `maptool regress <id>` compares with the maps in the game instead, so it also reports a
+   mountain as changed when OSM or an image library has changed since.
 4. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
    without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain (or every lift, if you open `#lifts` first) by clicking
    its middle; each `missed` list should be empty, and so should `unknown`, which lists famous
@@ -181,6 +204,6 @@ Mountains already in the game without buildings stay that way unless the user as
 ## 6. Report
 
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
-what you couldn't settle.
-Don't commit unless asked; when you do, include the entry, both map files, its files in `tools/layouts` and
+what you couldn't settle. Say which steps you skipped, and why.
+Don't commit unless asked; when you do, include `tools/mountains.py`, both map files, its files in `tools/layouts` and
 `tools/widths`, `famous.js`, `lifts.js` and `index.html`.
