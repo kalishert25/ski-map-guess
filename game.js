@@ -32,7 +32,7 @@
 
   /* ---------- map drawing ---------- */
   const lines = new URLSearchParams(location.search).get('lines') !== 'svg' && window.glTrails?.($('glTrails')); // ?lines=svg: the plain lines, to compare
-  if (lines) { svg.append($('trails')); $('trails').style.visibility = 'hidden'; } // out of the way of the zoom, but still styled
+  if (lines) { svg.append($('trails')); for (const id of ['trails', 'lifts']) $(id).style.visibility = 'hidden'; } // out of the way of the zoom, but still styled
   let mode = 'trails', scenery = []; // or 'lifts': then the lifts take the trails' place in the round, and the trails are only scenery
   let map, trails, view = { x: 0, y: 0, k: 1 }, fitK = 1;
   let busy = 1; // how slim lines and names start out: under 1 on a mountain with many trails, or a small screen
@@ -104,14 +104,14 @@
     img.style.visibility = 'hidden'; // don't show the last mountain while this one loads
     img.onload = () => { img.style.visibility = ''; };
     img.setAttribute('href', m.image); img.setAttribute('width', m.width); img.setAttribute('height', m.height);
-    const lifts = mode === 'lifts' ? liftsOf(m) : [];
+    const lifts = mode === 'lifts' ? liftsOf(m) : [], over = [];
     for (const l of m.lifts) {
       if (lifts.some(t => t.parts.some(p => p.pts === l.pts))) continue;
       const [low, high] = l.pts[0][1] > l.pts.at(-1)[1] ? [l.pts[0], l.pts.at(-1)] : [l.pts.at(-1), l.pts[0]];
-      const spot = p => `M${p.join(' ')}h.01`; // a square where it starts and a dot at the top
+      const spot = ([x, y]) => [[x, y], [x + .01, y]]; // a square where it starts and a dot at the top
       for (const edge of [' edge', ''])
-        for (const [d, end] of [[path(l.pts), ''], [spot(low), ' end base'], [spot(high), ' end']])
-          el('path', { d, class: `lift${end}${edge}` }, $('lifts'));
+        for (const [pts, end] of [[l.pts, ''], [spot(low), ' end base'], [spot(high), ' end']])
+          over.push({ el: el('path', { d: path(pts), class: `lift${end}${edge}` }, $('lifts')), pts, square: end === ' end base' });
       if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
     }
     const add = list => list.map(t => {
@@ -123,7 +123,7 @@
     });
     scenery = add(smooth(m.trails)); trails = lifts.length ? add(lifts) : scenery;
     if (lifts.length) scenery.forEach(t => t.g.classList.add('scenery'));
-    if (lines) lines.set(lifts.length ? [...scenery, ...trails] : trails);
+    if (lines) lines.set(lifts.length ? [...scenery, ...trails] : trails, over);
     if (daily) return fit(); // the menu stays on the mountain picked there
     $('place').textContent = maps.length > 1 ? m.place : `${m.name}, ${m.place}`;
     if (mode === 'lifts') return fit();
@@ -324,9 +324,9 @@
     const b = insets(), w = map.width * view.k, h = map.height * view.k;
     const hold = (v, start, size, len) => len <= size ? start + (size - len) / 2 : Math.min(start, Math.max(start + size - len, v));
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
-    for (const g of [world, $('lifts')]) g.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
-    view.slim = slim(); $('lifts').style.setProperty('--slim', view.slim);
-    if (lines) lines.draw(view);
+    for (const g of lines ? [world] : [world, $('lifts')]) g.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+    view.slim = slim();
+    if (lines) lines.draw(view); else $('lifts').style.setProperty('--slim', view.slim);
     rest();
     if (card) { resizeNames(); card.draw(view); }
     if (drawn) {

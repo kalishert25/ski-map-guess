@@ -1,6 +1,6 @@
 'use strict';
-// Draws the trail lines on the graphics card, since the browser is slow to redraw hundreds of them at every step of a zoom.
-// The trails' SVG elements stay in the page but unseen: their classes and style.css still decide how each one looks, and
+// Draws the trail and lift lines on the graphics card, since the browser is slow to redraw hundreds of them at every step of a zoom.
+// Their SVG elements stay in the page but unseen: their classes and style.css still decide how each one looks, and
 // this reads the result. Returns null without WebGL 2 or a real graphics card; the SVG lines are shown then.
 window.glTrails = canvas => {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, stencil: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
@@ -19,10 +19,10 @@ window.glTrails = canvas => {
     }`;
   const FRAGMENT = `#version 300 es
     precision highp float; in vec2 off; in float along; in vec3 tips; out vec4 color;
-    uniform vec4 paint; uniform float wide, inner, dpr, room; uniform vec2 dash; uniform bool plain;
+    uniform vec4 paint; uniform float wide, inner, dpr, room; uniform vec2 dash; uniform bool plain, square;
     float cover(float w, float d) { return clamp((w / 2. - d) * dpr + .5, 0., 1.); }
     void main() {
-      float d = length(off), a = 1.;
+      float d = square ? max(abs(off.x), abs(off.y)) : length(off), a = 1.;
       if (dash.y > 0.) { float m = mod(along + dash.y / 2., dash.x + dash.y) - dash.y / 2.; d = length(vec2(max(0., max(-m, m - dash.x)), off.y)); }
       float cut = min(room, tips.x * .2), before = tips.y * cut - along, after = along - tips.x + tips.z * cut; // stop short of other trails
       if (tips.y > 0. && before > 0.) d = max(d, length(vec2(before, off.y)));
@@ -31,7 +31,7 @@ window.glTrails = canvas => {
       color = vec4(paint.rgb, 1.) * paint.a * a;
     }`;
   const FLOATS = 12, ROOM = 8; // how far a line stops from a junction with another trail, in pixels
-  let program, at, trails = [], ribbons = null, waiting = 0, view = null;
+  let program, at, trails = [], lifts = [], ribbons = null, waiting = 0, view = null;
 
   function setUp() {
     program = gl.createProgram();
@@ -41,7 +41,7 @@ window.glTrails = canvas => {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
     gl.useProgram(program);
-    at = Object.fromEntries(['view', 'win', 'reach', 'paint', 'wide', 'inner', 'dpr', 'dash', 'plain', 'room'].map(n => [n, gl.getUniformLocation(program, n)]));
+    at = Object.fromEntries(['view', 'win', 'reach', 'paint', 'wide', 'inner', 'dpr', 'dash', 'plain', 'room', 'square'].map(n => [n, gl.getUniformLocation(program, n)]));
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     [2, 2, 2, 1, 1, 1, 3].reduce((from, n, i) => {
       gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, from * 4);
@@ -72,7 +72,7 @@ window.glTrails = canvas => {
       if (b) { pair(pts[i], flat(b), b, -1); pair(pts[i], flat(b), b, 0); }
     }
   }
-  function set(list) {
+  function set(list, over = []) { // over: the lines of the lifts, drawn over the trails in this order
     const data = [], owners = new Map(); // which trails pass each point
     for (const { name, g, parts } of list) for (const p of parts) for (const q of p.pts) {
       const key = String(q); if (!owners.has(key)) owners.set(key, new Set());
@@ -85,19 +85,21 @@ window.glTrails = canvas => {
       if (p.area) for (const [x, y] of p.pts) data.push(x, y, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
       return { from, count: mid - from, mid, corners: p.area ? p.pts.length : 0 };
     }) }));
+    lifts = over.map(({ el, pts, square }) => { const from = data.length / FLOATS; ribbon(data, pts, [false, false]); return { from, count: data.length / FLOATS - from, square, ...lookOf(el) }; });
     ribbons = new Float32Array(data); gl.bufferData(gl.ARRAY_BUFFER, ribbons, gl.STATIC_DRAW);
     trails.forEach(look);
     watch.disconnect(); watch.observe(list[0].g.parentNode, { attributes: true, attributeFilter: ['class'], subtree: true });
   }
 
   const rgba = text => { const [r, g, b, a = 1] = text.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0]; return [r / 255, g / 255, b / 255, a]; };
+  function lookOf(path) {
+    const s = getComputedStyle(path), [on, gap] = s.strokeDasharray.match(/[\d.]+/g)?.map(Number) || [0, 0];
+    return { paint: rgba(s.stroke), wide: parseFloat(s.strokeWidth), opacity: +s.opacity, fill: s.fill === 'none' ? null : rgba(s.fill), dash: [on, gap] };
+  }
   function look(t) { // read how a trail looks now
     const paths = [...t.g.querySelectorAll('path')], n = t.parts.length;
     t.opacity = +getComputedStyle(t.g).opacity;
-    t.looks = paths.map(p => {
-      const s = getComputedStyle(p), [on, gap] = s.strokeDasharray.match(/[\d.]+/g)?.map(Number) || [0, 0];
-      return { paint: rgba(s.stroke), wide: parseFloat(s.strokeWidth), opacity: +s.opacity, fill: s.fill === 'none' ? null : rgba(s.fill), dash: [on, gap] };
-    });
+    t.looks = paths.map(lookOf);
     if (paths.length !== n * 2) t.looks = null;
   }
   const watch = new MutationObserver(changes => {
@@ -134,6 +136,12 @@ window.glTrails = canvas => {
         gl.drawArrays(gl.TRIANGLE_STRIP, p.from, p.count);
       });
     }
+    gl.uniform1i(at.plain, 0); gl.uniform1f(at.inner, 0); gl.uniform2f(at.dash, 0, 0);
+    for (const { from, count, square, paint: [r, g, b, a], wide } of lifts) {
+      gl.uniform1i(at.square, square); gl.uniform4f(at.paint, r, g, b, a); gl.uniform1f(at.wide, wide * v.slim); gl.uniform1f(at.reach, wide * v.slim / 2 + 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, from, count);
+    }
+    gl.uniform1i(at.square, 0);
     if (moving) soon();
   }
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); // the card was reset: start again when it's back
