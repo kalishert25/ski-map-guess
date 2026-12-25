@@ -593,37 +593,16 @@ MOUNTAINS = {
         "skip_ways": {318672230, 1293309745, 1293309746, 1297464829, 1297464831, 1297464832, 1297466408, 1297466409, 1297466410,
                       1297466411, 1305149292, 1305407651, 1359671101, 1363486574, 1363957790},      # beyond the gates
         "glades": {"Moran Woods", "Woolsey Woods"},
-        # bands of cliff from ground steeper than about 45 degrees, checked against the resort's map
-        "cliffs": [
-            ([(43.60034, -110.86952), (43.59914, -110.86982), (43.59784, -110.86942), (43.59674, -110.86852), (43.59614, -110.86772), (43.59584, -110.86652), (43.59552, -110.8653), (43.59582, -110.8665), (43.59642, -110.8673), (43.59752, -110.8682), (43.59882, -110.8686), (43.60002, -110.8683)],
-             [(70, [(43.6002, -110.869), (43.599, -110.8693), (43.5977, -110.8689), (43.5966, -110.868), (43.596, -110.8672), (43.5957, -110.866)])]),   # Corbet's
-            ([(43.59812, -110.86447), (43.59682, -110.86387), (43.59542, -110.86307), (43.59422, -110.86397), (43.59393, -110.86286), (43.59513, -110.86196), (43.59653, -110.86276), (43.59783, -110.86336)],
-             [(60, [(43.598, -110.864), (43.5967, -110.8634), (43.5953, -110.8626), (43.5941, -110.8635)])]),   # Expert Chutes
-            ([(43.59219, -110.86915), (43.59259, -110.86735), (43.59259, -110.86555), (43.59238, -110.86473), (43.59238, -110.86653), (43.59198, -110.86833)],
-             [(45, [(43.5921, -110.8688), (43.5925, -110.867), (43.5925, -110.8652)])]),   # Cheyenne and Bernie's Bowls
-            ([(43.59301, -110.86221), (43.59191, -110.86131), (43.59141, -110.86001), (43.59116, -110.85908), (43.59166, -110.86038), (43.59276, -110.86128)],
-             [(45, [(43.5929, -110.8618), (43.5918, -110.8609), (43.5913, -110.8596)])]),   # Alta Chutes
-            ([(43.59431, -110.86081), (43.59361, -110.85981), (43.59281, -110.85911), (43.59258, -110.85823), (43.59338, -110.85893), (43.59408, -110.85993)],
-             [(45, [(43.5942, -110.8604), (43.5935, -110.8594), (43.5927, -110.8587)])]),   # Grand
-            ([(43.59651, -110.85871), (43.59561, -110.85801), (43.59541, -110.85641), (43.59516, -110.85548), (43.59536, -110.85708), (43.59626, -110.85778)],
-             [(50, [(43.5964, -110.8583), (43.5955, -110.8576), (43.5953, -110.856)])]),   # Tower Three
-            ([(43.60089, -110.85895), (43.60049, -110.85795), (43.59999, -110.85695), (43.59976, -110.85608), (43.60026, -110.85708), (43.60066, -110.85808)],
-             [(45, [(43.6008, -110.8586), (43.6004, -110.8576), (43.5999, -110.8566)])]),   # Headwall
-        ],
         # the bald back of the summit, where the data takes a shaded cliff for trees
         "woods_fix": [(0, [(43.5930, -110.8760), (43.5972, -110.8700), (43.6000, -110.8688), (43.6010, -110.8640), (43.6035, -110.8600),
                            (43.6090, -110.8640), (43.6090, -110.9000), (43.5900, -110.9000)])],
-        "steep": .8, "layered": True,
-        "chutes": ["Corbet's Couloir", "Expert Chutes", "Central Chute", "Alta Chute 1", "Alta Chute 2", "Alta Chute 3", "Tower Three Chute",
-                   "Hoops Gap", "Paint Brush", "Pair-A-Chutes", "Beartooth", "Greybull", "Moccasin", "Fremont", "Shot 7", "Shot 8", "Shot 9",
-                   "Limber Pine Chute", "Cowboy Couloir"],
         "skip_roads": {39055279, 39055710, 39057741, 39057760, 39057824, 39057852, 39057969, 39058445,
                        39059291, 39059979, 39059991, 39060407, 39060456, 39061466, 39061915, 318672202,
                        318672203, 318672207, 318672208, 318672209, 388159150, 388159151, 1272902958},      # work roads up the mountain
         "fast_lifts": {"Apres Vous High Speed Quad", "Teewinot High Speed Quad", "Casper Bowl High Speed Quad", "Sublette Quad Chair",
                        "Thunder Quad Chair", "Teton Lift"},
-        "woods": .5, "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9), "snow": .45,
-        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
+        "woods": .5, "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9),
+        "relief": .95, "rocky": 5, "crisp": 95, "skyline": 120, "fill": 20, "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
     },
     "silverton": {
         "name": "Silverton Mountain",
@@ -1306,7 +1285,7 @@ def paint_ribs(im, chutes, keep, steep):
     return x0, y0, want
 
 
-def sculpt(H, step, light, runs, strength):
+def sculpt(H, step, light, runs, strength, rocky=0):
     """Colors bare ground by its real shape, from fine laser heights: rock where it's steep, snow lying in the hollows between ribs, lit
     from one side with the shadows that ridges and ribs throw. `runs` is 1 along the trails, which stay snow. Gives a color for each spot."""
     soft = lambda a, m: blur(a, max(1, round(m / step)))
@@ -1327,7 +1306,7 @@ def sculpt(H, step, light, runs, strength):
 
     rng = np.random.default_rng(7); Y, X = np.mgrid[0:H.shape[0], 0:H.shape[1]].astype(float) * step; noise = lambda *size: cloud(rng, X, Y, *size)
     grain = .5 * noise(9, 9) + .3 * noise(4.5, 4.5) + .2 * noise(30, 30)
-    rock = ease(steep + 14 * rib - 15 * hollow + (grain - .5) * 15, 40, 48) * (1 - ease(runs, .15, .7))
+    rock = ease(steep + 14 * rib - 15 * hollow + (grain - .5) * 15 + rocky, 40, 48) * (1 - ease(runs, .15, .7))
     shelf = np.abs(((H + 5 * noise(60, 60) + 2 * noise(14, 14)) / 13) % 1 - .5) * 2      # level beds, with snow lying along some of them
     rock = rock * (1 - .75 * ease(shelf, .80, .97) * ease(noise(38, 38), .42, .62))
     tilt = np.clip(near / 1.6, -1, 1) * .5 + np.clip(wide / 8, -1, 1) * .5
@@ -1460,6 +1439,11 @@ def build(mid):
     if relief: dem, step = Laser(dem), 2.0
     R, F = np.meshgrid(np.arange(r0, r1, step), np.arange(f0, f1, step))
     H = blur(dem.at(*unground(R, F)), 1 if relief else int(12 / step))
+    if cfg.get("skyline"):                   # end the ground this far behind the highest trails, so what's beyond isn't squeezed into the ridge
+        across = np.arange(r0, r1, 20.)
+        last = np.array([(allf - .45 * abs(allr - x)).max() for x in across])       # sloping away on both sides of the highest trails
+        last = np.convolve(np.pad(last, 12, "edge"), np.hanning(27)[1:-1] / np.hanning(27).sum(), "valid") + cfg["skyline"]
+        H -= np.maximum(F - np.interp(R, across, last), 0) ** 1.35 * .12
 
     def height(r, f):
         i = np.clip((np.asarray(f) - f0) / step, 0, H.shape[0] - 1.01)
@@ -1812,7 +1796,7 @@ def build(mid):
         for t in trails.values():
             for area, la, lo in t["parts"]:
                 if not area: d.line([(float((a - r0) / step), float((c - f0) / step)) for a, c in zip(*ground(la, lo))], fill=255, width=round(16 / step), joint="curve")
-        col = sculpt(H, step, light, np.asarray(runs.filter(ImageFilter.GaussianBlur(6 / step))) / 255., relief)
+        col = sculpt(H, step, light, np.asarray(runs.filter(ImageFilter.GaussianBlur(6 / step))) / 255., relief, cfg.get("rocky", 0))
     tone, floor = cfg.get("forest", (1, 1))      # brightness of the trees, and of the snow under them
     if floor != 1:
         open_ = Image.fromarray(cut if woods is None else np.maximum(cut, (255 * (1 - woods)).astype("u1"))).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
@@ -1842,6 +1826,7 @@ def build(mid):
         img = img[i, j] * (1-u) * (1-v) + img[i, j+1] * u * (1-v) + img[i+1, j] * (1-u) * v + img[i+1, j+1] * u * v
         seen, across = seen[i, j], r0 + x / s
     im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
+    if cfg.get("crisp"): im = im.filter(ImageFilter.UnsharpMask(2.2, cfg["crisp"], 0))      # small ribs get lost on a big mountain
 
     bare = np.zeros((tall, width), "f4")         # how free of trees the cliffs and scrub are
     line = lambda pts, gap_=8: np.c_[screen(*finer(*ground(*np.array(pts).T), gap_))]
