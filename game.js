@@ -160,15 +160,34 @@
   const ink = kind => ({ lift: style.getPropertyValue('--cable'), cable: style.getPropertyValue('--cable'), none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
     || style.getPropertyValue(`--${kind === 'expert' || kind === 'triple' ? 'hard' : kind === 'mid2' ? 'mid' : kind}`);
   let names = [], taken = [], sized = 0, drawn = null, pause, job; // taken: the space in use; sized: text size it was laid out for
-  function addName(text, pts, kind) {
-    const ends = [0], lift = kind === 'lift', weight = 900, mark = SYMBOLS[kind], MARK = .9; // its rating symbol comes first, this tall
+  // A name shows only where it has room: in its own line, or just beside a short one, and clear of the other names. The ones
+  // that matter most go first: the one placed last, then the longest trails, then the lifts. A trail whose name has no room
+  // yet gets its rating symbol instead. All the way in, every name shows.
+  let dotted = false, newest = null; // whether the symbols are down; the name placed last, which always shows
+  const rank = n => n === newest ? 0 : n.lift ? 2 : 1;
+  const byRank = (a, b) => rank(a) - rank(b) || b.ends.at(-1) - a.ends.at(-1);
+  const clash = (line, box, em) => taken.reduce((n, o) => n + (box[0] < o.box[2] && o.box[0] < box[2] && box[1] < o.box[3] && o.box[1] < box[3] ? touching(line, o, em) : 0), 0);
+  function blocked(line, [l, t, r, b], room) { // whether another name is this close; every other point is enough to tell
+    for (const { line: other, box } of taken) if (l < box[2] && box[0] < r && t < box[3] && box[1] < b)
+      for (let i = 0; i < line.length; i += 2) {
+        const [x, y] = line[i];
+        if (x > box[0] && x < box[2] && y > box[1] && y < box[3])
+          for (let j = 0; j < other.length; j += 2) { const dx = other[j][0] - x, dy = other[j][1] - y; if (dx * dx + dy * dy < room * room) return true; }
+      }
+    return false;
+  }
+  function addName(text, pts, kind, level = kind) { // level: whose symbol stands in for the name
+    const ends = [0], lift = kind === 'lift', weight = 900, mark = SYMBOLS[kind], MARK = .9, name = text; // its rating symbol comes first, this tall
     for (let i = 1; i < pts.length; i++) ends.push(ends[i - 1] + gap(pts[i - 1], pts[i]));
     pen.font = `${weight} 100px ${family}`;
     text = text.toUpperCase();
     const from = mark ? mark[0] / 20 * MARK : 0;
     const upTo = [...(mark ? ' ' + text : text)].map((_, i, all) => from + pen.measureText(all.slice(0, i + 1).join('')).width / 100 + (i + 1) * .03);
     if (mark) { text = `\n ${text}`; upTo.unshift(from); } // the line break stands for the symbol
-    names.push({ text, shape: mark && { level: kind, wide: mark[0], d: mark[1], tall: MARK }, pts, ends, lift, gap: kind === 'cable' ? 7.2 : 5, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .92 : 1, placed: 0 });
+    const shapeOf = l => SYMBOLS[l] && { level: l, wide: SYMBOLS[l][0], d: SYMBOLS[l][1], tall: MARK }, mine = shapeOf(kind);
+    sized = 0; // the others may have to make room
+    names.push({ name, text, shape: mine, mine, dot: lift ? null : shapeOf(level) || shapeOf('easy'), always: kind === 'cable', pts, ends, lift, gap: kind === 'cable' ? 7.2 : 5, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .92 : 1, placed: 0 });
+    return names.at(-1);
   }
   function along({ pts, ends }, d) { // the point this far down the line, carrying straight on past either end
     let lo = 1, hi = pts.length - 1;
@@ -216,12 +235,16 @@
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const [x, y] of line) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
         const box = [x0 - em, y0 - em, x1 + em, y1 + em];
-        if (!stay) for (const o of taken) if (box[0] < o.box[2] && o.box[0] < box[2] && box[1] < o.box[3] && o.box[1] < box[3]) cost += touching(line, o, em);
+        if (!stay) cost += clash(line, box, em);
         if (!best || cost < best.cost) best = { cost, line, box, mid, side, slide };
       }
     }
-    if (!stay) { taken.push(best); label.spot = { side: best.side, slide: best.slide }; }
-    label.em = em;
+    if (!stay) label.spot = { side: best.side, slide: best.slide };
+    label.em = em; label.shape = label.mine; label.tried = view.k;
+    const close = view.k / fitK, room = em * (!stay ? 1.05 : label.hidden ? 1.25 : .85); // while zooming, slow to change, so names don't flicker
+    label.hidden = !(label.always || label === newest || close > 8) && (!inline && wide > total * 1.4 && close < 5 || blocked(best.line, best.box, room));
+    if (label.hidden) { label.cut = null; label.letters = []; return; }
+    taken.push(best);
     label.cut = best.side ? null : Array.from({ length: 2 * n + 1 }, (_, i) => along(label, best.mid + (i / n - 1) * (wide / 2 + em * .3)));
     const rail = { pts: best.line, ends: [0] }; // each letter stands on the line at its own angle
     for (let i = 1; i < best.line.length; i++) rail.ends.push(rail.ends[i - 1] + gap(best.line[i - 1], best.line[i]));
@@ -231,7 +254,19 @@
       return { ch, at: along(rail, (a + b) / 2), turn: Math.atan2(q[1] - p[1], q[0] - p[0]) };
     });
   }
-  function clearNames() { names = names.filter(n => n.lift); blank(); }
+  function setDots(list, stay) { // once the names are down: the symbols of the trails still waiting for theirs, where there's space
+    for (const label of list) if (label.hidden && label.dot) {
+      const total = label.ends.at(-1), { em } = label;
+      label.letters = [];
+      for (const slide of stay ? [label.dotAt ?? 0] : [0, .25, -.25, .5, -.5, .75, -.75]) {
+        const p = along(label, total / 2 * (1 + slide)), box = [p[0] - em, p[1] - em, p[0] + em, p[1] + em];
+        if (blocked([p], box, em * 1.1)) continue;
+        label.dotAt = slide; label.shape = label.dot; label.letters = [{ ch: '\n', at: p, turn: 0 }]; taken.push({ line: [p], box });
+        break;
+      }
+    }
+  }
+  function clearNames() { newest = null; names = names.filter(n => n.lift); blank(); }
   function rest() { clearTimeout(pause); cancelAnimationFrame(job); }
   function blank() { // take the names off now, and place them afresh next time
     rest(); sized = 0; drawn = null; stale = true;
@@ -262,14 +297,20 @@
     const px = textSize(), [l, t, r, b] = inSight(0);
     if (!shown || px === shown && (!covered || l >= covered[0] && t >= covered[1] && r <= covered[2] && b <= covered[3])) return;
     covered = inSight(SPARE);
-    const near = names.filter(name => reaches(name, px * name.size, covered)); // the rest wait for the pause
-    for (const name of near) setLabel(name, px * name.size, true);
+    const near = names.filter(name => reaches(name, px * name.size, covered)).sort(byRank); // the rest wait for the pause
+    taken = [];
+    for (const name of near) {
+      if (name.hidden && Math.abs(Math.log(view.k / name.tried)) < .1) name.em = px * name.size; // no need to try it again yet
+      else setLabel(name, px * name.size, true);
+    }
+    setDots(near, true);
     card.set(near, view.k, slim()); shown = px; sized = 0; stale = true;
   }
   function* redraw() { // gives the number of letters drawn in each step
     const px = textSize();
-    if (px !== sized) { sized = px; taken = []; for (const name of names) name.placed = 0; }
+    if (px !== sized) { sized = px; taken = []; names.sort(byRank); for (const name of names) name.placed = 0; dotted = false; }
     for (const name of names) if (name.placed !== px) { setLabel(name, px * name.size); name.placed = px; stale = true; yield 0; }
+    if (!dotted) { setDots(names); dotted = stale = true; }
     if (card) {
       if (stale) { card.set(names, view.k, slim()); card.draw(view); stale = false; shown = px; covered = null; }
       return;
@@ -391,6 +432,15 @@
     if (hit && steep) return steep.top.find(t => !steep.found.includes(t) && distance(t, x, y) <= near + 2) || hit;
     return hit && game && pieces(game.now).find(t => distance(t, x, y) <= near + 2) || hit;
   }
+  function waiting(cx, cy) { // a name that has no room to show, for the line under the pointer
+    const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
+    let best = 8, name = '';
+    for (const n of names) if (n.hidden && (game || n.lift)) {
+      const d = distance({ parts: [n] }, x, y);
+      if (d < best) { best = d; name = n.name; }
+    }
+    return name;
+  }
   let hovered = null;
   function hover(t) {
     if (t === hovered) return;
@@ -420,7 +470,9 @@
       hover(pick(e.clientX, e.clientY));
       tag.innerHTML = describeAt(e.clientX, e.clientY);
     }
-    tag.classList.toggle('on', e.pointerType === 'mouse' && !!(game ? !game.held : hovered));
+    const under = pointers.size || daily ? '' : waiting(e.clientX, e.clientY);
+    if (under) tag.dataset.under = under; else delete tag.dataset.under;
+    tag.classList.toggle('on', e.pointerType === 'mouse' && !!(game ? !game.held : hovered || under));
     const flip = e.clientX + tag.offsetWidth + 24 > innerWidth;
     tag.style.transform = `translate(${flip ? e.clientX - tag.offsetWidth - 14 : e.clientX + 14}px, ${e.clientY + 16}px)`;
     const p = pointers.get(e.pointerId);
@@ -559,7 +611,7 @@
   function place(ok) {
     const t = game.now;
     const p = longest(t);
-    addName(t.name, p.pts, ok ? p.level || t.level : 'miss'); paintNames(); // in the color of the line it sits on
+    newest = addName(t.name, p.pts, ok ? p.level || t.level : 'miss', p.level || t.level); paintNames(); // in the color of the line it sits on
     pieces(t).forEach(({ g }) => g.classList.add('done')); hover(null); ruleOut(() => false);
     if (t.fact) showFact(t); else next();
   }
@@ -749,7 +801,7 @@
     steep.aim?.g.classList.remove('aim'); steep.aim = t; t?.g.classList.add('aim');
   }
   function mark(t, cls, kind) { // on the map, with its name
-    t.g.classList.add(cls); const p = longest(t); addName(t.name, p.pts, kind || p.level || t.level);
+    t.g.classList.add(cls); const p = longest(t); newest = addName(t.name, p.pts, kind || p.level || t.level, p.level || t.level);
   }
   function steepGuess(t, touch) {
     if (!t) return aim(null);
