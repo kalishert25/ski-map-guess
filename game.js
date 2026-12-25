@@ -155,6 +155,7 @@
   const style = getComputedStyle(document.documentElement), family = style.getPropertyValue('--map-font');
   const card = new URLSearchParams(location.search).get('names') !== '2d' && window.glNames?.($('glNames'), family); // ?names=2d: the plain canvas, to compare
   let shown = 0; // the text size on the graphics card now, 0 when there are no names on it
+  let covered = null; // the part of the map whose names the graphics card has, null when it has them all
   let stale = true; // the names have moved since the graphics card was told where they are
   $('glNames').addEventListener('ready', () => card.draw(view));
   const ink = kind => ({ lift: style.getPropertyValue('--cable'), cable: style.getPropertyValue('--cable'), none: '#66757b', miss: style.getPropertyValue('--flag') })[kind]
@@ -252,18 +253,26 @@
     run();
   }
   const textSize = () => Math.min(15, 9.5 * Math.sqrt(slim() * view.k / fitK)) / view.k; // the names nearly keep their size on screen
+  const inSight = spare => [(-spare - view.x) / view.k, (-spare - view.y) / view.k, (innerWidth + spare - view.x) / view.k, (innerHeight + spare - view.y) / view.k];
+  function reaches(label, em, [l, t, r, b]) { // whether a name could touch this part of the map, without laying it out
+    const total = label.ends.at(-1), wide = label.ems * em, spare = (total - wide) / 2 - em; // its middle is where setLabel puts it
+    const [x, y] = along(label, total / 2 + (spare > 0 && label.spot ? label.spot.slide * spare : 0)), far = wide / 2 + 3 * em;
+    return x > l - far && x < r + far && y > t - far && y < b + far;
+  }
   function resizeNames() { // while zooming: every name stays at its spot, and looks for the best one on the next pause
-    const px = textSize();
-    if (!shown || px === shown) return;
-    for (const name of names) setLabel(name, px * name.size, true);
-    card.set(names, view.k, slim()); shown = px; sized = 0; stale = true;
+    const px = textSize(), [l, t, r, b] = inSight(0);
+    if (!shown || px === shown && (!covered || l >= covered[0] && t >= covered[1] && r <= covered[2] && b <= covered[3])) return;
+    covered = inSight(SPARE);
+    const near = names.filter(name => reaches(name, px * name.size, covered)); // the rest wait for the pause
+    for (const name of near) setLabel(name, px * name.size, true);
+    card.set(near, view.k, slim()); shown = px; sized = 0; stale = true;
   }
   function* redraw() { // gives the number of letters drawn in each step
     const px = textSize();
     if (px !== sized) { sized = px; taken = []; for (const name of names) name.placed = 0; }
     for (const name of names) if (name.placed !== px) { setLabel(name, px * name.size); name.placed = px; stale = true; yield 0; }
     if (card) {
-      if (stale) { card.set(names, view.k, slim()); card.draw(view); stale = false; shown = px; }
+      if (stale) { card.set(names, view.k, slim()); card.draw(view); stale = false; shown = px; covered = null; }
       return;
     }
 
