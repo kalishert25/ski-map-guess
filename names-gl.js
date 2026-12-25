@@ -83,10 +83,10 @@ window.glNames = (canvas, family) => {
       data[i] = x; data[i + 1] = y; data[i + 2] = c; data[i + 3] = s; data[i + 4] = w; data[i + 5] = h;
       data.set(uv, i + 6); data.set(color, i + 10); i += FLOATS;
     };
-    for (const { cut, lift } of names) if (cut)
+    for (const { cut, gap } of names) if (cut)
       for (let j = 1; j < cut.length; j++) {
         const [ax, ay] = cut[j - 1], [bx, by] = cut[j], long = Math.hypot(bx - ax, by - ay) || 1;
-        stamp((ax + bx) / 2, (ay + by) / 2, (bx - ax) / long, (by - ay) / long, long / 2 + .3 / k, (lift ? 2.5 : 3.6) * slim / k, blank, white);
+        stamp((ax + bx) / 2, (ay + by) / 2, (bx - ax) / long, (by - ay) / long, long / 2 + .3 / k, gap / 2 * slim / k, blank, white);
       }
     for (const { letters, em: size, weight, color, shape } of names) {
       const rgb = [1, 3, 5].map(at => parseInt(color.trim().slice(at, at + 2), 16) / 255), drop = ((BOTTOM - TOP) / 2 + .35) * size;

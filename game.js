@@ -107,11 +107,10 @@
     const lifts = mode === 'lifts' ? liftsOf(m) : [], over = [];
     for (const l of m.lifts) {
       if (lifts.some(t => t.parts.some(p => p.pts === l.pts))) continue;
-      const [low, high] = l.pts[0][1] > l.pts.at(-1)[1] ? [l.pts[0], l.pts.at(-1)] : [l.pts.at(-1), l.pts[0]];
-      const spot = ([x, y]) => [[x, y], [x + .01, y]]; // a square where it starts and a dot at the top
+      const spot = ([x, y]) => [[x, y], [x + .01, y]]; // a dot at each end
       for (const edge of [' edge', ''])
-        for (const [pts, end] of [[l.pts, ''], [spot(low), ' end base'], [spot(high), ' end']])
-          over.push({ el: el('path', { d: path(pts), class: `lift${end}${edge}` }, $('lifts')), pts, square: end === ' end base' });
+        for (const [pts, end] of [[l.pts, ''], [spot(l.pts[0]), ' end'], [spot(l.pts.at(-1)), ' end']])
+          over.push({ el: el('path', { d: path(pts), class: `lift${end}${edge}` }, $('lifts')), pts });
       if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
     }
     const add = list => list.map(t => {
@@ -169,7 +168,7 @@
     const from = mark ? mark[0] / 20 * MARK : 0;
     const upTo = [...(mark ? ' ' + text : text)].map((_, i, all) => from + pen.measureText(all.slice(0, i + 1).join('')).width / 100 + (i + 1) * .03);
     if (mark) { text = `\n ${text}`; upTo.unshift(from); } // the line break stands for the symbol
-    names.push({ text, shape: mark && { level: kind, wide: mark[0], d: mark[1], tall: MARK }, pts, ends, lift, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .92 : 1, placed: 0 });
+    names.push({ text, shape: mark && { level: kind, wide: mark[0], d: mark[1], tall: MARK }, pts, ends, lift, gap: kind === 'cable' ? 7.2 : 5, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .92 : 1, placed: 0 });
   }
   function along({ pts, ends }, d) { // the point this far down the line, carrying straight on past either end
     let lo = 1, hi = pts.length - 1;
@@ -292,8 +291,8 @@
     const inView = within(b.l, b.t, b.l + b.w, b.t + b.h), first = near.filter(inView);
     function* write(list) {
       next.setTransform(1, 0, 0, 1, 0, 0);
-      for (const { cut, lift } of list) if (cut) {
-        next.lineWidth = (lift ? 5 : 7.2) * slim() * dpr;
+      for (const { cut, gap } of list) if (cut) {
+        next.lineWidth = gap * slim() * dpr;
         next.beginPath(); for (const [x, y] of cut) next.lineTo(X(x), Y(y)); next.stroke();
       }
       for (const { letters, em, weight, color, shape } of list) {
