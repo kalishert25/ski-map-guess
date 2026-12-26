@@ -96,6 +96,7 @@ photo where you name the mountain. Each game needs at least 5 it can use. A phot
 | `lat`, `lon` | The nearest point on the run, from our own OSM data. Never store Google's coordinates or dates: its terms don't allow it |
 | `heading` | The compass direction to face, usually downhill |
 | `named` | `true` if the photo's label may say where it is, so Mystery mountain leaves it out |
+| `moved` | `true` if the spot was corrected by hand, so the script keeps the row as it is |
 
 **Finding them.** `python tools/find_views.py <id>` makes the list, then build the mountain again. It looks along every run for
 Google's own photos and keeps one about every 50 m, using summer ones only where there's none in winter. Other people's are used only on
@@ -110,6 +111,12 @@ It prints how many it placed, and leaves out any hidden behind a ridge on our ma
 snow, and one turned out to be a hotel room. Open them with the same address as `loadPhoto` in `game.js`, from a page on the game's own
 site. Show at most six at once and wait about 15 seconds, because with more the browser shows black or white squares. Add a bad photo's id
 to `SKIP` in `find_views.py`, take it out of the list and build again.
+
+**Late positions.** Photos cut from someone's helmet video can carry the position from half a minute earlier. At Alta that put one
+skier's photos up to 400 m uphill of the real spot. Suspect it when many photos share one name in the corner, and check a few against
+something you can place: a lift passing overhead, a station, a sharp turn. If they're late, the gap is steady in time, not distance, so
+it grows with speed: measure it at two or more landmarks on each run and move the spots along the route they took. Keep `heading`, since
+the photo's compass is late too. Mark the rows `moved`, leave out any you can't place, and add the name to `LATE` in `find_views.py`.
 
 **Labels.** The script marks everything `named` except Google's own from winter, whose labels just say "Untitled". If you've seen that a
 label gives nothing away, such as a photographer's name, take the mark off by hand. Running the script again keeps your edits.
