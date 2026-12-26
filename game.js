@@ -902,7 +902,7 @@
     const want = $('mapSelect').value, m = guessable.find(m => m.id === want) || guessable[0];
     if (map !== m) loadMap(m);
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off'));
-    clearNames(); nameAll(trails.filter(t => t.name)); $('tag').textContent = '';
+    setPins([]); clearNames(); nameAll(trails.filter(t => t.name)); $('tag').textContent = '';
     guessr = { queue: [], done: [], spot: null, held: false };
     $('guessrMap').value = m.id;
     guessrPanel(); screen('guessr');
