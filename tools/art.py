@@ -23,6 +23,15 @@ PAINTED = {
     "pine":  ("fir",   (42, 82, 66), (84, 122, 92), (62, 54, 46)),
     "cold":  ("fir",   (62, 88, 122), (138, 160, 192), (62, 68, 92)),        # evergreens at the top
 }
+# for `bare`: winter woods without leaves, in upright dabs of paint like a hand-painted trail map: middle, lit side, shaded side
+BARE = {
+    "tan":   ("dabs", (164, 154, 146), (226, 217, 205), (104, 110, 130)),      # hardwoods, each a different mix of the same few paints
+    "umber": ("dabs", (138, 126, 118), (206, 192, 176), (86, 90, 110)),
+    "slate": ("dabs", (142, 154, 174), (212, 218, 228), (90, 106, 138)),
+    "rime":  ("dabs", (176, 186, 208), (238, 241, 247), (120, 136, 170)),    # white with frost
+    "pine":  ("spire", (66, 104, 96), (126, 156, 122), (42, 72, 88)),        # evergreens
+    "snowy": ("spire", (92, 134, 156), (200, 218, 232), (50, 88, 122)),      # evergreens under frost
+}
 SHADES = (.80, .90, 1.0, 1.08)
 
 
@@ -36,18 +45,24 @@ TERMINAL = {"hood": (-.22, .78, .17), "wheel": (-.2, .56, .2), "post": (-.14, .1
             "tram": (-.62, .22, .30)}      # from, to along the lift; half width
 
 
-def tree_sprites(size, rnd, bright=1, variants=14, painted=False):
+def tree_sprites(size, rnd, bright=1, variants=14, colors=None):
     """Small antialiased trees, {(kind, shade): [(image, foot x, foot y)]}, drawn large and shrunk."""
     q, out = 6, {}
-    for name, (kind, *tones) in (PAINTED if painted else {k: (k, *t) for k, t in TREES.items()}).items():
+    for name, (kind, *tones) in (colors or {k: (k, *t) for k, t in TREES.items()}).items():
         for v in range(variants):
-            hgt = size * rnd.uniform(.72, 1.28) * {"slim": 1.2, "olive": 1.05, "brown": 1.0, "fir": 1.2, "far": .85}[kind]
+            hgt = size * rnd.uniform(.72, 1.28) * {"slim": 1.2, "olive": 1.05, "brown": 1.0, "fir": 1.2, "far": .85, "dabs": 1.1, "spire": 1.25}[kind]
             wide = hgt * {"slim": rnd.uniform(.26, .40), "olive": rnd.uniform(.46, .66), "brown": rnd.uniform(.38, .60),
-                          "fir": rnd.uniform(.38, .52), "far": rnd.uniform(.40, .55)}[kind]
+                          "fir": rnd.uniform(.38, .52), "far": rnd.uniform(.40, .55), "dabs": .46, "spire": .44}[kind]
             W, T = int(hgt * 1.5) + 4, int(hgt * 1.25) + 4
             fx, fy = W // 2, T - 3
             lean = rnd.uniform(-.05, .05) * hgt
             lobes = [(rnd.uniform(-.24, .24), rnd.uniform(-.8, .8), rnd.uniform(.62, .86)) for _ in range(4)]
+            if kind in ("dabs", "spire"):                # only here, as more random numbers would change the other mountains' trees
+                wide *= rnd.uniform(.85, 1.2)            # strokes, back to front: how far across, where they start and end, how wide, which paint
+                paints = [2, 2, 0, 2, 0, 1, 0, 1] if kind == "dabs" else [2, 2, 0, 0, 1, 0, 1]      # every tree gets light and dark ones
+                n_ = len(paints)
+                dabs = [((k + .5) / n_ - .5 + rnd.uniform(-.05, .05), rnd.uniform(0, .3), rnd.uniform(.74, 1.06), rnd.uniform(.8, 1.25), paints[k]) for k in range(n_)]
+                rnd.shuffle(dabs)
             tone, warm = rnd.uniform(-9, 9), rnd.uniform(-6, 6)
             tint = tone + warm, tone, tone - warm
             for n, k in enumerate(SHADES):
@@ -59,7 +74,7 @@ def tree_sprites(size, rnd, bright=1, variants=14, painted=False):
                 oval = lambda x, y, a, b, c: d.ellipse([*P(x - a, y + b), *P(x + a, y - b)], fill=c)
                 if kind != "far":                        # soft shadow, falling to the lower left
                     d.polygon([P(-.05 * hgt, 0), P(-.52 * hgt, .02 * hgt), P(-.60 * hgt, .16 * hgt),
-                               P(-.42 * hgt, .22 * hgt), P(.05 * hgt, .04 * hgt)], fill=(88, 108, 138, 62))
+                               P(-.42 * hgt, .22 * hgt), P(.05 * hgt, .04 * hgt)], fill=(84, 130, 186, 78) if kind in ("dabs", "spire") else (88, 108, 138, 62))
                 tw = max(.55, hgt * .035)
                 d.polygon([P(-tw, 0), P(tw, 0), P(lean + tw * .6, hgt * .6), P(lean - tw * .6, hgt * .6)], fill=trunk + (255,))
                 if kind in ("fir", "far"):
@@ -67,6 +82,13 @@ def tree_sprites(size, rnd, bright=1, variants=14, painted=False):
                         w *= wide / 2
                         d.polygon([P(-w, lo * hgt), P(lean * hi, hi * hgt), P(w, lo * hgt)], fill=body + (255,))
                         d.polygon([P(w * .1, lo * hgt), P(lean * hi, hi * hgt), P(w, lo * hgt)], fill=lit + (255,))
+                elif kind in ("dabs", "spire"):          # upright strokes over a pixel wide: finer ones only blur together when zoomed in
+                    for x, low, high, w, paint in dabs:
+                        out_, x = abs(x), x * wide
+                        if kind == "dabs": low, top, a = hgt * (.10 + low + .3 * out_), hgt * high * (1 - .5 * out_), .115 * w * wide
+                        else: low, top, a = hgt * (.05 + .3 * low), hgt * high * (1 - 1.3 * out_), .15 * w * wide
+                        mid = low + (top - low) * (.55 if kind == "dabs" else .2)
+                        d.polygon([P(x, low), P(x - a, mid), P(x - a * .35, top), P(x + a * .35, top), P(x + a, mid)], fill=(body, lit, trunk)[paint] + (255,))
                 else:
                     base = {"slim": .26, "olive": .34, "brown": .30}[kind]
                     cy, ry = hgt * (1 + base) / 2, hgt * (1 - base) / 2

@@ -918,4 +918,46 @@ MOUNTAINS = {
                   [(42.1810, -73.3143), (42.1816, -73.3152), (42.1828, -73.3162), (42.1832, -73.3150), (42.1822, -73.3135)]],
         "village": True, "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
     },
+    "okemo": {
+        "name": "Okemo Mountain",
+        "place": "Ludlow, Vermont",
+        "bbox": (43.379, -72.764, 43.436, -72.703),
+        "bearing": 280,
+        # checked against the resort's 2025-26 map
+        "rename": {
+            "Catnap": "Cat Nap",
+            "Hot Dog Hill": "Hotdog Hill",
+            "Rimrock": "Rim Rock",
+            "Route 103": "Rt. 103",
+            "Side Kick": "Sidekick",
+            "Side Out": "Sideout",
+            "Snow Trak": "Snow Track",
+            "Sun Dog": "Sundog",
+            "Upper Tomahawk": "Tomahawk",
+            "Lower Tomahawk": "Tomahawk",          # the terrain park below Express Lane
+            "South Ridge Quad A": "A Quad",
+            "South Ridge Quad B": "B Quad",
+        },
+        "ways": {
+            257538760: "Upper Mountain Road", 617397997: "Upper Mountain Road",            # down to Easy Rider
+            617397998: "Lower Mountain Road", 1089488596: "Lower Mountain Road",           # below Exhibition
+            1089488595: "Fairway",                                                         # beside the F-10 Carpet
+        },
+        "mixed": True,
+        "way_levels": {257641877: "park", 257636576: "hard"},              # the lower half of Tomahawk, The Narrows
+        "levels": {"Buckhorn": "easy"},
+        "parks": True,
+        # the kids' forest zones and the Moose Trek between them, which have no rating or aren't on the resort's map,
+        # and the outlines of the glades and the halfpipe, which each have a line too
+        "skip_ways": {1581722696, 1581722699, 1590000959, 257775199, 1418781215, 1589997999, 1589998764,
+                      1089488618, 257664973, 1019609430, 257513577, 257512577, 257664607, 1580321010, 1580321011},
+        "glades": {"The Narrows"},
+        # bare hardwoods and clumps of evergreens in brush strokes, like the resort's painted map, with frost at the top
+        "trees": (8.5, 1.2), "evergreens": (.38, .33), "forest": (1, .96), "bare": (.6, .95),
+        "fast_lifts": {"Sunburst Six", "Quantum Six", "Evergreen Summit Express", "Solitude Express Quad", "South Face Express Quad",
+                       "Coleman Brook Express Quad"},
+        # the photo behind the tree heights lies 12.5 m too far north here: runs, lifts, roads and buildings all agree
+        "tree_shift": (0, 12.5), "front": 9,
+        "village": True, "widths": True, "heights": 2, "layout": True, "margin": 650, "foreground": 2100, "backdrop": 700,
+    },
 }

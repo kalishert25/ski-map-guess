@@ -181,4 +181,14 @@ window.FAMOUS_TRAILS = {
     'Race Course': 'It once had a secondhand lift. Butternut’s founder, Channing Murdock, spotted it in someone’s backyard, covered in brush, and bought it.', // skibutternut.com, The Vision Behind Butternut
     'Uptown': 'You used to have to go uphill for part of this trail. In 2025 a new lift, Jane’s Quad, was built with its top higher up, so now it’s downhill.', // skibutternut.com, New Lift
   },
+  okemo: {
+    'Mountain Road': 'It\u2019s a real paved road, and in summer you can drive up it. When it first opened from the very top, in 1969, skiers got a run four and a half miles long.', // newenglandskihistory.com/Vermont/okemo.php; en.wikipedia.org/wiki/Okemo_Mountain
+    'Muellers\' Run': 'It was called Defiance until 2018. The new name honors the Mueller family, who ran Okemo for 36 years and then sold it to Vail Resorts.', // newenglandskihistory.com/Vermont/okemo.php
+    'Tomahawk': 'One of the three trails Okemo opened with on January 31, 1956. A year later it was used for a junior race, and one of the kids in it was Suzy Chaffee, who went on to ski in the Olympics.', // newenglandskihistory.com/Vermont/okemo.php
+    'Wardance': 'When the upper part opened in 1963, its steepest stretch had a name of its own: the Bear Slide. The local paper called it a challenge to the best of skiers.', // newenglandskihistory.com/Vermont/okemo.php, quoting the Vermont Journal
+    'Arrow': 'The upper part opened in 1963 with a row of eight S-turns, which the local paper promised would delight most skiers.', // newenglandskihistory.com/Vermont/okemo.php, quoting the Vermont Journal
+    'Sachem': 'It was cut in 1965 to go with Okemo\u2019s very first chairlift. Before it opened, the local paper said it would be the finest beginners\u2019 trail in New England.', // newenglandskihistory.com/Vermont/okemo.php, quoting the Vermont Journal
+    'Southern Crossing': 'It was built to join two parts of the resort. It opened in the 2003-04 season, when Jackson Gore got its own base area, and links it to the Morning Star lift.', // newenglandskihistory.com/skiareaexpansions/Vermont/okemo/morningstar.php
+    'Halfpipe': 'Ross Powers, who won Olympic gold in the halfpipe in 2002, helped design Okemo\u2019s superpipe. Its walls were 18 feet high.', // alpinezone.com, Okemo Superpipe opens first in East; en.wikipedia.org/wiki/Ross_Powers
+  },
 };

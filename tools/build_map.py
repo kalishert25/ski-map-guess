@@ -20,7 +20,7 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import widths
-from art import (CARS, ROADS, ROAD_LIKE, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
+from art import (BARE, CARS, PAINTED, ROADS, ROAD_LIKE, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
                  draw_tram_tower, overlap, terminal_place, tree_sprites)
 from bend import fit_bend, level_ridge
 from mountains import MOUNTAINS
@@ -291,7 +291,7 @@ class Build:
         if wide:
             r, f = map(np.concatenate, zip(*[self.ground(la, lo) for _, la, lo in wide.values()]))
             least = 17 / np.median(np.abs(self.screen(r + 5, f)[0] - self.screen(r - 5, f)[0]) / 10)   # metres that make 17 px, to stay in sight
-            wide = widths.load(self.mid, cfg["bbox"], ROOT, CACHE, wide, self.ground, self.unground, cfg.get("heights", 1))
+            wide = widths.load(self.mid, cfg["bbox"], ROOT, CACHE, wide, self.ground, self.unground, cfg.get("heights", 1), cfg.get("tree_shift", (0, 0)))
         for t in trails.values():
             for key, (area, la, lo) in zip(t["part_keys"], t["parts"]):
                 d, (r, f) = dt if t["glade"] else dc, self.ground(la, lo)
@@ -556,7 +556,7 @@ class Build:
         gy, gx = np.gradient(H, step)
         alpine = None                                # with "alpine": 1 where trees are short and frosted, near a summit
         f, r = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
-        share = widths.cover(CACHE / f"{self.mid}.cover.png", *self.unground(r0 + r / MS, f0 + f / MS))
+        share = widths.cover(CACHE / f"{self.mid}.cover.png", *self.unground(r0 + r / MS, f0 + f / MS), cfg.get("tree_shift", (0, 0)))
         fit = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize(cut.shape[::-1], Image.BILINEAR))
         bare_rock = np.clip((np.degrees(np.arctan(np.hypot(fit(gx), fit(gy)))) - 40) / 8, 0, 1)      # shaded cliffs pass for trees
         woods = np.clip((share - .03) / (cfg.get("woods", .5) - .03), 0, 1) * (1 - bare_rock)        # how thick the forest is, 0 to 1, on the same grid as `cut`
@@ -711,8 +711,8 @@ class Build:
         rnd = random.Random(7)
         gap, big = cfg.get("trees", (19, 1))
         gap *= .88
-        painted, pines, verge = cfg.get("painted"), self.pines, self.verge
-        sprites = tree_sprites(13 * big, rnd, self.tone, painted=bool(painted))
+        painted, bare, pines, verge = cfg.get("painted"), cfg.get("bare"), self.pines, self.verge
+        sprites = tree_sprites(13 * big, rnd, self.tone, colors=PAINTED if painted else BARE if bare else None)
         rng = np.random.default_rng(7)
         stand, mix = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70))
         def height(r, f):                            # as self.height, but quick for a single spot
@@ -746,6 +746,14 @@ class Build:
                     yield a, c, None, None
                 f -= gap * 21 / 19
 
+        front = cfg.get("front", 0) if layout else 0
+        def hides(x, y):                             # a tree this close in front of a run would stand in the way of it
+            for up in (front / 2, front):
+                row, col_ = min(tall - 1, max(0, int(y - up))), min(width - 1, max(0, int(x)))
+                if seen[row, col_] != seen[row, col_]: continue
+                i, j = int((seen[row, col_] - f0) * MS), int((self.across[row, col_] - r0) * MS)
+                if 0 <= i < cut.shape[0] and 0 <= j < cut.shape[1] and cut[i, j]: return True
+
         rime = random.Random(5)
         if alpine is not None: clump = patches(np.random.default_rng(5), cut.shape, int(30 * MS)) * .6 + patches(np.random.default_rng(6), cut.shape, int(75 * MS)) * .4
         def scrub_tree(a, c, x, y):                  # a few short, squat trees white with frost, closer together than in the woods
@@ -774,6 +782,7 @@ class Build:
             if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
             if x is None: x, y = map(float, self.screen(a, c))
             if verge[min(tall - 1, max(0, int(y))), min(width - 1, max(0, int(x)))]: continue
+            if front and hides(x, y): continue
             if rnd.random() > woods[i, j] * (.45 if thin[i, j] else 1): continue
             sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
             up_hill = min(1, max(0, (height(a, c) - h0) / (h1 - h0)))
@@ -787,6 +796,10 @@ class Build:
                 band = 0 if up < painted[0] else 1 if up < painted[1] else 2
                 if kind in ("fir", "far"): kind = "cold" if band == 2 else "pine"
                 else: kind = (("rust", "gold"), ("mauve", "plum"), ("frost", "ice"))[band][int(mix[i, j] * .5 + rnd.random() * .5 > .5)]
+            if bare:                                 # no leaves; frost begins at one height and covers all by another, with uneven edges
+                white = up_hill + (stand[i, j] - .5) * .2 + rnd.uniform(-.06, .06) > bare[0] + (bare[1] - bare[0]) * rnd.random()
+                if kind in ("fir", "far"): kind = "snowy" if white else "pine"
+                else: kind = "rime" if white else "tan" if z + rnd.uniform(-.25, .25) < .52 else "slate" if rnd.random() < .5 else "umber"
             n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
             sprite, fx, fy = rnd.choice(sprites[kind, n])
             if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)

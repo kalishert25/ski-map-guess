@@ -76,10 +76,16 @@ def version2(x0, y0, x1, y1):
     return whole
 
 
+def moved(lat, lon, shift):
+    """Where the tree heights show a place, when the photo behind them lies `shift` metres (east, north) off the map."""
+    return lat + shift[1] / 110540, lon + shift[0] / (111320 * np.cos(np.radians(lat)))
+
+
 class Trees:
     """Tree heights over a mountain's bbox, kept in tools/cache/<id>.trees.png, or .trees2.png for version 2 (delete it
     after changing the bbox)."""
-    def __init__(self, bbox, path, version=1):
+    def __init__(self, bbox, path, version=1, shift=(0, 0)):
+        self.shift = shift
         south, west, north, east = bbox
         (x0, y0), (x1, y1) = (map(int, pixel(*p)) for p in ((north, west), (south, east)))
         self.x, self.y = x0, y0
@@ -97,12 +103,12 @@ class Trees:
         self.heights = np.asarray(Image.open(path))
 
     def at(self, lat, lon):
-        x, y = pixel(lat, lon)
+        x, y = pixel(*moved(lat, lon, self.shift))
         return self.heights[np.clip(y.astype(int) - self.y, 0, self.heights.shape[0] - 1),
                             np.clip(x.astype(int) - self.x, 0, self.heights.shape[1] - 1)]
 
 
-def cover(path, lat, lon):
+def cover(path, lat, lon, shift=(0, 0)):
     """The share of the ground under trees at each place, 0 to 1, from cells of about 3 m. Kept in tools/cache/<id>.cover.png."""
     south, west, north, east = np.min(lat), np.min(lon), np.max(lat), np.max(lon); cell = 3
     (x0, y0), (x1, y1) = (map(int, pixel(*p)) for p in ((north, west), (south, east)))
@@ -112,7 +118,7 @@ def cover(path, lat, lon):
         high = version2(x0, y0, x0 + wide * cell, y0 + tall * cell) > 3
         Image.fromarray((high.reshape(tall, cell, wide, cell).mean((1, 3)) * 255).round().astype("u1")).save(path)
     share = np.asarray(Image.open(path)) / 255.
-    x, y = pixel(lat, lon)
+    x, y = pixel(*moved(lat, lon, shift))
     return share[np.clip((y - y0) // cell, 0, tall - 1).astype(int), np.clip((x - x0) // cell, 0, wide - 1).astype(int)]
 
 
@@ -152,13 +158,13 @@ def measure(trees, lat, lon, ground, unground):
     return [[round(float(a), 6), round(float(b), 6), round(float(l)), round(float(r))] for a, b, (l, r) in zip(la, lo, reach)], hidden
 
 
-def load(mid, bbox, root, cache, pieces, ground, unground, version=1):
+def load(mid, bbox, root, cache, pieces, ground, unground, version=1, shift=(0, 0)):
     """Widths for `pieces`, {key: (name, lat, lon)}, measuring any that tools/widths/<id>.json doesn't have yet."""
     path = root / "tools" / "widths" / f"{mid}.json"
     known = json.loads(path.read_text("utf8"))["pieces"] if path.exists() else {}
     new = [k for k in pieces if k not in known]
     if new:
-        trees = Trees(bbox, cache / (f"{mid}.trees2.png" if version == 2 else f"{mid}.trees.png"), version)
+        trees = Trees(bbox, cache / (f"{mid}.trees2.png" if version == 2 else f"{mid}.trees.png"), version, shift)
         for key in new:
             name, lat, lon = pieces[key]
             points, hidden = measure(trees, lat, lon, ground, unground)
