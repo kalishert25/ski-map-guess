@@ -46,7 +46,6 @@ MOUNTAINS = {
         "view": (0.30, 0.68),                      # overrides FORWARD, LIFT for this mountain
         "trees": (10.5, 1.1), "forest": (.82, .87),
         # real tree cover; the Slides are opened along their lines, checked against an aerial photo
-        "woods": .5,
         "woods_fix": [
             (0.62, [(44.3636, -73.9075), (44.364, -73.904), (44.3645, -73.9022), (44.3655, -73.9005), (44.3662, -73.9),
                  (44.3676, -73.899), (44.3688, -73.901), (44.369, -73.905), (44.3675, -73.9075)]),   # the summit: scrub too short for the tree heights
@@ -498,7 +497,6 @@ MOUNTAINS = {
         "firs": .86, "trees": (9, 1.2), "evergreens": (.40, .75), "forest": (.92, .87),
         "relief": True, "rocky": -4, "dusted": .85, "buried": 1.05,
         # forest everywhere, but on the face by the tram: short trees, scattered and half buried at the top, thicker lower down (from photos)
-        "woods": .5,
         "woods_fix": [(.94, [(44.90, -72.57), (44.97, -72.57), (44.97, -72.46), (44.90, -72.46)]),
                       (.9, [(44.92199, -72.52371), (44.92213, -72.52385), (44.92246, -72.52416), (44.92274, -72.52450), (44.92293, -72.52469),
                             (44.92336, -72.52514), (44.92369, -72.52539), (44.92399, -72.52571), (44.92418, -72.52603), (44.92455, -72.52590),
@@ -597,7 +595,7 @@ MOUNTAINS = {
                        318672203, 318672207, 318672208, 318672209, 388159150, 388159151, 1272902958},      # work roads up the mountain
         "fast_lifts": {"Apres Vous High Speed Quad", "Teewinot High Speed Quad", "Casper Bowl High Speed Quad", "Sublette Quad Chair",
                        "Thunder Quad Chair", "Teton Lift"},
-        "woods": .5, "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9),
+        "trees": (9, 1.05), "evergreens": (.62, 1), "forest": (.92, .9),
         "relief": True, "rocky": 5, "crest": 350, "village": True, "widths": True, "heights": 2, "layout": True, "margin": 600, "foreground": 1900, "backdrop": 1500,
     },
     "silverton": {
@@ -649,7 +647,7 @@ MOUNTAINS = {
                                                 (37.86930, -107.66960), (37.86970, -107.67130)])],
         "lift_turns": {"The Chairlift": [(37.87896, -107.65714), (37.87840, -107.65621)]},     # the two ends of the flat shoulder
         "levels": dict.fromkeys(["The Grande", "Gnar Couloir", "Fat Guy", "Hell's Gate", "The Maze"], "expert"),
-        "woods": .5, "trees": (9, 1.05), "evergreens": (.8, 1), "forest": (.92, .9),
+        "trees": (9, 1.05), "evergreens": (.8, 1), "forest": (.92, .9),
         "relief": True, "widths": True, "heights": 2, "village": True,
     },
     "magic": {
@@ -788,7 +786,7 @@ MOUNTAINS = {
         },
         "glades": {"Cat Walk Trees", "Cat's Nix Trees", "Fail Safe Trees"},
         "fast_lifts": {"Chet's Dream"},             # the only one, by the resort's site and Lift Blog
-        "woods": .5, "trees": (9, 1.05), "evergreens": (1, 1), "forest": (.92, .9),
+        "trees": (9, 1.05), "evergreens": (1, 1), "forest": (.92, .9),
         "relief": True, "crest": 350, "village": True, "widths": True, "heights": 2, "layout": True, "margin": 830, "foreground": 1900, "backdrop": 1500,
     },
     "alta": {
@@ -884,7 +882,7 @@ MOUNTAINS = {
                        604078720, 1076253643, 608211818, 1176012643, 10133311, 834191518, 10133566,       # summer roads in Albion Basin, under snow
                        10140584, 256044498, 256044499, 10124977, 10124978, 774950937, 1420298038},                                                # the bypass and side roads at Snowbird
         "fast_lifts": {"Collins", "Sugarloaf", "Supreme", "Sunnyside"},          # by Lift Blog
-        "woods": .5, "trees": (9, 1.05), "evergreens": (.75, 1), "forest": (.92, .9),
+        "trees": (9, 1.05), "evergreens": (.75, 1), "forest": (.92, .9),
         "relief": True, "stone": ((46, 38, 36), (172, 146, 120)),       # brown, as in the Street View photos
         "crest": 350, "heights": 2, "village": (40.566, -111.6506, 40.600, -111.598), "widths": True, "layout": True, "margin": 700,
         # the far side of the canyon rises toward the viewer and would hide the road and lodges

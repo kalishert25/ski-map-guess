@@ -1,15 +1,42 @@
 """The ground: how steep a trail is, and what color the snow and rock are."""
 import math
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 
 
+def bands(work, count, size=64):
+    """Runs work(first, end) on that many rows in bands, several at a time: quicker than all at once, even on one processor."""
+    with ThreadPoolExecutor(4) as pool: return list(pool.map(lambda a: work(a, min(count, a + size)), range(0, count, size)))
+
+
 def blur(a, r):
-    k = np.ones(2 * r + 1) / (2 * r + 1)
-    for ax in (0, 1):
+    n = 2 * r + 1
+    for ax in (0, 1):                            # an even average, twice each way, from running totals
         for _ in range(2):
-            a = np.apply_along_axis(lambda s: np.convolve(np.pad(s, r, "edge"), k, "valid"), ax, a)
+            edge = [(r + 1, r) if i == ax else (0, 0) for i in (0, 1)]
+            t = np.cumsum(np.pad(a, edge, "edge"), axis=ax)
+            a = (t[n:] - t[:-n] if ax == 0 else t[:, n:] - t[:, :-n]) / n
     return a
+
+
+def shadows(H, step, light):
+    """How far each spot is in the shadow of higher ground toward the light, 0 to 1. Done in bands of rows, several at a time."""
+    dark, flat, (rows, cols) = np.zeros(H.shape), math.hypot(light[0], light[1]), H.shape
+    looks = []
+    for k in range(1, 90):
+        far = (k + k * k / 60) * step
+        looks.append((round(far * light[1] / flat / step), round(far * light[0] / flat / step), far * light[2] / flat, 1.5 + far * .06))
+
+    def band(top, end):
+        room = np.empty((end - top, cols))
+        for i, j, rise, soft in looks:
+            a0, a1, b0, b1 = max(top, -i), min(end, rows - i), max(0, -j), min(cols, cols - j)
+            if a0 >= a1 or b0 >= b1: continue
+            t = np.subtract(H[a0 + i:a1 + i, b0 + j:b1 + j], H[a0:a1, b0:b1], out=room[:a1 - a0, :b1 - b0])
+            t -= rise; t /= soft; d = dark[a0:a1, b0:b1]; np.maximum(d, t, out=d)
+    bands(band, rows)
+    return np.minimum(dark, 1, out=dark)
 
 
 def steepness(parts, dem, over=50):
@@ -71,12 +98,15 @@ def patches(rng, shape, cell):
     return (np.cumsum(np.bincount(a.ravel(), minlength=256)) / a.size)[a]
 
 
-def cloud(rng, X, Y, wide, tall, slant=0.):
-    """Smooth noise, 0 to 1, in patches of that size; slant leans them to the right going down."""
-    u, v = (X - slant * Y) / wide, Y / tall; u = u - u.min()
+def cloud(rng, x, y, wide, tall):
+    """Smooth noise, 0 to 1, in patches of that size, for a grid with these columns and rows. Gives a function for some of the rows."""
+    u, v = x / wide, y / tall
     g = rng.random((int(v.max()) + 3, int(u.max()) + 3)); i, j = v.astype(int), u.astype(int); u, v = u - j, v - i
     u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
-    return g[i, j] * (1-u) * (1-v) + g[i, j+1] * u * (1-v) + g[i+1, j] * (1-u) * v + g[i+1, j+1] * u * v
+    def rows(part):
+        a = g[i[part]] * (1 - v[part])[:, None] + g[i[part] + 1] * v[part][:, None]
+        return a[:, j] * (1 - u) + a[:, j + 1] * u
+    return rows
 
 
 def sculpt(H, step, light, runs, rocky=0, dusted=0, stone=None):
@@ -87,37 +117,38 @@ def sculpt(H, step, light, runs, rocky=0, dusted=0, stone=None):
     blue-gray. Gives a color for each spot."""
     soft = lambda a, m: blur(a, max(1, round(m / step)))
     ease = lambda a, lo, hi: (lambda k: k * k * (3 - 2 * k))(np.clip((a - lo) / (hi - lo), 0, 1))
-    gy, gx = np.gradient(H, step); steep = np.degrees(np.arctan(np.hypot(gx, gy))); up_ = np.sqrt(gx**2 + gy**2 + 1)
-    facing = lambda v: (-gx * v[0] - gy * v[1] + v[2]) / up_ / np.linalg.norm(v)
-    near, wide = H - soft(H, 7), H - soft(H, 22)                 # above 0 on a rib, below 0 in a gully
-    dark = np.zeros(H.shape); flat = math.hypot(light[0], light[1])
-    for k in range(1, 90):                                       # is there higher ground toward the light?
-        far = (k + k * k / 60) * step; i, j = round(far * light[1] / flat / step), round(far * light[0] / flat / step)
-        edge = np.full(H.shape, -1e9)
-        a, b = np.s_[max(0, -i):H.shape[0] - max(0, i)], np.s_[max(0, -j):H.shape[1] - max(0, j)]
-        edge[a, b] = H[max(0, i):H.shape[0] - max(0, -i), max(0, j):H.shape[1] - max(0, -j)]
-        dark = np.maximum(dark, np.clip((edge - H - far * light[2] / flat) / (1.5 + far * .06), 0, 1))
-    sun = np.clip(facing(light), 0, 1) * (1 - soft(dark, 2) * .9)
-    side = np.clip(facing((-.75, -.45, .38)), 0, 1)              # the sky's light, low from the left, shows the ribs inside a shadow
-    hollow = np.clip(-near / 2.2, 0, 1) * .45 + np.clip(-wide / 9, 0, 1) * .55; rib = np.clip(near / 2.2, 0, 1) * .5 + np.clip(wide / 9, 0, 1) * .5
+    slopes, nears, wides = np.gradient(H, step), H - soft(H, 7), H - soft(H, 22)      # above 0 on a rib, below 0 in a gully
+    dark = soft(shadows(H, step, light), 2)
+    rng = np.random.default_rng(7); y, x = (np.arange(n) * float(step) for n in H.shape); out = np.empty(H.shape + (3,))
+    clouds = [cloud(rng, x, y, *size) for size in ((9, 9), (4.5, 4.5), (30, 30), (60, 60), (14, 14), (38, 38), (3.2, 3.2), (7, 7),
+                                                   *(((45, 12), (12, 5)) if stone else ()), *(((11, 6), (4, 3)) if dusted else ()))]
+    deep, mid, high = np.array([112, 143, 194.]), np.array([190, 210, 232.]), np.array([253, 254, 254.])       # snow, from shade to sun
 
-    rng = np.random.default_rng(7); Y, X = np.mgrid[0:H.shape[0], 0:H.shape[1]].astype(float) * step; noise = lambda *size: cloud(rng, X, Y, *size)
-    grain = .5 * noise(9, 9) + .3 * noise(4.5, 4.5) + .2 * noise(30, 30)
-    rock = ease(steep + 14 * rib - 15 * hollow + (grain - .5) * 15 + rocky, 40, 48) * (1 - ease(runs, .15, .7))
-    shelf = np.abs(((H + 5 * noise(60, 60) + 2 * noise(14, 14)) / 13) % 1 - .5) * 2      # level beds, with snow lying along some of them
-    rock = rock * (1 - .75 * ease(shelf, .80, .97) * ease(noise(38, 38), .42, .62))
-    tilt = np.clip(near / 1.6, -1, 1) * .5 + np.clip(wide / 8, -1, 1) * .5
-    snow = np.clip(.02 + .72 * sun ** 1.25 + .30 * side + .20 * tilt - .16 * hollow, 0, 1)[..., None]
-    snow = np.where(snow < .5, np.array([112, 143, 194.]) + (np.array([190, 210, 232.]) - np.array([112, 143, 194.])) * snow * 2,
-                    np.array([190, 210, 232.]) + (np.array([253, 254, 254.]) - np.array([190, 210, 232.])) * (snow * 2 - 1))
-    streak = .6 * noise(3.2, 3.2) + .4 * noise(7, 7)              # cracks and faces too small for the laser
-    lit = np.clip(-.10 + .42 * sun + .50 * side ** 1.6 + .30 * tilt + (streak - .5) * .55, 0, 1)[..., None]
-    if stone:                                                    # beds and patches of it are rustier or grayer than others
-        rust = (.6 * noise(45, 12) + .4 * noise(12, 5) - .5)[..., None] * np.array([18, 2, -13.])
-        stone = np.array(stone[0], float) * (1 - lit) + np.array(stone[1], float) * lit + rust * (.4 + .6 * lit)
-    else: stone = np.array([22, 35, 70.]) * (1 - lit) + np.array([138, 152, 182.]) * lit
-    if dusted:
-        stone = stone + (np.array([168, 178, 196.]) + 60 * (lit - .5) - stone) * dusted * .7
-        rock = rock * (1 - dusted * (1 - ease(.6 * noise(11, 6) + .4 * noise(4, 3), .50, .60)))       # only the highest bits stick out
-    rock = (rock * .95)[..., None]
-    return snow * (1 - rock) + stone * rock
+    def band(first, end):
+        part = slice(first, end); (gy, gx), near, wide = (g[part] for g in slopes), nears[part], wides[part]
+        noise = iter([c(part) for c in clouds]); more = lambda *much: sum(k * next(noise) for k in much)       # some of each, in order
+        steep = np.degrees(np.arctan(np.hypot(gx, gy))); up_ = np.sqrt(gx**2 + gy**2 + 1)
+        facing = lambda v: (-gx * v[0] - gy * v[1] + v[2]) / up_ / np.linalg.norm(v)
+        sun = np.clip(facing(light), 0, 1) * (1 - dark[part] * .9)
+        side = np.clip(facing((-.75, -.45, .38)), 0, 1)          # the sky's light, low from the left, shows the ribs inside a shadow
+        hollow = np.clip(-near / 2.2, 0, 1) * .45 + np.clip(-wide / 9, 0, 1) * .55; rib = np.clip(near / 2.2, 0, 1) * .5 + np.clip(wide / 9, 0, 1) * .5
+        grain = more(.5, .3, .2)
+        rock = ease(steep + 14 * rib - 15 * hollow + (grain - .5) * 15 + rocky, 40, 48) * (1 - ease(runs[part], .15, .7))
+        shelf = np.abs(((H[part] + more(5, 2)) / 13) % 1 - .5) * 2       # level beds, with snow lying along some of them
+        rock = rock * (1 - .75 * ease(shelf, .80, .97) * ease(more(1), .42, .62))
+        tilt = np.clip(near / 1.6, -1, 1) * .5 + np.clip(wide / 8, -1, 1) * .5
+        snow = np.clip(.02 + .72 * sun ** 1.25 + .30 * side + .20 * tilt - .16 * hollow, 0, 1)[..., None]
+        snow = np.where(snow < .5, deep + (mid - deep) * snow * 2, mid + (high - mid) * (snow * 2 - 1))
+        streak = more(.6, .4)                                    # cracks and faces too small for the laser
+        lit = np.clip(-.10 + .42 * sun + .50 * side ** 1.6 + .30 * tilt + (streak - .5) * .55, 0, 1)[..., None]
+        if stone:                                                # beds and patches of it are rustier or grayer than others
+            rust = (more(.6, .4) - .5)[..., None] * np.array([18, 2, -13.])
+            face = np.array(stone[0], float) * (1 - lit) + np.array(stone[1], float) * lit + rust * (.4 + .6 * lit)
+        else: face = np.array([22, 35, 70.]) * (1 - lit) + np.array([138, 152, 182.]) * lit
+        if dusted:
+            face = face + (np.array([168, 178, 196.]) + 60 * (lit - .5) - face) * dusted * .7
+            rock = rock * (1 - dusted * (1 - ease(more(.6, .4), .50, .60)))       # only the highest bits stick out
+        rock = (rock * .95)[..., None]
+        out[part] = snow * (1 - rock) + face * rock
+    bands(band, len(H))
+    return out
