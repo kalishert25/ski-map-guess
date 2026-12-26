@@ -20,7 +20,7 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import widths
-from art import (BARE, CARS, PAINTED, ROADS, ROAD_LIKE, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
+from art import (BARE, CARS, PAINTED, ROADS, ROAD_LIKE, STROKES, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
                  draw_tram_tower, overlap, terminal_place, tree_sprites)
 from bend import fit_bend, level_ridge
 from mountains import MOUNTAINS
@@ -712,7 +712,7 @@ class Build:
         gap, big = cfg.get("trees", (19, 1))
         gap *= .88
         painted, bare, pines, verge = cfg.get("painted"), cfg.get("bare"), self.pines, self.verge
-        sprites = tree_sprites(13 * big, rnd, self.tone, colors=PAINTED if painted else BARE if bare else None)
+        sprites = tree_sprites(13 * big, rnd, self.tone, colors=(STROKES if cfg.get("strokes") else PAINTED) if painted else BARE if bare else None)
         rng = np.random.default_rng(7)
         stand, mix = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70))
         def height(r, f):                            # as self.height, but quick for a single spot

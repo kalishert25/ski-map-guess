@@ -52,6 +52,7 @@ Things that catch people out:
 | `evergreens` | Share of evergreens at the `(base, top)` | `(.25, .75)` |
 | `forest` | Brightness of `(trees, snow under them)` | `(1, 1)` |
 | `painted` | `(rust to mauve, mauve to frost)`, shares of the height where the hardwoods change color, like a resort map painted with autumn woods below and frosted ones above. `(.34, .58)` for Butternut. The colors are `PAINTED` in `art.py` | off: olive and brown |
+| `strokes` | `True` draws the `painted` woods in the upright brush strokes of `bare`, in the same colors. Strokes cover less than the plain shapes, so make the trees about a fifth larger in `trees`. On for Butternut | off |
 | `bare` | `(from, to)`, shares of the height where frost begins and where it covers everything. Winter woods in upright brush strokes, like a hand-painted trail map: tan and slate hardwoods without leaves, soft green evergreens, blue shadows. `(.6, .95)` for Okemo. The colors are `BARE` in `art.py` | off: olive and brown |
 | `pines` | `[[(lat, lon), ...], ...]` outlines of stands with almost only evergreens, such as solid green blocks on the resort's map | none |
 | `snow` | 0 to 1, how much to brighten shaded snow. Not used with `relief` | `0` |

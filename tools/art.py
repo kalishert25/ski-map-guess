@@ -32,6 +32,11 @@ BARE = {
     "pine":  ("spire", (66, 104, 96), (126, 156, 122), (42, 72, 88)),        # evergreens
     "snowy": ("spire", (92, 134, 156), (200, 218, 232), (50, 88, 122)),      # evergreens under frost
 }
+# for `strokes`: the colors of `painted` in the brush strokes of `bare`. The third paint is the shaded side, not the trunk
+STROKES = {}
+for name, (kind, body, lit, _) in PAINTED.items():
+    if kind == "fir": body = tuple((a + b) // 2 for a, b in zip(body, lit))      # strokes overlap more here than the plain shape
+    STROKES[name] = "spire" if kind == "fir" else "dabs", body, lit, tuple(round(c * s) for c, s in zip(body, (.80, .80, .86)))
 SHADES = (.80, .90, 1.0, 1.08)
 
 
