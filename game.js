@@ -602,6 +602,29 @@
     if (z === 'fit') fit(); else if (z) zoomAt(+z, innerWidth / 2, innerHeight / 2);
   });
 
+  // the arrow keys move the map while they're held, two at once for a diagonal
+  const ways = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }, held = new Set();
+  let panning = 0;
+  function pan(before) {
+    panning = requestAnimationFrame(now => {
+      if (!held.size || !playing() || gliding) { held.clear(); panning = 0; return; }
+      const [x, y] = [...held].reduce((sum, key) => sum.map((v, i) => v + ways[key][i]), [0, 0]);
+      const far = Math.max(0, Math.min(50, now - before)) * .9 / (Math.hypot(x, y) || 1); // 900 pixels a second
+      view.x += x * far; view.y += y * far; draw(true); pan(now);
+    });
+  }
+  addEventListener('keydown', e => {
+    if (!ways[e.key] || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || !playing()) return;
+    if (e.target.closest?.('input, select, textarea, dialog')) return; // they use the arrows themselves
+    e.preventDefault();
+    if (e.repeat) return;
+    stopGlide(); hover(null); $('tag').classList.remove('on'); held.add(e.key);
+    view.x += ways[e.key][0] * 20; view.y += ways[e.key][1] * 20; draw(true); // even the quickest tap moves it a little
+    if (!panning) pan(performance.now());
+  });
+  addEventListener('keyup', e => held.delete(e.key));
+  addEventListener('blur', () => held.clear());
+
   /* ---------- the round ---------- */
   let game = null, study = false, daily = null, steep = null, guessr = null, last = null, toastTimer;
   const options = () => mode === 'lifts' ? { len: 'all', glades: false } : ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
