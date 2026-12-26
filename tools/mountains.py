@@ -11,7 +11,7 @@ MOUNTAINS = {
         "place": "North Creek, New York",
         "bbox": (43.62, -74.08, 43.73, -73.94),   # south, west, north, east
         "bearing": 298, "view": (.616, .788),                       # compass direction you look, base to summit; as from 38 degrees up
-        "crest": 120, "mend": True,                                  # a lower hill behind would stand above the summit
+        "crest": 120, "mend": True, "heights": 2, "tree_shift": (-2, -6.5),                                  # a lower hill behind would stand above the summit
         # OSM spellings to tidy; segments that end up with one name become one trail
         # soft painted greens with frost on the upper half and open glades, so the runs stand out more than the trees
         "trees": (8.5, 1.15), "evergreens": (.62, .62), "forest": (1, .90), "snow": .35, "bare": (.42, .62), "green": True, "front": 9, "glade": .16, "frost_ridge": (.25, 600),
@@ -277,7 +277,7 @@ MOUNTAINS = {
         "place": "Stowe, Vermont",
         "bbox": (44.495, -72.835, 44.5545, -72.735),        # stops short of Smugglers' Notch, over the ridge
         # Spruce Peak climbs across the view, so look down more steeply to keep its trails apart
-        "bearing": 270, "view": (1.0, .8), "margin": 500, "foreground": 1900, "backdrop": 700,
+        "bearing": 270, "view": (1.0, .8), "margin": 500, "foreground": 1900, "backdrop": 700, "heights": 2, "tree_shift": (-1, -7.5),
         "rename": {
             "Upper Toll Road": "Toll Road",
             "Upper Lookout": "Lookout",

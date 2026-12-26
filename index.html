@@ -42,8 +42,8 @@
   </div>
   <form id="dailyForm" autocomplete="off">
     <div class="combo">
-      <input id="dailyGuess" role="combobox" aria-label="Mountain" aria-autocomplete="list" aria-expanded="false" aria-controls="dailyList" placeholder="Type a mountain" spellcheck="false">
-      <ul id="dailyList" role="listbox" aria-label="Mountains" hidden></ul>
+      <input id="dailyGuess" aria-label="Mountain" placeholder="Type a mountain">
+      <div id="dailyList" hidden></div>
     </div>
     <button type="submit">Guess</button>
   </form>
@@ -56,7 +56,7 @@
   <a class="back" href="#">&larr; All games</a>
   <h1>Steepest trails</h1>
   <p class="lede" id="steepAsk"></p>
-  <label class="field">Mountain <select id="steepMap"></select></label>
+  <mountain-picker id="steepMap" class="field"></mountain-picker>
   <p id="steepStatus" role="status"></p>
   <ol id="steepList"></ol>
   <button id="steepEnd" type="button"></button>
@@ -67,7 +67,7 @@
   <a class="back" href="#">&larr; All games</a>
   <h1 id="guessrTitle">Ski-o-Guessr</h1>
   <p class="lede" id="guessrAsk"></p>
-  <label class="field">Mountain <select id="guessrMap"></select></label>
+  <mountain-picker id="guessrMap" class="field"></mountain-picker>
   <p id="guessrBest"></p>
   <ol id="guessrList" hidden></ol>
   <button id="guessrGo" class="primary" type="button"></button>
@@ -117,7 +117,7 @@
   <section id="menu">
     <h1 id="menuTitle">Name the trails</h1>
     <p class="lede" id="menuLede">The names have come off the map. Put each one back on its trail, as fast as you can.</p>
-    <label class="field" id="mapField">Mountain <select id="mapSelect"></select></label>
+    <mountain-picker id="mapSelect" class="field"></mountain-picker>
     <p id="place"></p>
     <fieldset id="lengthField">
       <legend>Trails per round</legend>
@@ -178,11 +178,13 @@
 <script src="maps/alta.js"></script>
 <script src="maps/butternut.js"></script>
 <script src="maps/okemo.js"></script>
+<script src="coverage.js"></script>
 <script src="famous.js"></script>
 <script src="lifts.js"></script>
 <script src="streetview-key.js"></script>
 <script src="trails-gl.js"></script>
 <script src="names-gl.js"></script>
+<script src="picker.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

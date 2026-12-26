@@ -196,7 +196,9 @@ Mountains already in the game without buildings stay that way unless the user as
    changing it. With no facts at all, leave the mountain out of the file; it just won't have a Famous round.
    Do the same for its lifts in `lifts.js`, which **Name the lifts** uses: type, opening year, maker, size and a sourced fun
    fact for each. Lift Blog has a table of current and removed lifts for most mountains. Leave out what you can't source.
-3. Find Street View photos with `python tools/find_views.py <id>`, which takes about two minutes, then build again. Do this once the
+3. Find Street View photos with `python tools/find_views.py <id>`, which takes about two minutes, then build again. It also
+   saves the share of the runs with a photo in `coverage.js`, which sorts Ski-o-Guessr's mountains and gives each its tier there; for a mountain
+   without photos too, run it with `--coverage`. Do this once the
    trails and layout are settled. It needs the user's private key in `lookup-key.txt`: if that's missing, skip this step and say so.
    Never print the key or commit it. With 5 photos the mountain joins **Ski-o-Guessr**, and with 5 whose labels can't name the place
    it joins **Mystery mountain**; both happen by themselves. With fewer it stays out of them, which is normal: most small mountains
@@ -220,4 +222,4 @@ Mountains already in the game without buildings stay that way unless the user as
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
 what you couldn't settle. Say how many photos it has and which photo games it's in. Say which steps you skipped, and why.
 Don't commit unless asked; when you do, include `tools/mountains.py`, both map files, its files in `tools/layouts`,
-`tools/widths` and `tools/views`, `famous.js`, `lifts.js` and `index.html`.
+`tools/widths` and `tools/views`, `famous.js`, `lifts.js`, `coverage.js` and `index.html`.

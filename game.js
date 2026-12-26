@@ -34,10 +34,13 @@
     m.state = m.place.split(', ').at(-1);
     m.region = Object.keys(REGIONS).find(r => REGIONS[r].includes(m.state)) || m.state;
   }
-  const byRegion = list => [...new Set(list.map(m => m.region))].map(r => [r, list.filter(m => m.region === r)]);
-  const mapOptions = list => byRegion(list).map(([region, ms]) => {
-    const group = document.createElement('optgroup'); group.label = region; group.append(...ms.map(m => new Option(m.name, m.id))); return group;
-  });
+  const coverage = m => window.COVERAGE?.[m.id] ?? 0; // the share of its runs with a Street View photo, in percent
+  const tier = m => coverage(m) >= 50 ? ['High', 'easy'] : coverage(m) >= 10 ? ['Medium', 'mid'] : ['Low', 'hard']; // each marked like a run
+  const badge = m => { const [name, run] = tier(m); return `<span class="tier ${run}">${symbol(run)}${name} Street View</span>`; };
+  const inOrder = (list, first = () => 0) => { // by region, then any that come first, then by name
+    const rank = m => Object.keys(REGIONS).indexOf(m.region);
+    return [...list].sort((a, b) => rank(a) - rank(b) || first(b) - first(a) || a.name.localeCompare(b.name));
+  };
 
   /* ---------- saved data ---------- */
   let saved = { scores: {}, player: '' };
@@ -698,7 +701,6 @@
   const today = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };
   const mix = id => [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
   const order = [...maps].sort((a, b) => mix(a.id) - mix(b.id));
-  const plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, ''); // so "smugglers notch" finds Smugglers' Notch
   const named = id => maps.find(m => m.id === id)?.name;
   const solved = d => d.guesses.includes(d.id), over = d => solved(d) || d.guesses.length >= TRIES;
   function puzzle(kind) { // today's, with any guesses already made
@@ -711,7 +713,7 @@
   }
   function openDaily(kind) {
     daily = puzzle(kind);
-    $('dailyGuess').value = ''; closeList();
+    $('dailyGuess').value = ''; daybox.hide();
     loadMap(maps.find(m => m.id === daily.id));
     if (kind === 'mystery') loadPhoto(mystery(daily.day).view);
     showDaily(); screen(kind);
@@ -752,68 +754,21 @@
   $('dailyReset').onclick = () => loadPhoto(mystery(daily.day).view);
 
   // the box you type in, and its list
-  let found = [], active = -1;
-  function closeDaily() { closeList(); $('photo').replaceChildren(); setPins([]); $('dailyFlip').textContent = 'See it on the map'; }
-  function closeList() {
-    $('dailyList').hidden = true; active = -1;
-    $('dailyGuess').setAttribute('aria-expanded', 'false'); $('dailyGuess').removeAttribute('aria-activedescendant');
-  }
-  function openList(all) {
-    const typed = all ? '' : plain($('dailyGuess').value);
-    found = choices().filter(m => !daily.guesses.includes(m.id) && plain(`${m.name} ${m.place} ${m.region}`).includes(typed))
-      .sort((a, b) => plain(b.name).startsWith(typed) - plain(a.name).startsWith(typed) || a.name.localeCompare(b.name));
-    const groups = byRegion(found), rank = ([r]) => Object.keys(REGIONS).indexOf(r); if (!typed) groups.sort((a, b) => rank(a) - rank(b)); // otherwise the best match's region is first
-    found = groups.flatMap(([, ms]) => ms); // in the order they're shown, for the arrow keys
-    const row = m => {
-      const i = found.indexOf(m);
-      const li = document.createElement('li'), place = document.createElement('small');
-      li.id = `daily-${i}`; li.setAttribute('role', 'option'); li.textContent = m.name; place.textContent = m.place; li.append(place);
-      li.onclick = () => choose(i);
-      return li;
-    };
-    $('dailyList').replaceChildren(...groups.flatMap(([region, ms]) => {
-      const head = document.createElement('li'); head.className = 'region'; head.setAttribute('role', 'presentation'); head.textContent = region;
-      return [head, ...ms.map(row)];
-    }));
-    if (!found.length) {
-      const li = document.createElement('li'); li.className = 'nothing'; li.textContent = 'No mountain by that name here'; $('dailyList').append(li);
-    }
-    $('dailyList').hidden = false; $('dailyGuess').setAttribute('aria-expanded', 'true');
-    highlight(typed && found.length ? 0 : -1);
-  }
-  function highlight(i) {
-    active = i;
-    const rows = [...$('dailyList').querySelectorAll('[role=option]')];
-    rows.forEach((li, j) => li.setAttribute('aria-selected', j === i));
-    if (i < 0) return $('dailyGuess').removeAttribute('aria-activedescendant');
-    $('dailyGuess').setAttribute('aria-activedescendant', `daily-${i}`);
-    (i ? rows[i] : $('dailyList').firstChild).scrollIntoView({ block: 'nearest' }); // the first one's region too
-  }
-  function choose(i) { $('dailyGuess').value = found[i].name; closeList(); $('dailyGuess').focus(); }
-  $('dailyGuess').oninput = () => openList();
-  $('dailyGuess').onclick = () => { if ($('dailyList').hidden) openList(true); };
-  $('dailyGuess').onblur = closeList;
-  $('dailyList').onmousedown = e => e.preventDefault(); // keep the cursor in the box
-  $('dailyGuess').onkeydown = e => {
-    const shut = $('dailyList').hidden;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (shut) openList(!!maps.find(m => m.name === e.target.value));
-      const n = found.length, step = e.key === 'ArrowDown' ? 1 : -1;
-      if (n) highlight(active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n);
-    } else if (e.key === 'Escape') closeList();
-    else if (e.key === 'Enter' && !shut && active >= 0) { e.preventDefault(); choose(active); } // Enter again to guess
-  };
+  const daybox = new MountainList($('dailyGuess'), $('dailyList'), {
+    popup: true, items: () => inOrder(choices().filter(m => !daily.guesses.includes(m.id))),
+    pick: m => { $('dailyGuess').value = m.name; daybox.hide(); $('dailyGuess').focus(); }, // Enter again to guess
+  });
+  function closeDaily() { daybox.hide(); $('photo').replaceChildren(); setPins([]); $('dailyFlip').textContent = 'See it on the map'; }
   $('dailyForm').addEventListener('submit', e => {
     e.preventDefault();
-    const m = choices().find(m => plain(m.name) === plain($('dailyGuess').value));
+    const m = MountainList.find(choices(), $('dailyGuess').value);
     if (!m || daily.guesses.includes(m.id)) { // costs nothing
-      $('dailyGuess').focus(); openList();
+      $('dailyGuess').focus(); daybox.show();
       if (m) toast(`You already tried ${m.name}`, 'bad');
       return;
     }
     daily.guesses.push(m.id); saved[daily.kind] = { day: daily.day, id: daily.id, guesses: daily.guesses }; persist();
-    $('dailyGuess').value = ''; closeList(); showDaily();
+    $('dailyGuess').value = ''; daybox.hide(); showDaily();
     if (over(daily)) { fit(); $(daily.kind === 'mystery' ? 'dailyFlip' : 'dailyQuit').focus(); }
     else { draw(); toast(`Not ${m.name}`, 'bad'); $('dailyGuess').focus(); }
     underBar();
@@ -1090,14 +1045,14 @@
   $('toMenu').onclick = $('quit').onclick = menu;
   $('skip').onclick = () => { penalise(SKIP); giveUp(); };
   $('lengths').onchange = $('glades').onchange = () => board();
-  for (const id of ['mapSelect', 'steepMap']) $(id).append(...mapOptions(maps));
-  $('guessrMap').append(...mapOptions(guessable));
-  $('mapField').hidden = maps.length < 2;
+  $('mapSelect').items = $('steepMap').items = inOrder(maps);
+  $('guessrMap').items = inOrder(guessable, coverage); $('guessrMap').badge = badge; // the most Street View first
+  $('mapSelect').hidden = maps.length < 2;
   function chooseMap(id) { saved.map = $('mapSelect').value = id; persist(); loadMap(maps.find(m => m.id === id)); board(); }
   $('mapSelect').onchange = e => chooseMap(e.target.value);
   let wide = innerWidth;
   addEventListener('resize', () => {
-    const keyboard = innerWidth === wide && document.activeElement === $('dailyGuess'); // a phone's, opening: keep the zoom
+    const keyboard = innerWidth === wide && document.activeElement.matches('[role=combobox]'); // a phone's, opening: keep the zoom
     wide = innerWidth;
     if (keyboard) draw(); else fit();
     underBar();

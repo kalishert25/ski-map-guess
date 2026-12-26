@@ -2,6 +2,7 @@
 
     python tools/find_views.py loveland stowe
     python tools/find_views.py                  every mountain
+    python tools/find_views.py --coverage okemo only the share of its runs with a photo, for the menus (coverage.js)
 
 Asks Google which photo is nearest to points all along the runs. Build the mountain again afterwards.
 Needs lookup-key.txt in the project folder: a Google key limited to the Street View Static API. Keep it private.
@@ -21,6 +22,7 @@ OFF = 15                       # a photo further than this from the run was take
 APART, SUMMER = 50, 150        # metres between photos, and how far a summer one must be from any in winter
 WINTER = {"12", "01", "02", "03", "04"}
 FEWEST = 5                     # one round of the game
+COVERAGE = "// The share of each mountain's runs with a Street View photo beside them, in percent, for the menus. Written by tools/find_views.py.\n"
 SKIP = {"CAoSHENJQUJJaEFTRi1Gc3hibWNRVExuZXowV3cwSUU."}   # a hotel room at Smugglers' Notch
 LATE = {"alta": "Ken Draper"}  # his positions run about half a minute behind his pictures, so up to 400 m uphill. The rows marked
                                # "moved" were put right by hand: they're kept, and no more of his photos are added
@@ -104,8 +106,27 @@ def find(mid, key, ask=ask):
     file.write_text("[\n  " + ",\n  ".join(row for _, row in sorted(rows)) + "\n]\n", "utf8", newline="\n")
 
 
+def coverage(mid, key, ask=ask):   # the share of the runs with anyone's photo beside them, in percent, from 300 places
+    b = Build(mid); b.read_trails()
+    parts = [p for t in b.trails.values() if not t["estimated"] for p in t["parts"]]
+    line = np.concatenate([np.c_[finer(*b.ground(la, lo), STEP)] for area, la, lo in parts if not area and len(la) > 1])
+    places = line[thin(line, STEP)[0]]           # runs share stretches: count each place once
+    places = places[np.linspace(0, len(places) - 1, min(len(places), 300)).astype(int)]
+    with ThreadPoolExecutor(12) as pool: got = list(pool.map(lambda p: ask(*p, key), zip(*b.unground(*places.T))))
+    beside = lambda g: np.hypot(*(line - np.array(b.ground(g["location"]["lat"], g["location"]["lng"]))).T).min() <= OFF
+    share = round(100 * np.mean([g["status"] == "OK" and beside(g) for g in got]))
+    file = ROOT / "coverage.js"; rows = {}
+    if file.exists(): rows = json.loads(file.read_text("utf8").split("window.COVERAGE = ")[1].rstrip().rstrip(";"))
+    rows[mid] = share
+    file.write_text(COVERAGE + "window.COVERAGE = {\n" + ",\n".join(f'  "{k}": {v}' for k, v in sorted(rows.items(), key=lambda r: (-r[1], r[0]))) + "\n};\n", "utf8", newline="\n")
+    print(f"{mid}: Street View on {share}% of the runs", flush=True)
+
+
 if __name__ == "__main__":
     file = ROOT / "lookup-key.txt"
     key = file.read_text("utf-8-sig").strip() if file.exists() else ""
     if not key: sys.exit("Put a Google key for the Street View Static API in lookup-key.txt first.")
-    for mid in sys.argv[1:] or MOUNTAINS: find(mid, key)
+    which = sys.argv[1:]; only = "--coverage" in which
+    for mid in [w for w in which if w != "--coverage"] or MOUNTAINS:
+        if not only: find(mid, key)
+        coverage(mid, key)
