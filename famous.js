@@ -206,4 +206,21 @@ window.FAMOUS_TRAILS = {
     'Whistle Punk': 'That was a real job. The whistle punk blew a whistle to tell the crew’s machine operator when to pull the logs.', // en.wikipedia.org/wiki/Lumberjack; logging names: en.wikipedia.org/wiki/Sugarloaf_(ski_resort)
     'Scoot': 'This was one of the first three trails at Bucksaw, along with Windrow and Glancer. They opened with Sugarloaf’s first chairlift, in 1969.', // newenglandskihistory.com/skiareaexpansions/Maine/sugarloaf/bucksaw.php
   },
+  steamboat: {
+    'Buddy\'s Run': 'It’s named after Buddy Werner, a local ski racer who went to the Olympics. He died in an avalanche in 1964, and the whole mountain was named after him the next year.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Nelson\'s Run': 'Nelson Carmichael grew up in Steamboat. He won a bronze medal in moguls at the 1992 Olympics.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Rudi\'s Run': 'This used to be called Central Park. It was renamed after Rudi Schnackenberg, a supervisor at the ski school.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources; steamboatpilot.com/explore-steamboat/tom-ross-meet-me-at-giggle-gulch
+    'Ted\'s Ridge': 'Ted Cordova was a cowboy who drove a groomer here in winter and a bulldozer in summer. He worked on most of the trails on the mountain.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Jess\' Cut-Off': 'Jess Brenton cut most of the lower trails, like See Me and Voo Doo.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'High Noon': 'The runs named after times, like this one and Two O’Clock, are named for when the sun hits them.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Rolex': 'It was named after the watches. People from Rolex came to the grand opening and skied it in four feet of powder.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Closets': 'Locals came up with the name. The area was closed, but they skied it anyway.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Spike': 'Loris Werner was out looking for a place to put a trail in 1982 when he ran into a spike elk, a young male.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Mother Nature': 'Nobody planned this one. A lot of snow melted one spring and caused a mudslide, and it left a new run between Betwixt and Lower Concentration.', // steamboatpilot.com/explore-steamboat/tom-ross-meet-me-at-giggle-gulch
+    'Crowtrack': 'It’s a cattle brand. Raymond Pedersen, a rancher in Oak Creek, used one called Crowtrack Quarter Circle.', // steamboatpilot.com/explore-steamboat/tom-ross-meet-me-at-giggle-gulch
+    'Flying Z': 'It’s the brand of J. Frank Stetson, a rancher who was also a county commissioner.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources; steamboatpilot.com/explore-steamboat/tom-ross-meet-me-at-giggle-gulch
+    'Daybreak': 'There was a naming contest in 1974, and a lift operator won with this. He later ran the ski patrol.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Huffman\'s': 'It’s named in memory of Garry Huffman, who was a ski patroller here for a long time.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
+    'Head Wall': 'The first lift at the resort was a Poma lift on this slope. It opened in December 1961.', // coloradoskihistory.com/areahistory/steamboat.html
+  },
 };

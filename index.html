@@ -10,6 +10,7 @@
 <svg id="map" aria-label="Trail map with the names removed">
   <g id="world">
     <image id="terrain"/>
+    <g id="inset"><path/><rect/><image/><text></text></g>
     <g id="trails"></g>
   </g>
 </svg>
@@ -99,6 +100,7 @@
   </div>
 </header>
 
+<button id="insetFlip" type="button" hidden></button>
 <div id="zoom">
   <button type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
   <button type="button" data-zoom="0.667" aria-label="Zoom out">&minus;</button>
@@ -179,6 +181,7 @@
 <script src="maps/butternut.js"></script>
 <script src="maps/okemo.js"></script>
 <script src="maps/sugarloaf.js"></script>
+<script src="maps/steamboat.js"></script>
 <script src="coverage.js"></script>
 <script src="famous.js"></script>
 <script src="lifts.js"></script>

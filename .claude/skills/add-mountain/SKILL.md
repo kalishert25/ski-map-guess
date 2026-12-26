@@ -126,6 +126,13 @@ true shape). When open slopes look stretched into streaks, lower it (`.5` for Lo
 falls by itself, or to `[]` to leave the ridge alone. `keep` can also change from left to right, as `[[x on the resort's map, how much], ...]`: Gore
 is bent fully around its summit and hardly at Burnt Ridge. The trails move, so check that they still sit much as on the resort's map.
 
+A lift that no run follows, such as a gondola passing over many of them, can pull runs it only crosses into a tangle. If `maptool label`
+shows one, list the lift in `"over": [...]` in the layout file.
+
+If the resort's map has an inset for a side that faces away, give ours one too, with `inset`. Leave room for it: move the mountain down with
+`shift`, raise `size` to match, and check that the inset covers no trail. Then check `lifts in both views` in the build's output: at least two
+lift tops should link the views. Open the inset in the game and check that it's sharp and its runs can be clicked.
+
 Skip this step when the resort has no single picture to match, such as separate photos of each face, as at Silverton. Choose a
 `bearing` that shows every face, often along the ridge, and still use the photos to check names and where rock shows.
 
@@ -235,5 +242,5 @@ Mountains already in the game without buildings stay that way unless the user as
 
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
 what you couldn't settle. Say how many photos it has and which photo games it's in. Say which steps you skipped, and why.
-Don't commit unless asked; when you do, include `tools/mountains.py`, both map files, its files in `tools/layouts`,
+Don't commit unless asked; when you do, include `tools/mountains.py`, both map files (and an inset's picture), its files in `tools/layouts`,
 `tools/widths` and `tools/views`, `famous.js`, `lifts.js`, `coverage.js` and `index.html`.

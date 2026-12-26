@@ -89,6 +89,15 @@ Things that catch people out:
 | `front` | Pixels in front of each run kept free of trees, which would stand up and hide its near side, so the line looks off center. Needs `layout`. About half a tree's height: `9` for Okemo | `0` |
 | `tree_shift` | `(east, north)`, metres the tree heights lie off the map, for when cuts sit to one side of their trails all over the mountain. Check that lifts, roads and buildings agree before setting it. `(0, 12.5)` for Okemo. Delete `tools/widths/<id>.json` after changing this, unless someone edited it by hand | `(0, 0)` |
 | `layout` | `True` bends the picture to the resort map's arrangement, using `tools/layouts/<id>.json` (step 3 of the skill). Lifts are drawn straight. Standard for new mountains; needs a larger `margin`, `foreground` and `backdrop` | off |
+| `room` | Without a `layout`: `(metres of sky above the ground, metres of ground below the lowest trail)` | `(170, 150)` |
+| `inset` | A second view set into the sky, for a side of the mountain that faces away, as resorts draw it. The game shows it as a small preview that opens when clicked. A dictionary with `name` (used in file names), `title` (shown on it, but not in the daily games), `at` (pixels from the left and top), `across` (its width in pixels) and `only`, the ids of the trails and lifts that belong there instead of on the main view; a trail from `add` is `"added <its name>"`. It's painted `detail` times larger (2.5) into its own `maps/<id>-<name>.webp`, for when it's open. Any other setting in it replaces the mountain's own for that view: give it its own `bearing`, `margin`, `foreground` and `backdrop`, `"layout": False` and `"fast_lifts": set()`. Used for Morningside Park at Steamboat | none |
+
+With an `inset`, the builder checks every lift against both views by itself. One whose end can also be seen in the other view is drawn there too, as far as
+it's in sight, and fades out where it goes over the ridge. Its towers, terminals and the strip cut for it are painted there too. Those shared lift tops, and the beam from the inset to the ridge between them, show players how the
+two views fit together. In **Name the lifts** either one counts. The build prints them as `lifts in both views`.
+
+A gentle side can look flat next to the resort's inset, which often exaggerates it. Raise the second number of the inset's `view` to draw it taller:
+Morningside is 1.5 times its real height. Distances and steepness in the games still come from the real ground.
 
 Values in use: Gore `(14, 1.1)`, Whiteface `(10.5, 1.1)`, Mad River Glen `(9, 1.35)`, Plattekill `(10, 1.5)`,
 Belleayre `(10.5, 1.2)` for `trees`; `forest` runs from `(.82, .87)` for dense dark woods to `(1, 1)` at Plattekill.

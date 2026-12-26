@@ -964,6 +964,55 @@ MOUNTAINS = {
         "tree_shift": (0, 12.5), "front": 9,
         "village": True, "widths": True, "heights": 2, "layout": True, "margin": 650, "foreground": 2100, "backdrop": 700,
     },
+    "steamboat": {
+        "name": "Steamboat",
+        "place": "Steamboat Springs, Colorado",
+        "bbox": (40.425, -106.825, 40.495, -106.715),
+        "bearing": 91, "parks": True,
+        # checked against the resort's map
+        "rename": {"Alarm CLock": "Alarm Clock", "BC Liftline": "BC Lift Line", "Buddy's Run Lower": "Buddy's Run", "Buddy's Run Upper": "Buddy's Run",
+                   "Bug's Run": "Bugs' Run", "Eagle's Nest": "Eagles Nest", "Fool's Gold": "Fools Gold", "Four Points Lift Line": "Four Points Liftline",
+                   "Headwall": "Head Wall", "High Line": "Highline", "Jess' Cut Off": "Jess' Cut-Off", "Legend's Trees": "Legends Trees",
+                   "Lil' Rodeo Park": "Lil' Rodeo Terrain Park", "Maverick's Half Pipe": "Maverick's Superpipe", "North St Pats": "North St. Pats",
+                   "Pony Express Lift Line": "Pony Express Liftline", "Rainbow Lower": "Rainbow", "Rainbow Upper": "Rainbow", "Right-o-Way": "Right-O-Way",
+                   "Ski Daddle": "Skidaddle", "Snooze bar": "Snooze Bar", "South Peak flats": "South Peak Flats",
+                   "Sunshine Lift Line Upper": "Sunshine Lift Line", "Sunshine Liftline Lower": "Sunshine Lift Line",
+                   "Vagabond Lower": "Vagabond", "Vagabond Upper": "Vagabond", "Why Not Lower": "Why Not", "Why Not Upper": "Why Not",
+                   "Elkhead Liftline": "",
+                   "Bar UE": "Bar-UE", "Morningside Lift": "Morningside", "Wild Blue Gondola I": "Wild Blue Gondola", "Wild Blue Gondola II": "Wild Blue Gondola"},
+        "levels": {"Chaps": "mid2", "Eclipse": "mid2", "Flying Z Gulch": "mid2", "Half Hitch": "mid2", "Longhorn": "mid2", "Skeeter's Run": "mid2",
+                   "Sunnyside": "mid2", "Sunset": "mid2", "Surprise": "mid2", "Two O'Clock": "mid2",         # "advanced intermediate"
+                   "Lil' Rodeo Terrain Park": "park", "Rabbit Ears Terrain Park": "park", "Maverick's Superpipe": "park",
+                   "Maverick's Terrain Park": "park", "Mini Mav's Pipe": "park",
+                   "Hike Out": "none", "To Pony": "none"},          # the map marks these as hikes or traverses, with no rating
+        "add": [                                                           # on the resort's map but not in OSM: placed by eye
+            ("Crowtrack", "advanced", [(40.45523, -106.74422), (40.45493, -106.74519), (40.45485, -106.74657), (40.45477, -106.74817), (40.45461, -106.74923), (40.45438, -106.74998)]),
+            ("Kit", "intermediate", [(40.44684, -106.7465), (40.44615, -106.74678), (40.44547, -106.74685), (40.44494, -106.7469), (40.44457, -106.74705)]),
+            ("Tomahawk Walk", "unknown", [(40.44845, -106.74042), (40.44803, -106.74084), (40.44741, -106.74155), (40.44667, -106.742), (40.44592, -106.74213), (40.44527, -106.7424), (40.44463, -106.74298), (40.44422, -106.74379), (40.44401, -106.74468), (40.44408, -106.74522), (40.44424, -106.74544)]),
+            ("Mini Mav's Pipe", "freeride", [(40.45798, -106.8014), (40.45778, -106.8024)]),
+        ],
+        "skip_ways": {237694598, 397898190, 1303329514, 1303329515, 1450075209},      # the village gondola and a path to it, off the resort's map, and unnamed outlines
+        "glades": {"Bird's Beak", "Boulder Field", "Closets", "Endless Gully", "Granola Bowl", "Legends Trees", "Nostrils", "Shadows", "Thick of It",
+                   "Two Step", "Ultimate Glades"},
+        "trees": (10, 1.25), "evergreens": (.2, .75), "forest": (1, .97), "bare": (.75, 1.3), "front": 8,
+        "paints": {                                                        # measured from the resort's painted map
+            "pine": ((75, 106, 100), (126, 148, 140), (44, 73, 72)), "snowy": ((105, 124, 116), (168, 184, 178), (62, 84, 86)),
+            "tan": ((184, 178, 164), (228, 221, 205), (136, 134, 134)), "umber": ((172, 164, 150), (214, 205, 189), (124, 119, 119)),
+            "slate": ((164, 170, 172), (212, 216, 214), (114, 120, 130)), "rime": ((192, 200, 202), (232, 238, 238), (140, 152, 164)),
+        },
+        "fast_lifts": {"Storm Peak Express", "Thunderhead Express", "Sundown Express", "Christie Peak Express", "Elkhead Express", "Pony Express",
+                       "Sunshine Express", "Mahogany Ridge Express", "Greenhorn Ranch Express"},
+        "village": (40.4505, -106.8085, 40.4685, -106.720), "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "skip_roads": {17136875, 17137705, 238398865, 238398866, 238398868, 376743441, 519115030, 519115031, 795409411, 795410662, 1282357296, 1282359225,
+                       1282359226, 1282359227, 1282359234, 1282359235, 1282583881, 1282583891, 1286152058, 1303207268, 1303207568, 1303324903, 1303324904,
+                       1549162044, 1557420750},                            # work roads on the mountain, which show only in loose bits
+        # the back side, which the resort's map also draws on its own, seen from the east
+        "inset": {"name": "morningside", "title": "Morningside Park", "at": (40, 40), "across": 960, "bearing": 300, "view": (.3, 1.425),      # half again as tall as it is: a gentle bowl, which the resort's map draws as a deep valley
+                   "margin": 120, "foreground": 500, "backdrop": 900, "room": (120, 45), "layout": False, "fast_lifts": set(),
+                  "trees": (7.5, 1.25), "evergreens": (.5, .8),          # as thick, and as green, as the same ridge on the main view
+                  "only": {862397841, 1049322885, 961828713, 961828711, 862397844, 387939510, 1343906349, 961828712, 961828709, 862397843, 1049322886,
+                           961812244, 387939512, 862397842, 387939513, 862397845, 51722274, "added Tomahawk Walk"}},
+    },
     "sugarloaf": {
         "name": "Sugarloaf",
         "place": "Carrabassett Valley, Maine",

@@ -36,6 +36,14 @@ LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "h
          "expert": "expert", "freeride": "park"}
 
 
+def straight(x, y, off, i=0, j=None):            # the points to keep so that straight lines between them stay within `off` of the rest
+    j = len(x) - 1 if j is None else j
+    if j - i < 2: return [i, j]
+    dx, dy = x[j] - x[i], y[j] - y[i]
+    far = abs(dx * (y[i:j+1] - y[i]) - dy * (x[i:j+1] - x[i])) / (math.hypot(dx, dy) or 1); k = i + int(far.argmax())
+    return straight(x, y, off, i, k)[:-1] + straight(x, y, off, k, j) if far.max() > off else [i, j]
+
+
 def finer(r, f, gap):                            # a line with extra points, at most `gap` apart
     R2, F2 = [r[0]], [f[0]]
     for k in range(1, len(r)):
@@ -49,8 +57,15 @@ class Build:
     """One mountain on its way to a picture. Places are in metres on the ground, `r` right across the view and `f` away from the
     viewer, or in pixels, `x` and `y`. The steps in `run` go in order, and each leaves what the later ones need on `self`."""
 
-    def __init__(self, mid):
-        self.mid, self.cfg = mid, MOUNTAINS[mid]
+    def __init__(self, mid, part=None):          # `part`: "main" or "inset", for a mountain with an inset; otherwise all of its trails
+        self.mid, self.cfg, self.part, self.inset, self.detail = mid, MOUNTAINS[mid], part, None, 1
+        self.fast_lifts = set(self.cfg.get("fast_lifts", ()))       # high-speed chairs; names like "Flyer" can mislead
+        self.file, self.wide = mid, WIDTH        # the name of its own files, and how wide the picture is before it's bent
+        if part == "inset":
+            self.cfg = {**self.cfg, **self.cfg["inset"]}
+            self.detail = self.cfg.get("detail", 2.5)            # painted this much larger than its box, for when the game opens it
+            self.file, self.wide = f"{mid}-{self.cfg['inset']['name']}", round(self.cfg["across"] * self.detail)
+            gap, big = self.cfg["trees"]; self.cfg["trees"] = gap, big * self.detail
         south, west, north, east = self.cfg["bbox"]
         self.lat0, self.lon0 = (south + north) / 2, (west + east) / 2
         self.ky, self.kx = 111320.0, 111320.0 * math.cos(math.radians(self.lat0))
@@ -58,6 +73,17 @@ class Build:
         self.forward, self.rise = self.cfg.get("view", (FORWARD, LIFT))
 
     def run(self):
+        if "inset" in self.cfg: self.part = "main"
+        self.paint()
+        if self.part == "main":                  # the far side, seen from there: a picture of its own, which the game sets into this one's sky
+            self.inset = Build(self.mid, "inset"); self.inset.paint()
+            (x, y), w, h = self.cfg["inset"]["at"], self.cfg["inset"]["across"], round(self.inset.tall / self.inset.detail)
+            self.inset.box = [x, y, w, h]
+            self.inset.im.save(ROOT / "maps" / f"{self.inset.file}.webp", quality=84, method=6)
+        self.im.save(ROOT / "maps" / f"{self.mid}.webp", quality=84, method=6)
+        self.save_trails()
+
+    def paint(self):
         self.read_trails()
         self.shape_ground()
         self.bend_picture()
@@ -70,10 +96,10 @@ class Build:
         self.cut, self.thin, self.gone = map(np.asarray, (self.cut, self.thin, self.gone))
         self.read_woods()
         self.paint_ground(self.color_ground())
+        self.guests = self.lifts_from_beyond()
+        if self.guests: self.paint_ground(self.color_ground())       # again, with their lines cut
         self.paint_roads()
         self.plant_trees()
-        self.im.save(ROOT / "maps" / f"{self.mid}.webp", quality=84, method=6)
-        self.save_trails()
 
     # --- places
 
@@ -106,6 +132,9 @@ class Build:
     def cable(self, r, f, name=""):   # lifts stay straight between their ends, whatever the bend does to the ground below
         layout = self.layout
         x, y = self.screen(r, f)
+        if self.part == "inset":
+            fixed = straight(x, y, 8 * self.detail); u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))])
+            return np.interp(u, u[fixed], x[fixed]), np.interp(u, u[fixed], y[fixed])
         if layout:
             def corners(i, j):                   # a few lifts really do turn partway: keep those points
                 off = abs((r[j] - r[i]) * (f[i:j+1] - f[i]) - (f[j] - f[i]) * (r[i:j+1] - r[i])) / (math.hypot(r[j] - r[i], f[j] - f[i]) or 1)
@@ -141,16 +170,15 @@ class Build:
 
     def read_trails(self):
         mid, cfg, kx, ky = self.mid, self.cfg, self.kx, self.ky
-        trails, lifts = OrderedDict(), []
+        trails, lifts, beyond = OrderedDict(), [], []        # beyond: the lifts of the other view
         added = [{"id": f"added {name}", "geometry": [{"lat": la, "lon": lo} for la, lo in pts],
                   "tags": {"name": name, "piste:type": "downhill", "piste:difficulty": level}}
                  for name, level, pts in cfg.get("add", [])]
         added += [{"id": f"added {name}", "geometry": [{"lat": la, "lon": lo} for la, lo in pts], "tags": {"name": name, "aerialway": kind}}
                   for name, kind, pts in cfg.get("add_lifts", [])]
         for w in [*split_ways(load_osm(mid, cfg["bbox"]), cfg.get("split", {})), *added]:
-            if w["id"] in cfg["skip_ways"]:
-                continue
-            t = w.get("tags", {})
+            t, other = w.get("tags", {}), self.part and (w["id"] in cfg["inset"]["only"]) != (self.part == "inset")
+            if w["id"] in cfg["skip_ways"] or other and "aerialway" not in t: continue
             raw = " ".join((t.get("name") or t.get("piste:name", "")).split())
             names = cfg["rename"].get(raw, raw)
             names = cfg.get("ways", {}).get(w["id"], names)
@@ -164,7 +192,7 @@ class Build:
             lat, lon = np.array(pts).T
             if "aerialway" in t:
                 if t["aerialway"] not in ("station", "pylon"):
-                    lifts.append((names[0], t["aerialway"], lat, lon))
+                    (beyond if other else lifts).append((names[0], t["aerialway"], lat, lon))
                 continue
             if t.get("piste:type") not in ("downhill", "snow_park"):       # parks are only downloaded with "parks"
                 continue
@@ -188,7 +216,7 @@ class Build:
         for t in trails.values():        # rated by most of its length; "none" if OSM has no rating
             t["level"] = cfg.get("levels", {}).get(t["name"]) or (
                 max(t["levels"], key=t["levels"].get) if t["levels"] else "none")
-        self.trails, self.lifts = trails, lifts
+        self.trails, self.lifts, self.beyond = trails, lifts, beyond
 
     def shape_ground(self):                      # a grid of heights, as far as the picture reaches
         cfg, dem = self.cfg, Dem()
@@ -197,7 +225,7 @@ class Build:
         margin = cfg.get("margin", MARGIN)
         r0, r1 = allr.min() - margin, allr.max() + margin
         f0, f1 = allf.min() - cfg.get("foreground", margin * 1.6), allf.max() + cfg.get("backdrop", margin * 3)
-        s = WIDTH / (r1 - r0)
+        s = self.wide / (r1 - r0)
         step = 6.0 if s < 1.15 else 3.0          # finer ground for smaller mountains
         if cfg.get("relief"): dem, step = Laser(dem), 2.0            # fine enough that chutes and ribs are really there
         R, F = np.meshgrid(np.arange(r0, r1, step), np.arange(f0, f1, step))
@@ -218,11 +246,12 @@ class Build:
 
     def bend_picture(self, to_crest=False):
         cfg, allr, allf, s, step, F, H = self.cfg, self.allr, self.allf, self.s, self.step, self.F, self.H
-        self.vtop = vtop = self.up(F, H).max() + 170
-        vbot = self.up(allf, self.height(allr, allf)).min() - (1500 if cfg.get("layout") else 150)      # a bend needs some to spare
+        over, under = cfg.get("room", (170, 150))              # metres of sky above the ground, and of ground below the trails
+        self.vtop = vtop = self.up(F, H).max() + over
+        vbot = self.up(allf, self.height(allr, allf)).min() - (1500 if cfg.get("layout") else under)      # a bend needs some to spare
         self.HEIGHT = int((vtop - vbot) * s)
         self.bent = self.unbent = lambda x, y: (x, y)
-        layout = ROOT / "tools" / "layouts" / f"{self.mid}.json"
+        layout = ROOT / "tools" / "layouts" / f"{self.file}.json"
         self.layout = layout = json.loads(layout.read_text("utf8")) if cfg.get("layout") else None
         if layout:                               # bend the picture so landmarks sit where the resort's map has them
             la, lo, x, y = np.array(layout["points"]).T
@@ -243,7 +272,7 @@ class Build:
             off = np.hypot(*(np.c_[bent(*src.T)] - dst).T)
             print(f"landmarks: {off.mean():.0f} px off on average, the worst are")
             for i in np.argsort(-off)[:5]: print(f"  {off[i]:.0f} px: {la[i]}, {lo[i]} at {x[i]:.0f}, {y[i]:.0f} on the resort's map")
-            crest = np.linspace(0, WIDTH, 200)
+            crest = np.linspace(0, self.wide, 200)
             if layout["ridge"]:                  # else the ridge stays where it falls
                 bent, unbent = level_ridge(bent, unbent, (crest, np.interp(crest, np.arange(len(sky_y)) * step * s, sky_y)),
                                            layout["ridge"], layout["size"])
@@ -269,7 +298,7 @@ class Build:
             ways /= np.maximum(np.hypot(*ways.T), 1e-9)[:, None]
             for name, kind, la, lo in lifts:
                 r, f = self.ground(la, lo)
-                if kind == "magic_carpet" or math.hypot(r[-1] - r[0], f[-1] - f[0]) < 150: continue
+                if kind == "magic_carpet" or name in layout.get("over", ()) or math.hypot(r[-1] - r[0], f[-1] - f[0]) < 150: continue
                 p = np.c_[finer(r, f, 10)]; way = np.gradient(p, axis=0); way /= np.maximum(np.hypot(*way.T), 1e-9)[:, None]
                 along = (np.hypot(*(p[:, None] - spots_[None]).T).T < 30) & (abs(way @ ways.T) > .92)
                 under = np.convolve(np.pad(along.any(1), 6, "edge"), np.ones(13), "valid") >= 9      # most of 130 m
@@ -319,12 +348,12 @@ class Build:
                 else: d.line(p, fill=255, width=int((70 if t["glade"] else 46) * MS), joint="curve")
         for name, _, la, lo in lifts:                # the strip cleared under each lift
             r, f = self.ground(la, lo)
-            if layout:
+            if layout or self.part == "inset":
                 x, y = self.cable(r, f, name)
                 u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
                 t = np.union1d(np.linspace(0, u[-1], max(2, int(u[-1] / 6))), u)
                 r, f = self.ground_at(np.interp(t, u, x), np.interp(t, u, y), np.interp(t, u, f))
-            dc.line(self.on_mask(r, f), fill=255, width=int(24 * MS))
+            self.cut_strip(dc, r, f, 45 if self.part == "inset" else 0)        # an inset looks low across the slope
 
         for wide_, spot in cfg.get("cuts", []):       # strips cut through the woods that aren't trails: seen, never asked
             r, f = finer(*self.ground(*np.array(spot).T), 5)
@@ -358,7 +387,10 @@ class Build:
         self.props.sort(key=lambda p: -p[0])
         print(f"village: {self.count + len(self.moving)} buildings, named ones:", ", ".join(self.known) or "none")
 
-    def stand(self, f, y, draw): self.props.append((-y if self.layout else f, draw))
+    @property
+    def even(self): return self.layout or self.part == "inset"          # trees planted evenly over the picture, not over the ground
+
+    def stand(self, f, y, draw): self.props.append((-y if self.even else f, draw))
 
     def raised(self, pts, h): return [pts, [(x, y - h) for x, y in pts]] + [[p, q, (q[0], q[1] - h), (p[0], p[1] - h)] for p, q in zip(pts, pts[1:] + pts[:1])]
 
@@ -385,18 +417,21 @@ class Build:
         self.stand(f.mean() - np.ptp(f) / 2, max(p[1] for p in foot), lambda im: draw_building(im, foot, tall * self.s, wall, lit, self.forward))
 
     def find_terminals(self):
-        cfg, lifts, s = self.cfg, self.lifts, self.s
-        fast_lifts = set(cfg.get("fast_lifts", ()))              # high-speed chairs; names like "Flyer" can mislead
+        cfg, lifts = self.cfg, self.lifts
+        fast_lifts = set(cfg.get("fast_lifts", ()))
         if fast_lifts - {l[0] for l in lifts}: raise SystemExit(f"fast_lifts not found: {fast_lifts - {l[0] for l in lifts}}")
         self.ends = ends = []                              # the terminals: name, x, y, way the cable leaves, length, kind, distance
         for name, kind, la, lo in lifts:
             if kind == "magic_carpet": continue
             r, f = self.ground(la, lo); x, y = self.cable(r, f, name)
-            fast = kind == "gondola" or name in fast_lifts
-            style = "tram" if kind == "cable_car" else "hood" if fast else "wheel" if kind == "chair_lift" else "post"
-            size = min(50, max(28, 46 * s)) if fast or style == "tram" else min(42, max(24, 42 * s)) if style == "wheel" else 22
+            size, style = self.terminal(name, kind)
             for i, j in ((0, 1), (-1, -2)):
                 ends.append((name, x[i], y[i], (x[j] - x[i], y[j] - y[i]), size, style, f[i]))
+
+    def terminal(self, name, kind):              # its length in pixels, and its kind
+        s, fast = self.s / self.detail, kind == "gondola" or name in self.fast_lifts
+        style = "tram" if kind == "cable_car" else "hood" if fast else "wheel" if kind == "chair_lift" else "post"
+        return (min(50, max(28, 46 * s)) if fast or style == "tram" else min(42, max(24, 42 * s)) if style == "wheel" else 22) * self.detail, style
 
     def on_terminal(self, foot, high):   # the terminal a building gets in the way of, and if it stands right on it
         for end in self.ends:
@@ -498,31 +533,36 @@ class Build:
             self.stand(f.mean(), max(b for _, b in spots), lambda im, a=(spots, ROADS["motorway"] * self.s * 1.3, back): draw_portal(im, *a))
 
     def stand_lifts(self):   # towers, chairs, cabins and terminals
-        lifts = self.lifts
-        for name, kind, la, lo in lifts:
+        for name, kind, la, lo in self.lifts:
             if kind == "magic_carpet": continue
             r, f = self.ground(la, lo)
-            x, y = self.cable(r, f, name)
-            run = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
-            for i in range(1, len(r) - 1):       # OSM has a point for each tower
-                if kind == "cable_car":
-                    self.stand(f[i] - 34, y[i] + 34, lambda im, a=(x[i], y[i], 34): draw_tram_tower(im, *a)); continue
-                dx, dy = x[i+1] - x[i-1], y[i+1] - y[i-1]; k = 3.4 / (math.hypot(dx, dy) or 1)
-                self.stand(f[i] - 8, y[i] + 9, lambda im, a=(x[i], y[i], 9, (-dy * k, dx * k * .6)): draw_tower(im, *a))
-            spaced = (run[-1] * .3, run[-1] * .7) if kind == "cable_car" else np.arange(14, run[-1] - 10, 24)    # a tram has two cabins
-            for far in spaced:
-                a, b, c = np.interp(far, run, x), np.interp(far, run, y), np.interp(far, run, f)
-                if kind == "cable_car":
-                    self.stand(c - 24, b + 24, lambda im, a=(a, b, 17): draw_tram_cabin(im, *a)); continue
-                self.stand(c - 9, b + 9, lambda im, a=(a, b, 2.2, kind == "gondola"): draw_chair(im, *a))
+            self.equip(kind, *self.cable(r, f, name), f)
             for i in (0, -1):
                 self.clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24)
-        for _, x, y, way, size, style, far in self.ends:
-            self.stand(far - 10, y + size * .4, lambda im, a=(x, y, way, size, style): draw_terminal(im, *a))
+        for _, x, y, way, size, style, far in self.ends: self.stand_terminal(x, y, way, size, style, far)
+
+    def stand_terminal(self, x, y, way, size, style, far):
+        self.stand(far - 10, y + size * .4, lambda im, a=(x, y, way, size, style): draw_terminal(im, *a))
+
+    def equip(self, kind, x, y, f, first=False, last=False):   # a lift's towers, and what hangs from it. OSM has a point for each tower
+        big = self.detail
+        run = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+        for i in range(0 if first else 1, len(x) - (0 if last else 1)):        # `first`, `last`: that end is a tower too
+            if kind == "cable_car":
+                self.stand(f[i] - 34, y[i] + 34 * big, lambda im, a=(x[i], y[i], 34 * big): draw_tram_tower(im, *a)); continue
+            p, q = max(0, i - 1), min(len(x) - 1, i + 1)
+            dx, dy = x[q] - x[p], y[q] - y[p]; k = 3.4 * big / (math.hypot(dx, dy) or 1)
+            self.stand(f[i] - 8, y[i] + 9 * big, lambda im, a=(x[i], y[i], 9 * big, (-dy * k, dx * k * .6)): draw_tower(im, *a))
+        spaced = (run[-1] * .3, run[-1] * .7) if kind == "cable_car" else np.arange(14 * big, run[-1] - 10 * big, 24 * big)    # a tram has two cabins
+        for far in spaced:
+            a, b, c = np.interp(far, run, x), np.interp(far, run, y), np.interp(far, run, f)
+            if kind == "cable_car":
+                self.stand(c - 24, b + 24 * big, lambda im, a=(a, b, 17 * big): draw_tram_cabin(im, *a)); continue
+            self.stand(c - 9, b + 9 * big, lambda im, a=(a, b, 2.2 * big, kind == "gondola"): draw_chair(im, *a))
 
     def shift_lodges(self):
         trails, lifts, flat, s = self.trails, self.lifts, self.flat, self.s
-        full = Image.new("L", (WIDTH, self.HEIGHT)); d = ImageDraw.Draw(full)     # what a moved lodge mustn't hide
+        full = Image.new("L", (self.wide, self.HEIGHT)); d = ImageDraw.Draw(full)     # what a moved lodge mustn't hide
         line = lambda x, y, wide: d.line([*zip(map(float, x), map(float, y))], fill=1, width=wide, joint="curve")
         for t in trails.values():
             for area_, la, lo in t["parts"]:
@@ -547,7 +587,7 @@ class Build:
             m, taken = np.asarray(m) > 0, np.asarray(full); h, w = m.shape
             for far, dx, dy in spots:
                 x, y = x0 + dx, y0 + dy
-                if x < 0 or y < 0 or x + w > WIDTH or y + h > self.HEIGHT or taken[y:y+h, x:x+w][m].any(): continue
+                if x < 0 or y < 0 or x + w > self.wide or y + h > self.HEIGHT or taken[y:y+h, x:x+w][m].any(): continue
                 foot = [(a + dx, b + dy) for a, b in foot]
                 if far:
                     at = np.array(foot); r, f = self.ground_at(at[:, 0], at[:, 1], np.full(len(at), f.mean())); self.clear(r, f, 22, True, self.dg)
@@ -563,7 +603,7 @@ class Build:
         gy, gx = np.gradient(H, step)
         alpine = None                                # with "alpine": 1 where trees are short and frosted, near a summit
         f, r = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
-        share = widths.cover(CACHE / f"{self.mid}.cover.png", *self.unground(r0 + r / MS, f0 + f / MS), cfg.get("tree_shift", (0, 0)))
+        share = widths.cover(CACHE / f"{self.file}.cover.png", *self.unground(r0 + r / MS, f0 + f / MS), cfg.get("tree_shift", (0, 0)))
         fit = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize(cut.shape[::-1], Image.BILINEAR))
         bare_rock = np.clip((np.degrees(np.arctan(np.hypot(fit(gx), fit(gy)))) - 40) / 8, 0, 1)      # shaded cliffs pass for trees
         woods = np.clip((share - .03) / (cfg.get("woods", .5) - .03), 0, 1) * (1 - bare_rock)        # how thick the forest is, 0 to 1, on the same grid as `cut`
@@ -629,15 +669,15 @@ class Build:
 
     def paint_ground(self, col):   # far to near, so ridges hide what is behind them
         cfg, layout, r0, f0, s, step, H = self.cfg, self.layout, self.r0, self.f0, self.s, self.step, self.H
-        width, tall = WIDTH, self.HEIGHT
+        width, tall = self.wide, self.HEIGHT
         sky = np.linspace(0, 1, tall)[:, None, None] * 3
         img = np.array([126, 172, 208.]) + (np.array([226, 238, 245.]) - np.array([126, 172, 208.])) * np.clip(sky, 0, 1)
-        img = np.repeat(img, WIDTH, 1)
-        xs = np.arange(WIDTH); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
+        img = np.repeat(img, width, 1)
+        xs = np.arange(width); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
         b = cj.astype(int); v = cj - b
         deep = 20 if cfg.get("relief") else 8    # pixels painted for each row, to reach the next one; steep faces need more
-        end = self.crest()[b] if layout else np.full(WIDTH, np.inf)      # a layout puts the top trails at the skyline
-        none = H.shape[0]; row = np.full((deep + tall, WIDTH), none)       # the nearest row of ground in each pixel, starting above the picture
+        end = self.crest()[b] if layout else np.full(width, np.inf)      # a layout puts the top trails at the skyline
+        none = H.shape[0]; row = np.full((deep + tall, width), none)       # the nearest row of ground in each pixel, starting above the picture
         for i in range(none - 1, -1, -1):
             away = f0 + i * step
             y = np.floor((self.vtop - self.up(away, H[i, b] * (1 - v) + H[i, b + 1] * v)) * s).astype(int) + deep
@@ -657,7 +697,7 @@ class Build:
             plain, far, img, seen, self.across = img, seen, np.empty((tall, width, 3)), np.empty((tall, width)), np.empty((tall, width))
             def bend(first, end):
                 x, y = self.unbent(*np.meshgrid(np.arange(width), np.arange(first, end)))
-                x, y = np.clip(x, 0, WIDTH - 1.01), np.clip(y, 0, self.HEIGHT - 1.01)
+                x, y = np.clip(x, 0, self.wide - 1.01), np.clip(y, 0, self.HEIGHT - 1.01)
                 i, j = y.astype(int), x.astype(int); u, v = (x - j)[..., None], (y - i)[..., None]
                 img[first:end] = plain[i, j] * (1-u) * (1-v) + plain[i, j+1] * u * (1-v) + plain[i+1, j] * (1-u) * v + plain[i+1, j+1] * u * v
                 seen[first:end], self.across[first:end] = far[i, j], r0 + x / s
@@ -667,6 +707,7 @@ class Build:
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
         crisp = round(min(110, (.75 - s) * 453)) if cfg.get("relief") else 0
         if crisp > 0: im = im.filter(ImageFilter.UnsharpMask(2.2, crisp, 0))         # small ribs get lost on a big mountain
+        if self.part == "inset": self.across = np.repeat((r0 + np.arange(width) / s)[None], tall, 0)
         self.im, self.seen, self.width, self.tall = im, seen, width, tall
 
     def paint_roads(self):   # what lies on the ground: roads, parking, ponds
@@ -745,7 +786,7 @@ class Build:
         back = self.allf.max() + 60
 
         def spots():                                 # places for trees, far to near
-            if layout:                               # evenly over the bent picture
+            if self.even:                            # evenly over the picture
                 y, px = -5.0, gap * s
                 while y < tall + 20:
                     while props and props[0][0] > -y: props.pop(0)[1](im)
@@ -767,7 +808,7 @@ class Build:
                     yield a, c, None, None
                 f -= gap * 21 / 19
 
-        front, few = cfg.get("front", 0) if layout else 0, cfg.get("glade", .45)
+        front, few = cfg.get("front", 0) * self.detail if self.even else 0, cfg.get("glade", .45)
         def hides(x, y):                             # a tree this close in front of a run would stand in the way of it
             for up in (front / 2, front):
                 row, col_ = min(tall - 1, max(0, int(y - up))), min(width - 1, max(0, int(x)))
@@ -810,7 +851,7 @@ class Build:
             sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
             up_hill = min(1, max(0, (height(a, c) - h0) / (h1 - h0)))
             z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
-            if rnd.random() < (c - back) / 260 and not layout: kind = "far"
+            if rnd.random() < (c - back) / 260 and not self.even: kind = "far"
             elif up_hill > cfg.get("firs", 2) or mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
             else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
             if pines is not None and rnd.random() < .85 * pines[i, j]: kind = "fir"
@@ -829,15 +870,24 @@ class Build:
             sprite, fx, fy = rnd.choice(sprites[kind, n])
             if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
 
-    def guessing(self):   # for Ski-o-Guessr: where its photos were taken, and the real place behind each spot on the map
+    def off_runs(self, lat, lon):                # metres from there to the nearest of these runs
+        at = np.array(self.ground(lat, lon))
+        return min(np.hypot(*(np.c_[finer(*self.ground(la, lo), 5)] - at).T).min() for t in self.trails.values() for _, la, lo in t["parts"])
+
+    def guessing(self, photos=None, main=None):   # for Ski-o-Guessr: where its photos were taken, and the real place behind each spot on the map
         file = ROOT / "tools" / "views" / f"{self.mid}.json"
         if not file.exists(): return {}
+        photos = photos if main else json.loads(file.read_text("utf8"))
+        there = []                               # those in the inset
+        if self.inset: there = [v for v in photos if self.inset.off_runs(v["lat"], v["lon"]) < self.off_runs(v["lat"], v["lon"])]
+        photos = [v for v in photos if v not in there]
+        main = main or self                      # one measure of the ground for both, so distances are right from one to the other
         layout, seen = self.layout, self.seen
         across = self.across if layout else np.repeat((self.r0 + np.arange(self.width) / self.s)[None], self.tall, 0)
         def behind(x, y):                        # the ground at a pixel, in metres
             i, j = np.clip(np.rint(y), 0, self.tall - 1).astype(int), np.clip(np.rint(x), 0, self.width - 1).astype(int)
             return across[i, j], seen[i, j]
-        gap = 40
+        gap = 40 if main is self else round(20 * self.detail)
         x, y = map(np.ravel, np.meshgrid(np.arange(0, self.width + gap, gap, float), np.arange(0, self.tall + gap, gap, float)))
         r, f = behind(x, y)
         if self.pulls:                           # runs beside a lift were moved over to it: undo that
@@ -855,33 +905,114 @@ class Build:
             w = np.array([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v]) * ~np.isnan(f[p])
             return (np.nan_to_num(r[p]) @ w / w.sum(), np.nan_to_num(f[p]) @ w / w.sum()) if w.sum() else (np.inf, np.inf)
         views, hidden = [], 0
-        for v in json.loads(file.read_text("utf8")):
+        for v in photos:
             a, c = self.ground(np.array([v["lat"]]), np.array([v["lon"]])); px, py = self.place(a, c)
             g = found(px[0], py[0])
             if math.hypot(g[0] - a[0], g[1] - c[0]) > 60: hidden += 1; continue      # behind a ridge: the right spot would score badly
             views.append({"pano": v["pano"], "near": [v["lat"], v["lon"]], "heading": v["heading"],
-                          "at": [round(float(px[0]), 1), round(float(py[0]), 1)], "ground": [round(float(a[0])), round(float(c[0]))],
+                          "at": [round(float(px[0]), 1), round(float(py[0]), 1)], "ground": [round(float(q)) for q in main.ground(v["lat"], v["lon"])],
                           **({"named": True} if v.get("named") else {})})
-        print(f"photos: {len(views)}" + (f", left out {hidden} behind a ridge" if hidden else ""))
+        print(f"photos: {len(views)}" + (f", left out {hidden} behind a ridge" if hidden else "") + (" in the inset" if main is not self else ""))
+        if main is not self: r, f = main.ground(*self.unground(r, f))
+        if self.inset:
+            inner = self.inset.guessing(there, self); self.inset.behind = inner["ground"]; del self.inset.behind["size"]
+            self.inset.behind["gap"] /= self.inset.detail
+            views += [{**v, "at": self.inset.boxed(*v["at"])} for v in inner["views"]]
         return {"views": views, "ground": {"gap": gap, "wide": wide,
                 "across": [None if np.isnan(d) else round(float(a)) for a, d in zip(r, f)],
                 "away": [None if np.isnan(d) else round(float(d)) for d in f],
                 "size": round(math.hypot(np.ptp(self.allr), np.ptp(self.allf)))}}
 
-    def save_trails(self):   # the lines to click, for the game
+    def boxed(self, x, y):                       # a spot in the inset, where it is in the whole picture
+        return [round(self.box[0] + x / self.detail, 1), round(self.box[1] + y / self.detail, 1)]
+
+    def sees(self, r, f):                        # which of these spots on a lift aren't behind a ridge here
+        x, y = self.screen(r, f); high = int(8 * self.rise * self.s)      # its cable hangs about 8 m above the ground
+        def near(x, y, f):                       # how close the ground in the picture there is to the real spot
+            if not (0 <= x < self.width - 1 and 0 <= y < self.tall - 1): return False
+            far = abs(self.seen[max(0, int(y) - high):int(y) + 4, round(x)] - f)
+            return bool((np.nan_to_num(far, nan=np.inf) < 25).any())
+        return np.array([near(float(a), float(b), c) for a, b, c in zip(x, y, f)])
+
+    def cut_strip(self, d, r, f, deep):          # the strip without trees under a lift; `deep`: this much wider in front, where trees would hide it
+        for near in range(0, deep + 1, 9):
+            d.line(self.on_mask(r, f - near), fill=255, width=int(24 * MS))
+
+    def over_ridge(self, start, way, seen, f, over):   # a lift's line from its end in sight: straight to the ridge (at least `seen` long), then a short piece down along its outline
+        size = math.hypot(*way) or 1; far = np.linspace(0, size + 3 * over, 120); p = start + far[:, None] * way / size; y = p[:, 1].copy()
+        for j, x in enumerate(p[:, 0]):
+            if not 0 <= x < self.width - 1: continue
+            top = np.flatnonzero(np.nan_to_num(self.seen[:, round(x)], nan=np.inf) < f + 300)      # this ridge, not a hill behind it
+            if len(top): y[j] = max(y[j], top[0] - 3 * self.detail)
+        bent = np.flatnonzero((y > p[:, 1] + 1) & (far >= max(seen, over / 2)))
+        if not len(bent): return np.array([start, start + way])
+        i = bent[0]; j = min(len(y) - 1, np.searchsorted(far, far[i] + over)); turn = np.array([p[i, 0], y[i]]); tail = np.array([p[j, 0], y[j]]) - turn
+        return np.array([start, turn, turn + tail * over / (math.hypot(*tail) or 1)])
+
+    def lifts_from_beyond(self):   # the other view's lifts are drawn here too, as far as they can be seen, which shows how the two fit together
+        guests, k, cut = [], self.detail, Image.fromarray(self.cut)
+        draw = ImageDraw.Draw(cut)
+        fade = 34 if self.part == "inset" else 55; over, off = fade * k, 24 * k               # how far one goes on past the ridge, fading out, so it doesn't look cut off; how straight it's drawn
+        for name, kind, la, lo in self.beyond:
+            if kind == "magic_carpet": continue
+            r, f = map(np.asarray, finer(*self.ground(la, lo), 20)); on, last = self.sees(r, f), len(r) - 1
+            edge, far = np.flatnonzero(np.diff(np.concatenate([[0], on, [0]]))), np.array(self.screen(r, f)).T
+            for a, b in zip(edge[::2], edge[1::2] - 1):
+                ends = a == 0, b == last
+                if not any(ends): continue       # a loose stretch in the middle doesn't help
+                def onward(i, to):               # on from the edge of what's in sight, the way the lift goes
+                    way = far[min(last, max(0, to))] - far[i]
+                    return far[i] + way * over / (math.hypot(*way) or 1)
+                def runs_out(i): return not (0 <= far[i][0] <= self.width and 0 <= far[i][1] <= self.tall)      # at the side of the picture, not a ridge
+                out, reach = (runs_out(max(0, a - 1)), runs_out(min(last, b + 1))), max(4, last // 5)
+                before, after = [not (e or o) for e, o in zip(ends, out)]
+                line = np.array([*([onward(a, a - reach)] if before else []), *far[a:b+1], *([onward(b, b + reach)] if after else [])])
+                if before or after:
+                    i, to, way = (a, min(last, a + reach), line[-1] - line[0]) if ends[0] else (b, max(0, b - reach), line[0] - line[-1])
+                    seen = math.hypot(*(far[b] - far[a]))
+                    if self.part == "inset":     # aimed as the lift really runs: extra height in the view would turn it
+                        level = far + np.c_[0 * r, self.height(r, f) * (self.rise - math.sqrt(1 - self.forward ** 2)) * self.s]
+                        way = level[to] - level[i]; way *= (seen + over) / (math.hypot(*way) or 1); seen = 0
+                    line = self.over_ridge(far[i], way, seen, f[i], over)[::1 if ends[0] else -1]
+                    x, y = line.T
+                else: x, y = line[straight(*line.T, off)].T
+                u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))]); v = np.linspace(over * before * .3, u[-1] - over * after * .3, 60)       # to where it has almost faded
+                if v[-1] > v[0]:
+                    for low in np.arange(0, 21, 4) * k:      # and in front, as far as a tree there would reach up to it
+                        self.cut_strip(draw, *self.ground_at(np.interp(v, u, x), np.minimum(np.interp(v, u, y) + low, self.tall - 1), np.linspace(f[a], f[b], 60)), 0)
+                if self.cfg.get("village"):      # its towers and terminals, as far as it's in sight
+                    g = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(f)))]); r1, f1 = self.ground(la, lo)
+                    at = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r1), np.diff(f1)))]) * g[-1] / max(1e-9, np.hypot(np.diff(r1), np.diff(f1)).sum())
+                    at = at[(at >= g[a] - 1) & (at <= g[b] + 1)]
+                    if len(at):
+                        w = np.interp(at, [g[a], max(g[b], g[a] + 1)], [over * before, u[-1] - over * after])
+                        self.equip(kind, np.interp(w, u, x), np.interp(w, u, y), np.interp(at, g, f), not ends[0], not ends[1])
+                    for i, n, e in ((0, 1, ends[0]), (-1, -2, ends[1])):
+                        if not e: continue
+                        size, style = self.terminal(name, kind); self.stand_terminal(x[i], y[i], (x[n] - x[i], y[n] - y[i]), size, style, f[i])
+                        self.clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24, draw=draw)
+                guests.append((name, [0 if e else 1 if o else fade for e, o in zip(ends, out)], list(zip(x, y)), [(la[i], lo[i]) for i, e in zip((0, -1), ends) if e]))
+        self.cut = np.asarray(cut); self.props.sort(key=lambda p: -p[0])
+        return guests
+
+    def shared_lifts(self):                      # those, for the game, and the stretch of ridge they share
+        rounded = lambda x, y: [round(float(x), 1), round(float(y), 1)]
+        pieces = [{"name": name, "fade": fade, "pts": [(rounded if view is self else view.boxed)(float(x), float(y)) for x, y in pts]}
+                  for view in (self.inset, self) for name, fade, pts, _ in view.guests]
+        spots = [rounded(*self.screen(*self.ground(*spot))) for view in (self.inset, self) for *_, ends in view.guests for spot in ends]
+        print("lifts in both views:", ", ".join(dict.fromkeys(p["name"] for p in pieces)) or "none")
+        return pieces, [min(spots), max(spots)] if spots else None
+
+    def lines(self, fine):   # the trails and lifts to click, for the game
         cfg, trails, lifts, layout, width, tall = self.cfg, self.trails, self.lifts, self.layout, self.width, self.tall
         def poly(la, lo):
             x, y = self.place(*finer(*self.ground(la, lo), 30))      # extra points so lines follow the terrain
             return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
-        def straight(la, lo, turns):             # a lift's line, turning only at the given places
+        def turned(la, lo, turns):             # a lift's line, turning only at the given places
             x, y = self.place(*self.ground(*np.array([(la[0], lo[0]), *turns, (la[-1], lo[-1])]).T))
             return [[round(float(a), 1), round(float(c), 1)] for a, c in zip(x, y)]
 
-        fine = Laser(Dem(FINE))
-        out = {"id": self.mid, "name": cfg["name"], "place": cfg["place"], "image": f"maps/{self.mid}.webp",
-               "width": width, "height": tall,
-               "extras": cfg.get("extras", "glades"),
-               "trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
+        out = {"trails": [{"name": t["name"], "level": t["level"], "glade": t["glade"],
                            "length": round(t["length"]),          # metres on the ground
                            **({"steep": steepness(t["parts"], fine)} if t["name"] else {}),       # for the steepest trails game
                            **({"slide": True} if t["slide"] else {}),
@@ -891,16 +1022,30 @@ class Build:
                                      for (a, la, lo), lv in zip(t["parts"], t["part_levels"])]}
                           for t in trails.values()],
                "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*self.cable(*self.ground(la, lo), n))]
-                          if layout else straight(la, lo, cfg["lift_turns"][n]) if n in cfg.get("lift_turns", {}) else poly(la, lo)}
-                         for n, kind, la, lo in lifts if kind != "magic_carpet"], **self.guessing()}
-        if fine.missing: print("no laser heights for some trails: their steepness comes from the elevation tiles")
-        js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
-        (ROOT / "maps" / f"{self.mid}.js").write_text(js, "utf8")
-        named = [t for t in trails.values() if t["name"]]
+                          if layout or self.part == "inset" else turned(la, lo, cfg["lift_turns"][n]) if n in cfg.get("lift_turns", {}) else poly(la, lo)}
+                         for n, kind, la, lo in lifts if kind != "magic_carpet"]}
         lost = {t["name"] or "(no name)" for t in out["trails"] for p in t["parts"] for x, y in p["pts"]
                 if not (20 < x < width - 20 and 20 < y < tall - 20)}
         if lost: print("trails that run off the picture:", ", ".join(sorted(lost)))
-        print(self.mid, width, tall, "named", len(named), "glades", sum(t["glade"] for t in named), "js", len(js))
+        if self.part == "inset":
+            for p in [p for t in out["trails"] for p in t["parts"]] + out["lifts"]: p["pts"] = [self.boxed(*q) for q in p["pts"]]
+        return out
+
+    def save_trails(self):
+        cfg, fine = self.cfg, Laser(Dem(FINE))
+        drawn = self.lines(fine)
+        out = {"id": self.mid, "name": cfg["name"], "place": cfg["place"], "image": f"maps/{self.mid}.webp",
+               "width": self.width, "height": self.tall, "extras": cfg.get("extras", "glades"), **drawn, **self.guessing()}
+        if self.inset:
+            for kind, those in self.inset.lines(fine).items(): out[kind] += those
+            pieces, spots = self.shared_lifts(); out["lifts"] += pieces
+            out["inset"] = {"title": cfg["inset"]["title"], "image": f"maps/{self.inset.file}.webp", "box": self.inset.box, **({"ridge": spots} if spots else {}),
+                            **({"ground": self.inset.behind} if "views" in out else {})}
+        if fine.missing: print("no laser heights for some trails: their steepness comes from the elevation tiles")
+        js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
+        (ROOT / "maps" / f"{self.mid}.js").write_text(js, "utf8")
+        named = [t for t in out["trails"] if t["name"]]
+        print(self.mid, self.width, self.tall, "named", len(named), "glades", sum(t["glade"] for t in named), "js", len(js))
 
 
 if __name__ == "__main__":

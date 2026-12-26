@@ -19,7 +19,7 @@ window.glTrails = canvas => {
     }`;
   const FRAGMENT = `#version 300 es
     precision highp float; in vec2 off; in float along; in vec3 tips; out vec4 color;
-    uniform vec4 paint; uniform float wide, inner, dpr, room; uniform vec2 dash; uniform bool plain;
+    uniform vec4 paint; uniform float wide, inner, dpr, room; uniform vec2 dash; uniform bool plain; uniform vec2 fade;
     float cover(float w, float d) { return clamp((w / 2. - d) * dpr + .5, 0., 1.); }
     void main() {
       float d = length(off), a = 1.;
@@ -28,6 +28,8 @@ window.glTrails = canvas => {
       if (tips.y > 0. && before > 0.) d = max(d, length(vec2(before, off.y)));
       if (tips.z > 0. && after > 0.) d = max(d, length(vec2(after, off.y)));
       if (!plain) a = cover(wide, d) * (inner > 0. ? 1. - cover(inner, d) : 1.);
+      if (fade.x > 0.) a *= clamp(along / fade.x, 0., 1.); // where a lift goes on out of sight, behind a ridge
+      if (fade.y > 0.) a *= clamp((tips.x - along) / fade.y, 0., 1.);
       color = vec4(paint.rgb, 1.) * paint.a * a;
     }`;
   const FLOATS = 12, ROOM = 6; // how far a line stops from a junction with another trail, in pixels
@@ -41,7 +43,7 @@ window.glTrails = canvas => {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
     gl.useProgram(program);
-    at = Object.fromEntries(['view', 'win', 'reach', 'paint', 'wide', 'inner', 'dpr', 'dash', 'plain', 'room'].map(n => [n, gl.getUniformLocation(program, n)]));
+    at = Object.fromEntries(['view', 'win', 'reach', 'paint', 'wide', 'inner', 'dpr', 'dash', 'plain', 'room', 'fade'].map(n => [n, gl.getUniformLocation(program, n)]));
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     [2, 2, 2, 1, 1, 1, 3].reduce((from, n, i) => {
       gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, from * 4);
@@ -73,19 +75,19 @@ window.glTrails = canvas => {
     }
   }
   function set(list, over = []) { // over: the lines of the lifts, drawn over the trails in this order
-    const data = [], owners = new Map(); // which trails pass each point
+    const at1 = ([x, y]) => x * 1e6 + y, data = [], owners = new Map(); // which trails pass each point
     for (const { name, g, parts } of list) for (const p of parts) for (const q of p.pts) {
-      const key = String(q); if (!owners.has(key)) owners.set(key, new Set());
+      const key = at1(q); if (!owners.has(key)) owners.set(key, new Set());
       owners.get(key).add(name || g);
     }
-    const meets = ({ name, parts }, p, q) => owners.get(String(q)).size > 1 && !parts.some(o => o !== p && o.pts.some(r => String(r) === String(q)));
+    const meets = ({ name, parts }, p, q) => owners.get(at1(q)).size > 1 && !parts.some(o => o !== p && o.pts.some(r => r[0] === q[0] && r[1] === q[1]));
     trails = list.map(t => ({ g: t.g, parts: t.parts.map(p => {
       const from = data.length / FLOATS; ribbon(data, p.area ? [...p.pts, p.pts[0]] : p.pts, p.area ? [false, false] : [p.pts[0], p.pts.at(-1)].map(q => meets(t, p, q)));
       const mid = data.length / FLOATS;
       if (p.area) for (const [x, y] of p.pts) data.push(x, y, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-      return { from, count: mid - from, mid, corners: p.area ? p.pts.length : 0 };
+      return { from, count: mid - from, mid, corners: p.area ? p.pts.length : 0, fade: p.fade || [0, 0] };
     }) }));
-    lifts = over.map(({ el, pts }) => { const from = data.length / FLOATS; ribbon(data, pts, [false, false]); return { from, count: data.length / FLOATS - from, ...lookOf(el) }; });
+    lifts = over.map(({ el, pts, fade = [0, 0] }) => { const from = data.length / FLOATS; ribbon(data, pts, [false, false]); return { from, count: data.length / FLOATS - from, fade, ...lookOf(el) }; });
     ribbons = new Float32Array(data); gl.bufferData(gl.ARRAY_BUFFER, ribbons, gl.STATIC_DRAW);
     trails.forEach(look);
     watch.disconnect(); watch.observe(list[0].g.parentNode, { attributes: true, attributeFilter: ['class'], subtree: true });
@@ -133,11 +135,12 @@ window.glTrails = canvas => {
         gl.uniform1i(at.plain, 0); paint(l.paint); gl.uniform1f(at.wide, l.wide * v.slim); gl.uniform1f(at.reach, l.wide * v.slim / 2 + 1);
         gl.uniform1f(at.inner, edge && t.opacity < 1 && !t.looks[i + n].dash[1] ? t.looks[i + n].wide * v.slim : 0); // no white showing through a faded line
         gl.uniform2f(at.dash, ...l.dash.map(d => d * v.slim));
-        gl.drawArrays(gl.TRIANGLE_STRIP, p.from, p.count);
+        gl.uniform2f(at.fade, ...p.fade.map(n => n * v.k)); gl.drawArrays(gl.TRIANGLE_STRIP, p.from, p.count);
       });
     }
     gl.uniform1i(at.plain, 0); gl.uniform1f(at.inner, 0); gl.uniform2f(at.dash, 0, 0);
-    for (const { from, count, paint: [r, g, b, a], wide } of lifts) {
+    for (const { from, count, paint: [r, g, b, a], wide, fade } of lifts) {
+      gl.uniform2f(at.fade, ...fade.map(n => n * v.k));
       gl.uniform4f(at.paint, r, g, b, a); gl.uniform1f(at.wide, wide * v.slim); gl.uniform1f(at.reach, wide * v.slim / 2 + 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, from, count);
     }

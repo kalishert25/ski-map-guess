@@ -42,6 +42,15 @@ button, input, select { font: inherit; color: inherit; }
 .lift.end { stroke-width: calc(6.5px * var(--slim, 1)); } .lift.end.edge { stroke-width: calc(9.5px * var(--slim, 1)); }
 .cable .casing { stroke-width: 7.2; } .cable .line { stroke: var(--cable); stroke-width: 4.6; } .trail.scenery { opacity: .3; } /* name the lifts */
 #glTrails, #glNames, #over { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+/* an inset: a second view, set into the picture's sky, with a beam from the ridge it shares with the main view */
+#inset text { font-size: 30px; font-weight: 800; fill: var(--ink); stroke: #fff; stroke-width: 6; paint-order: stroke; }
+#inset rect { fill: #fff; }
+#map #inset path { fill: rgba(255,255,255,.3); stroke: #fff; stroke-width: 2; }
+#insetFlip { position: fixed; left: 0; top: 0; display: none; padding: 6px 11px; border: 0; border-radius: 4px; background: var(--spruce); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+#insetFlip.small { padding: 5px; } #insetFlip svg { display: block; }
+#insetFlip:hover { background: var(--spruce-2); }
+:is([data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=pin], [data-screen=guessr]) #insetFlip { display: block; }
+#map.opens { cursor: zoom-in; }
 .names { position: fixed; left: -240px; top: -240px; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 
 #hud { position: fixed; inset: 0 0 auto; display: none; align-items: center; gap: 24px;

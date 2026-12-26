@@ -4,6 +4,7 @@
 (() => {
   const $ = id => document.getElementById(id), map = $('map'), result = {}, lifts = !$('liftRules').hidden, chosen = $('mapSelect').value;
   map.setPointerCapture = () => {}; // made-up pointer events can't be captured
+  const media = window.matchMedia; window.matchMedia = q => /reduced-motion/.test(q) ? { matches: true } : media.call(window, q); // an inset opens at once
   try {
     for (const m of TRAIL_MAPS) {
       $('mapSelect').value = m.id;
@@ -22,10 +23,15 @@
         while (document.body.dataset.screen === 'play' && asked++ < 500) {
           const name = $('target').textContent, before = $('progress').textContent;
           const pts = lifts ? m.lifts.find(l => piece(l) === name).pts : m.trails.findLast(t => (famous ? base(t) : t.name) === name).parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a)).pts;
-          const [x, y] = pts[pts.length >> 1], at = $('world').getCTM();
-          for (const type of ['pointerdown', 'pointerup'])
-            map.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, bubbles: true,
-              clientX: x * at.a + at.e, clientY: y * at.d + at.f }));
+          const [x, y] = pts[pts.length >> 1];
+          const click = () => {
+            const at = $('world').getCTM();
+            for (const type of ['pointerdown', 'pointerup'])
+              map.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, bubbles: true,
+                clientX: x * at.a + at.e, clientY: y * at.d + at.f }));
+            return $('world').getCTM().a !== at.a;
+          };
+          if (click()) click(); // the first one opened the inset
           read();
           if (document.body.dataset.screen === 'play' && $('progress').textContent === before) {
             missed.push(name);
@@ -40,7 +46,7 @@
       }
     }
   } finally {
-    delete map.setPointerCapture;
+    delete map.setPointerCapture; window.matchMedia = media;
     $('mapSelect').value = chosen; // back to the mountain that was selected
     $('mapSelect').dispatchEvent(new Event('change'));
   }

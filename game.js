@@ -116,21 +116,34 @@
     return trails.map(t => ({ ...t, parts: t.parts.map(p => ({ ...p, pts: p.pts.length > 1 ? curve(p.pts, p.area) : dot(p.pts[0]) })), spot: t.parts.every(p => p.pts.length < 2) }));
   }
 
+  let queue; // the other mountains' pictures, a few at a time once the first mountain shown has its own, so they don't slow it down
+  function loadOthers() {
+    if (queue) return;
+    queue = maps.flatMap(m => [m.image, m.inset?.image]).filter(Boolean);
+    const load = () => { if (!queue.length) return; const i = new Image(); i.onload = i.onerror = load; i.src = queue.shift(); };
+    for (let i = 0; i < 3; i++) load();
+  }
+
+  const smoothed = new Map(); // each mountain's trails, once it has been shown
   function loadMap(m) {
     map = m;
     for (const id of ['lifts', 'trails']) $(id).replaceChildren();
     names = []; blank();
     const img = $('terrain');
-    img.style.visibility = 'hidden'; // don't show the last mountain while this one loads
-    img.onload = () => { img.style.visibility = ''; };
-    img.setAttribute('href', m.image); img.setAttribute('width', m.width); img.setAttribute('height', m.height);
+    const inset = $('inset'), pictures = [[img, m.image], ...(m.inset ? [[inset.querySelector('image'), m.inset.image]] : [])];
+    img.style.visibility = inset.style.visibility = 'hidden'; // don't show the last mountain while this one loads
+    let left = pictures.length;
+    const arrived = () => { if (map === m && !--left) { img.style.visibility = inset.style.visibility = ''; loadOthers(); } }; // both at once
+    img.setAttribute('width', m.width); img.setAttribute('height', m.height);
+    setInset(m.inset);
+    for (const [image, href] of pictures) { image.onload = image.onerror = arrived; image.setAttribute('href', href); }
     const lifts = mode === 'lifts' ? liftsOf(m) : [], over = [];
     for (const l of m.lifts) {
       if (lifts.some(t => t.parts.some(p => p.pts === l.pts))) continue;
       const spot = ([x, y]) => [[x, y], [x + .01, y]]; // a dot at each end
       for (const edge of [' edge', ''])
-        for (const [pts, end] of [[l.pts, ''], [spot(l.pts[0]), ' end'], [spot(l.pts.at(-1)), ' end']])
-          over.push({ el: el('path', { d: path(pts), class: `lift${end}${edge}` }, $('lifts')), pts });
+        for (const [pts, end] of [[l.pts, ''], ...[l.pts[0], l.pts.at(-1)].filter((_, i) => !l.fade?.[i]).map(q => [spot(q), ' end'])])
+          over.push({ el: el('path', { d: path(pts), class: `lift${end}${edge}` }, $('lifts')), pts, fade: end ? undefined : l.fade });
       if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
     }
     const add = list => list.map(t => {
@@ -140,7 +153,8 @@
           el('path', { d: path(p.pts, p.area), class: c === 'line' && p.level ? `line ${p.level}` : c }, p.area ? el('g', { class: 'area' }, g) : g);
       return { ...t, g };
     });
-    scenery = add(smooth(m.trails)); trails = lifts.length ? add(lifts) : scenery;
+    if (!smoothed.has(m)) smoothed.set(m, smooth(m.trails));
+    scenery = add(smoothed.get(m)); trails = lifts.length ? add(lifts) : scenery;
     if (lifts.length) scenery.forEach(t => t.g.classList.add('scenery'));
     if (lines) lines.set(lifts.length ? [...scenery, ...trails] : trails, over);
     if (daily) return fit(); // the menu stays on the mountain picked there
@@ -155,7 +169,7 @@
 
   // The lifts to ask for, as trails. Stage 1 and 2 of a gondola, or its Upper and Lower halves, are one lift.
   const liftsOf = m => Object.entries(window.LIFTS?.[m.id] || {}).map(([key, [type, year, maker, long, up, ride, fact]]) => {
-    const parts = m.lifts.filter(l => l.name?.replace(/ (Upper|Lower|Stage \d)$/, '').replace(/'/g, '\u2019') === key).map(l => ({ area: false, pts: l.pts }));
+    const parts = m.lifts.filter(l => l.name?.replace(/ (Upper|Lower|Stage \d)$/, '').replace(/'/g, '\u2019') === key).map(l => ({ area: false, pts: l.pts, fade: l.fade }));
     const feet = n => `${n.toLocaleString('en-US')} ft`, mins = ride < 1 ? 'under a minute' : `${ride} min`;
     const stats = [type, year && `${year}`, maker, long && `${feet(long)} long`, up && `climbs ${feet(up)}`, ride && `${mins} ride`].filter(Boolean);
     return { name: key, level: 'cable', type: `${type}${year ? `, ${/^\d/.test(year) ? year : year.toLowerCase()}` : ''}`, group: type, stats, fact, glade: false, parts };
@@ -377,9 +391,62 @@
     yield* write(near.filter(n => !first.includes(n))); // then the ones just out of sight, ready for a drag
   }
 
-  const longest = t => t.parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a));
+  const longest = t => t.parts.reduce((a, b) => (!b.fade && b.pts.length > a.pts.length ? b : a)); // fade: a lift's second view
+
+  /* ---------- an inset: a second view set into the picture ---------- */
+  // Small, it's a preview: a click opens it, zooming in until it fills the space. From there on its runs can be clicked.
+  function setInset(inset) {
+    const [beam, frame, image, sign] = $('inset').children;
+    $('inset').style.display = inset ? '' : 'none'; image.removeAttribute('href');
+    if (!inset) return;
+    const [x, y, w, h] = inset.box;
+    for (const [a, v, more] of [['x', x, -8], ['y', y, -8], ['width', w, 16], ['height', h, 16]]) { image.setAttribute(a, v); frame.setAttribute(a, v + more); }
+    sign.textContent = daily ? '' : inset.title; // it could give the mountain away
+    sign.setAttribute('x', x + 18); sign.setAttribute('y', y + 40);
+    if (!inset.ridge) return beam.removeAttribute('d');
+    const [a, b] = inset.ridge, side = a[0] > x + w ? x + w + 8 : b[0] < x ? x - 8 : 0; // from the side that faces the ridge, or else from below
+    beam.setAttribute('d', side === x - 8 ? `M${side} ${y - 8}L${a}L${b}L${side} ${y + h + 8}Z` : side ? `M${side} ${y - 8}L${b}L${a}L${side} ${y + h + 8}Z` : `M${x - 8} ${y + h + 8}L${a}L${b}L${x + w + 8} ${y + h + 8}Z`);
+  }
+  const openedAt = () => { const b = insets(), [, , w, h] = map.inset.box; return Math.min(b.w / w, b.h / h) * .97; }; // the zoom that fills the space with it
+  const preview = () => !!map.inset && view.k < openedAt() * .6;
+  function previewAt(cx, cy) {
+    if (!preview()) return false;
+    const [x, y, w, h] = map.inset.box, u = (cx - view.x) / view.k, v = (cy - view.y) / view.k;
+    return u >= x && v >= y && u <= x + w && v <= y + h;
+  }
+  function openInset() {
+    const b = insets(), [x, y, w, h] = map.inset.box, k = openedAt();
+    glide({ k, x: b.l + b.w / 2 - (x + w / 2) * k, y: b.t + b.h / 2 - (y + h / 2) * k });
+  }
+  function placeInset() { // its button
+    const flip = $('insetFlip');
+    flip.hidden = !map.inset; if (!map.inset) return;
+    const b = insets(), [x, y, w, h] = map.inset.box;
+    const l = view.x + x * view.k, t = view.y + y * view.k, r = l + w * view.k, low = t + h * view.k;
+    flip.hidden = r < b.l + 60 || low < b.t + 40 || l > b.l + b.w || t > b.t + b.h;
+    const small = preview();
+    if (!flip.innerHTML || flip.classList.contains('small') !== small) {
+      flip.classList.toggle('small', small); flip.title = small ? 'Open the inset' : ''; flip.setAttribute('aria-label', small ? 'Open the inset' : 'Full map');
+      flip.innerHTML = small ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9.5 2H14v4.5M14 2L9 7M6.5 14H2V9.5M2 14l5-5"/></svg>' : 'Full map';
+    }
+    if (!flip.hidden) flip.style.transform = `translate(${Math.min(r, b.l + b.w) - 6}px, ${Math.max(t, b.t) + 6}px) translateX(-100%)`;
+  }
+  $('insetFlip').onclick = () => { if (preview()) openInset(); else glide(whole()); };
 
   /* ---------- pan and zoom ---------- */
+  let gliding = 0;
+  function stopGlide() { cancelAnimationFrame(gliding); gliding = 0; }
+  function glide(to) { // zooms smoothly to a view
+    stopGlide();
+    const from = { ...view }, t0 = performance.now(), quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = now => {
+      const u = quick ? 1 : Math.min(1, Math.max(0, now - t0) / 380), e = u * u * (3 - 2 * u), k = from.k * (to.k / from.k) ** e;
+      const s = to.k === from.k ? e : (k - from.k) / (to.k - from.k); // so it heads straight there
+      view.k = k; view.x = from.x + (to.x - from.x) * s; view.y = from.y + (to.y - from.y) * s;
+      gliding = u < 1 ? requestAnimationFrame(step) : 0; draw(u < 1);
+    };
+    step(t0);
+  }
   function insets() {
     const W = innerWidth, H = innerHeight;
     const small = matchMedia('(max-width: 720px)').matches, on = document.body.dataset.screen;
@@ -394,7 +461,7 @@
     const hold = (v, start, size, len) => len <= size ? start + (size - len) / 2 : Math.min(start, Math.max(start + size - len, v));
     view.x = hold(view.x, b.l, b.w, w); view.y = hold(view.y, b.t, b.h, h);
     for (const g of lines ? [world] : [world, $('lifts')]) g.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
-    view.slim = slim(); placePins();
+    view.slim = slim(); placePins(); placeInset();
     if (lines) lines.draw(view); else $('lifts').style.setProperty('--slim', view.slim);
     rest();
     if (card) { resizeNames(); card.draw(view); }
@@ -404,7 +471,9 @@
     }
     if (moving) pause = setTimeout(paintNames, 160); else paintNames();
   }
+  function whole() { const b = insets(); return { k: fitK, x: b.l + (b.w - map.width * fitK) / 2, y: b.t + (b.h - map.height * fitK) / 2 }; }
   function fit() {
+    stopGlide();
     const b = insets();
     fitK = view.k = Math.min(b.w / map.width, b.h / map.height);
     busy = Math.max(.5, Math.min(1, Math.sqrt(60 / map.trails.filter(t => t.name).length)) * Math.min(1, Math.sqrt(map.width * fitK / 900)));
@@ -413,12 +482,14 @@
     draw();
   }
   function zoomAt(f, x, y) {
+    stopGlide();
     const k = Math.min(fitK * 9, Math.max(fitK, view.k * f));
     view.x = x - (x - view.x) * k / view.k; view.y = y - (y - view.y) * k / view.k; view.k = k;
     draw(true);
   }
   function bringIntoView(pts) {
     const b = insets(), [x, y] = pts[pts.length >> 1];
+    if (previewAt(view.x + x * view.k, view.y + y * view.k)) return openInset();
     const sx = view.x + x * view.k, sy = view.y + y * view.k, m = 60;
     if (sx < b.l + m || sx > b.l + b.w - m || sy < b.t + m || sy > b.t + b.h - m) {
       view.x += b.l + b.w / 2 - sx; view.y += b.t + b.h / 2 - sy; draw();
@@ -479,13 +550,16 @@
   const playing = () => game || study || daily || steep || guessr;
   svg.addEventListener('pointerdown', e => {
     if (!playing() || e.button) return;
+    stopGlide();
     svg.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { moved = false; origin = { x: e.clientX, y: e.clientY }; } else moved = true;
   });
   svg.addEventListener('pointermove', e => {
     if (!playing()) return;
-    const tag = $('tag');
+    const tag = $('tag'), opens = !pointers.size && previewAt(e.clientX, e.clientY);
+    svg.classList.toggle('opens', opens);
+    if (opens) { hover(null); tag.classList.remove('on'); return; }
     if ((study || steep) && !pointers.size) { // set the tag's text before it is placed
       hover(pick(e.clientX, e.clientY));
       tag.innerHTML = describeAt(e.clientX, e.clientY);
@@ -510,6 +584,7 @@
     if (!pointers.delete(e.pointerId)) return;
     svg.classList.remove('drag');
     if (e.type !== 'pointerup' || moved) return;
+    if (previewAt(origin.x, origin.y)) return openInset();
     if (game) guess(pick(origin.x, origin.y));
     else if (guessr) dropPin(origin.x, origin.y);
     else if (steep) steepGuess(pick(origin.x, origin.y), e.pointerType !== 'mouse');
@@ -633,6 +708,7 @@
   function place(ok) {
     const t = game.now;
     const p = longest(t);
+    for (const o of t.parts) if (o.fade) addName(t.name, o.pts, ok ? t.level : 'miss', t.level); // and on the part of a lift that an inset shows
     newest = addName(t.name, p.pts, ok ? p.level || t.level : 'miss', p.level || t.level); paintNames(); // in the color of the line it sits on
     pieces(t).forEach(({ g }) => g.classList.add('done')); hover(null); ruleOut(() => false);
     if (t.fact) showFact(t); else next();
@@ -852,7 +928,9 @@
   const PHOTOS = 5, FULL = 5000, CLOSE = 25; // photos in a round, points for the right spot, metres that count as right on it
   const key = () => window.STREET_VIEW_KEY || '', guessable = maps.filter(m => m.views?.length >= PHOTOS);
   function groundAt([x, y]) { // the real spot there, across and away in metres; null in the sky
-    const { gap, wide, across, away } = map.ground, i = Math.floor(x / gap), j = Math.floor(y / gap), u = x / gap - i, v = y / gap - j;
+    const box = map.inset?.box, inside = box && x >= box[0] && y >= box[1] && x < box[0] + box[2] && y < box[1] + box[3];
+    if (inside) { x -= box[0]; y -= box[1]; } // the inset has a grid of its own
+    const { gap, wide, across, away } = inside ? map.inset.ground : map.ground, i = Math.floor(x / gap), j = Math.floor(y / gap), u = x / gap - i, v = y / gap - j;
     let sum = 0, a = 0, b = 0;
     for (const [p, w] of [[j * wide + i, (1 - u) * (1 - v)], [j * wide + i + 1, u * (1 - v)], [(j + 1) * wide + i, (1 - u) * v], [(j + 1) * wide + i + 1, u * v]])
       if (away[p] != null) { sum += w; a += w * across[p]; b += w * away[p]; }
@@ -1059,7 +1137,6 @@
     if (keyboard) draw(); else fit();
     underBar();
   });
-  for (const m of maps) new Image().src = m.image;
   loadMap(maps.find(m => m.id === saved.map) || maps[0]);
   $('mapSelect').value = map.id; board(); go();
 })();
