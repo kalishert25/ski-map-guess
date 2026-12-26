@@ -1,6 +1,6 @@
 ---
 name: add-mountain
-description: Add a new ski mountain to the Name That Trail game, or check and correct an existing one against the resort's trail map. Use this whenever the user names a ski area to add ("add Hunter", "can you do Killington next?"), pastes or attaches a resort trail map, says a trail is missing, misnamed, misrated or in the wrong place, says a trail is too wide or too narrow, or wants a mountain's forest, snow or viewing angle changed. Covers the map builder, its settings, the cross-check and the in-game test.
+description: Add a new ski mountain to the Name That Trail game, or check and correct an existing one against the resort's trail map. Use this whenever the user names a ski area to add ("add Hunter", "can you do Killington next?"), pastes or attaches a resort trail map, says a trail is missing, misnamed, misrated or in the wrong place, says a trail is too wide or too narrow, or wants a mountain's forest, snow or viewing angle changed, or its Street View photos found or fixed. Covers the map builder, its settings, the cross-check, the photos for Ski-o-Guessr and Mystery mountain, and the in-game test.
 ---
 
 # Add or correct a mountain
@@ -182,7 +182,9 @@ Mountains already in the game without buildings stay that way unless the user as
 
 ## 5. Add it to the game and test
 
-1. Add `<script src="maps/<id>.js"></script>` beside the others in `index.html`.
+1. Add `<script src="maps/<id>.js"></script>` beside the others in `index.html`. Its `place` must end with the state, like
+   "Stowe, Vermont": the menus group mountains by region, and the two daily games give the region, then the state, as hints. If the
+   state isn't in `REGIONS` in `game.js`, add it to a region, or it gets a group of its own.
 2. Add the mountain to `famous.js`, which gives it a Famous round. Each trail comes with a fun fact, shown once it's
    placed: how it got its name, how it was cut, a race or something that happened there. Look for up to 10 of the runs
    people know it for, or 15 on a really big mountain, and search the web for their stories. Leave out any trail
@@ -193,19 +195,28 @@ Mountains already in the game without buildings stay that way unless the user as
    changing it. With no facts at all, leave the mountain out of the file; it just won't have a Famous round.
    Do the same for its lifts in `lifts.js`, which **Name the lifts** uses: type, opening year, maker, size and a sourced fun
    fact for each. Lift Blog has a table of current and removed lifts for most mountains. Leave out what you can't source.
-3. If you changed the builder itself, and not only `mountains.py`, run `maptool against HEAD`. It builds each mountain with the
+3. Find Street View photos with `python tools/find_views.py <id>`, which takes about two minutes, then build again. Do this once the
+   trails and layout are settled. It needs the user's private key in `lookup-key.txt`: if that's missing, skip this step and say so.
+   Never print the key or commit it. With 5 photos the mountain joins **Ski-o-Guessr**, and with 5 whose labels can't name the place
+   it joins **Mystery mountain**; both happen by themselves. With fewer it stays out of them, which is normal: most small mountains
+   have none. See "Street View photos" in `references/settings.md` for how to check them.
+4. If you changed the builder itself, and not only `mountains.py`, run `maptool against HEAD`. It builds each mountain with the
    committed builder and with yours, from the same downloads, and confirms the pictures and trails are identical, which matters
    because they're already checked. `maptool regress <id>` compares with the maps in the game instead, so it also reports a
    mountain as changed when OSM or an image library has changed since.
-4. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
+5. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
    without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain (or every lift, if you open `#lifts` first) by clicking
    its middle; each `missed` list should be empty, and so should `unknown`, which lists famous
    names that aren't on the map. It doesn't save scores. Never clear localStorage: the leaderboard there belongs to the user.
-5. Take screenshots of a round and of **Show all names**, and check the console for errors.
+6. Take screenshots of a round and of **Show all names**, and check the console for errors.
+7. Check that the mountain is under the right region in the menus. If it has photos, open `#guessr`, pick it and play a photo: it
+   should load, and the pin should land on the run it names. Before playing anything in the page yourself, run
+   `Storage.prototype.setItem = () => {}` there, so you don't save scores or use up the user's daily guesses. Don't tell the user
+   today's answer to `#daily` or `#mystery`. Adding a mountain changes the order of both, so today's puzzle may change too.
 
 ## 6. Report
 
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
-what you couldn't settle. Say which steps you skipped, and why.
-Don't commit unless asked; when you do, include `tools/mountains.py`, both map files, its files in `tools/layouts` and
-`tools/widths`, `famous.js`, `lifts.js` and `index.html`.
+what you couldn't settle. Say how many photos it has and which photo games it's in. Say which steps you skipped, and why.
+Don't commit unless asked; when you do, include `tools/mountains.py`, both map files, its files in `tools/layouts`,
+`tools/widths` and `tools/views`, `famous.js`, `lifts.js` and `index.html`.

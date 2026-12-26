@@ -31,5 +31,5 @@
   {"pano": "CAoSFkNJSE0wb2dLRUlDQWdJRC1nZTZSWkE.", "lat": 37.877469, "lon": -107.644936, "heading": 340},
   {"pano": "CAoSFkNJSE0wb2dLRUlDQWdJRC1nZTZwUEE.", "lat": 37.876231, "lon": -107.6445, "heading": 340},
   {"pano": "CAoSFkNJSE0wb2dLRUlDQWdJRC1nZWE1QVE.", "lat": 37.878868, "lon": -107.645555, "heading": 350},
-  {"pano": "M1gJ5c6CTPXDNEaMNnka_A", "lat": 37.873413, "lon": -107.672607, "heading": 293}
+  {"pano": "M1gJ5c6CTPXDNEaMNnka_A", "lat": 37.873413, "lon": -107.672607, "heading": 293, "named": true}
 ]

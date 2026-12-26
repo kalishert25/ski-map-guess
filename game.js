@@ -22,6 +22,21 @@
   const $ = id => document.getElementById(id);
   const maps = window.TRAIL_MAPS;
   const svg = $('map'), world = $('world');
+  // each mountain's state comes from its place, like "Stowe, Vermont", and its region from here
+  const REGIONS = {
+    Northeast: ['Maine', 'New Hampshire', 'Vermont', 'Massachusetts', 'Connecticut', 'New York', 'New Jersey', 'Pennsylvania'],
+    Midwest: ['Michigan', 'Minnesota', 'Wisconsin'],
+    Rockies: ['Colorado', 'Idaho', 'Montana', 'New Mexico', 'Utah', 'Wyoming'],
+    'West Coast': ['Alaska', 'California', 'Oregon', 'Washington'],
+  };
+  for (const m of maps) {
+    m.state = m.place.split(', ').at(-1);
+    m.region = Object.keys(REGIONS).find(r => REGIONS[r].includes(m.state)) || m.state;
+  }
+  const byRegion = list => [...new Set(list.map(m => m.region))].map(r => [r, list.filter(m => m.region === r)]);
+  const mapOptions = list => byRegion(list).map(([region, ms]) => {
+    const group = document.createElement('optgroup'); group.label = region; group.append(...ms.map(m => new Option(m.name, m.id))); return group;
+  });
 
   /* ---------- saved data ---------- */
   let saved = { scores: {}, player: '' };
@@ -364,7 +379,7 @@
     const W = innerWidth, H = innerHeight;
     const small = matchMedia('(max-width: 720px)').matches, on = document.body.dataset.screen;
     if (['steep', 'guessr'].includes(on) && !small) return { l: $(on).offsetWidth, t: 0, w: W - $(on).offsetWidth, h: H };
-    const bar = { play: 'hud', daily: 'daily', steep: 'steep', guessr: 'guessr', photo: 'guessBar', pin: 'guessBar' }[on], t = bar && $(bar).offsetHeight;
+    const bar = { play: 'hud', daily: 'daily', mystery: 'daily', steep: 'steep', guessr: 'guessr', photo: 'guessBar', pin: 'guessBar' }[on], t = bar && $(bar).offsetHeight;
     if (bar) return { l: 0, t, w: W, h: H - t };
     const l = W > 900 ? $('panel').offsetWidth : 0;
     return { l, t: 0, w: W - l, h: H };
@@ -388,7 +403,7 @@
     const b = insets();
     fitK = view.k = Math.min(b.w / map.width, b.h / map.height);
     busy = Math.max(.5, Math.min(1, Math.sqrt(60 / map.trails.filter(t => t.name).length)) * Math.min(1, Math.sqrt(map.width * fitK / 900)));
-    if (!['play', 'daily', 'steep', 'guessr', 'photo', 'pin'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
+    if (!['play', 'daily', 'mystery', 'steep', 'guessr', 'photo', 'pin'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
     view.x = b.l + (b.w - map.width * view.k) / 2; view.y = b.t;
     draw();
   }
@@ -531,7 +546,8 @@
   function flash(t, cls, ms) {
     for (const { g } of pieces(t)) { g.classList.add(cls); setTimeout(() => g.classList.remove(cls), ms); }
   }
-  function screen(name) { document.body.dataset.screen = name; fit(); $('photo').style.top = `${$('guessBar').offsetHeight}px`; }
+  function screen(name) { document.body.dataset.screen = name; fit(); underBar(); }
+  function underBar() { $('photo').style.top = `${insets().t}px`; } // the photo starts where the bar above it ends
 
   function shuffle(list) {
     for (let i = list.length - 1; i > 0; i--) {
@@ -678,48 +694,79 @@
   const plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, ''); // so "smugglers notch" finds Smugglers' Notch
   const named = id => maps.find(m => m.id === id)?.name;
   const solved = d => d.guesses.includes(d.id), over = d => solved(d) || d.guesses.length >= TRIES;
-  function puzzle() { // today's, with any guesses already made
-    const day = today(), { id } = order[day % order.length], d = saved.daily;
-    return d?.day === day && d.id === id ? d : { day, id, guesses: [] };
+  function puzzle(kind) { // today's, with any guesses already made
+    const day = today(), { id } = kind === 'mystery' ? mystery(day) : order[day % order.length], d = saved[kind];
+    return { day, id, guesses: d?.day === day && d.id === id ? d.guesses : [], kind };
   }
-  function dailyNote() {
-    const d = puzzle(), left = TRIES - d.guesses.length;
+  function dailyNote(kind) {
+    const d = puzzle(kind), left = TRIES - d.guesses.length;
     return solved(d) ? `Solved in ${d.guesses.length}` : over(d) ? 'New one at midnight' : `${left} ${left === 1 ? 'guess' : 'guesses'} left`;
   }
-  function openDaily() {
-    daily = puzzle();
+  function openDaily(kind) {
+    daily = puzzle(kind);
     $('dailyGuess').value = ''; closeList();
     loadMap(maps.find(m => m.id === daily.id));
-    showDaily(); screen('daily');
+    if (kind === 'mystery') loadPhoto(mystery(daily.day).view);
+    showDaily(); screen(kind);
     if (!over(daily) && matchMedia('(pointer: fine)').matches) $('dailyGuess').focus(); // on a phone the keyboard would cover the map
   }
   function showDaily() {
-    const done = over(daily), left = TRIES - daily.guesses.length;
-    $('dailyTitle').textContent = done ? named(daily.id) : 'Which mountain is this?';
-    $('dailyStatus').textContent = !done ? `${left} ${left === 1 ? 'guess' : 'guesses'} left`
-      : `${solved(daily) ? `You got it in ${daily.guesses.length}.` : 'Out of guesses.'} New mountain at midnight.`;
+    const spot = daily.kind === 'mystery' && mystery(daily.day).view, done = over(daily), left = TRIES - daily.guesses.length;
+    $('dailyTitle').textContent = done ? named(daily.id) : spot ? 'Which mountain are you on?' : 'Which mountain is this?';
+    const m = maps.find(m => m.id === daily.id), hint = ['', ` It\u2019s in the ${m.region}.`, ` It\u2019s in ${m.state}.`][daily.guesses.length]; // the region after one miss, then the state
+    $('dailyStatus').textContent = !done ? `${left} ${left === 1 ? 'guess' : 'guesses'} left${hint && `.${hint}`}`
+      : `${solved(daily) ? `You got it in ${daily.guesses.length}.` : 'Out of guesses.'}${spot ? ` You were on ${runAt(spot.at).name}.` : ''} New mountain at midnight.`;
     $('dailyWrong').replaceChildren(...daily.guesses.filter(id => id !== daily.id).map(id => {
       const s = document.createElement('s'); s.textContent = named(id); return s;
     }));
     $('dailyForm').hidden = done;
+    $('dailyReset').hidden = !spot; $('dailyFlip').hidden = !spot || !done;
+    if (spot && done) setPins([{ real: spot.at }]);
     if (done) for (const l of map.lifts) if (l.name) addName(l.name, l.pts, 'lift');
   }
 
+  // Mystery mountain: a photo a day from Ski-o-Guessr's. Every mountain gets a turn, in a new order each time round.
+  // A photo is left out if its label could name the place (v.named).
+  const hints = m => (m.views || []).filter(v => !v.named), mysteries = maps.filter(m => hints(m).length >= 5); // fewer would soon repeat
+  const turns = n => [...mysteries].sort((a, b) => mix(`${n}|${a.id}`) - mix(`${n}|${b.id}`));
+  function mystery(day) {
+    const n = mysteries.length, i = day % n, round = Math.floor(day / n), list = turns(round);
+    if (n > 2 && list[0] === turns(round - 1)[n - 1]) [list[0], list[1]] = [list[1], list[0]]; // not the same one two days running
+    const views = hints(list[i]);
+    return { id: list[i].id, view: views[mix(`${day}|photo`) % views.length] };
+  }
+  const choices = () => daily.kind === 'mystery' ? mysteries : maps;
+  function flipDaily() { // Google doesn't allow the photo and the map on one screen
+    const photo = document.body.dataset.screen === 'daily';
+    $('dailyFlip').textContent = photo ? 'See it on the map' : 'Back to the photo'; $('dailyReset').hidden = !photo;
+    screen(photo ? 'mystery' : 'daily');
+  }
+  $('dailyFlip').onclick = flipDaily;
+  $('dailyReset').onclick = () => loadPhoto(mystery(daily.day).view);
+
   // the box you type in, and its list
   let found = [], active = -1;
+  function closeDaily() { closeList(); $('photo').replaceChildren(); setPins([]); $('dailyFlip').textContent = 'See it on the map'; }
   function closeList() {
     $('dailyList').hidden = true; active = -1;
     $('dailyGuess').setAttribute('aria-expanded', 'false'); $('dailyGuess').removeAttribute('aria-activedescendant');
   }
   function openList(all) {
     const typed = all ? '' : plain($('dailyGuess').value);
-    found = maps.filter(m => !daily.guesses.includes(m.id) && plain(`${m.name} ${m.place}`).includes(typed))
+    found = choices().filter(m => !daily.guesses.includes(m.id) && plain(`${m.name} ${m.place} ${m.region}`).includes(typed))
       .sort((a, b) => plain(b.name).startsWith(typed) - plain(a.name).startsWith(typed) || a.name.localeCompare(b.name));
-    $('dailyList').replaceChildren(...found.map((m, i) => {
+    const groups = byRegion(found), rank = ([r]) => Object.keys(REGIONS).indexOf(r); if (!typed) groups.sort((a, b) => rank(a) - rank(b)); // otherwise the best match's region is first
+    found = groups.flatMap(([, ms]) => ms); // in the order they're shown, for the arrow keys
+    const row = m => {
+      const i = found.indexOf(m);
       const li = document.createElement('li'), place = document.createElement('small');
       li.id = `daily-${i}`; li.setAttribute('role', 'option'); li.textContent = m.name; place.textContent = m.place; li.append(place);
       li.onclick = () => choose(i);
       return li;
+    };
+    $('dailyList').replaceChildren(...groups.flatMap(([region, ms]) => {
+      const head = document.createElement('li'); head.className = 'region'; head.setAttribute('role', 'presentation'); head.textContent = region;
+      return [head, ...ms.map(row)];
     }));
     if (!found.length) {
       const li = document.createElement('li'); li.className = 'nothing'; li.textContent = 'No mountain by that name here'; $('dailyList').append(li);
@@ -729,10 +776,11 @@
   }
   function highlight(i) {
     active = i;
-    [...$('dailyList').children].forEach((li, j) => li.setAttribute('aria-selected', j === i));
+    const rows = [...$('dailyList').querySelectorAll('[role=option]')];
+    rows.forEach((li, j) => li.setAttribute('aria-selected', j === i));
     if (i < 0) return $('dailyGuess').removeAttribute('aria-activedescendant');
     $('dailyGuess').setAttribute('aria-activedescendant', `daily-${i}`);
-    $('dailyList').children[i].scrollIntoView({ block: 'nearest' });
+    (i ? rows[i] : $('dailyList').firstChild).scrollIntoView({ block: 'nearest' }); // the first one's region too
   }
   function choose(i) { $('dailyGuess').value = found[i].name; closeList(); $('dailyGuess').focus(); }
   $('dailyGuess').oninput = () => openList();
@@ -751,21 +799,22 @@
   };
   $('dailyForm').addEventListener('submit', e => {
     e.preventDefault();
-    const m = maps.find(m => plain(m.name) === plain($('dailyGuess').value));
+    const m = choices().find(m => plain(m.name) === plain($('dailyGuess').value));
     if (!m || daily.guesses.includes(m.id)) { // costs nothing
       $('dailyGuess').focus(); openList();
       if (m) toast(`You already tried ${m.name}`, 'bad');
       return;
     }
-    daily.guesses.push(m.id); saved.daily = daily; persist();
+    daily.guesses.push(m.id); saved[daily.kind] = { day: daily.day, id: daily.id, guesses: daily.guesses }; persist();
     $('dailyGuess').value = ''; closeList(); showDaily();
-    if (over(daily)) { fit(); $('dailyQuit').focus(); }
+    if (over(daily)) { fit(); $(daily.kind === 'mystery' ? 'dailyFlip' : 'dailyQuit').focus(); }
     else { draw(); toast(`Not ${m.name}`, 'bad'); $('dailyGuess').focus(); }
+    underBar();
   });
   document.addEventListener('visibilitychange', () => { // left open past midnight
     if (document.hidden) return;
     if (document.body.dataset.screen === 'home') showGames();
-    if (daily && daily.day !== today() && over(daily)) openDaily();
+    if (daily && daily.day !== today() && over(daily)) { closeDaily(); openDaily(daily.kind); }
   });
 
   /* ---------- steepest trails ---------- */
@@ -880,13 +929,13 @@
     guessr = { queue: shuffle([...map.views]).slice(0, PHOTOS), done: [], spot: null, held: false };
     showPhoto();
   }
-  function loadPhoto() { // a new frame each time, so the Back button doesn't go through the photos
-    const v = guessr.queue[guessr.done.length], f = document.createElement('iframe');
+  function loadPhoto(v) { // a new frame each time, so the Back button doesn't go through the photos
+    const f = document.createElement('iframe');
     f.title = 'Street View photo'; f.referrerPolicy = 'no-referrer-when-downgrade'; // Google checks which site the key is used on
     f.src = `https://www.google.com/maps/embed/v1/streetview?${new URLSearchParams({ key: key(), pano: v.pano, location: v.near.join(), heading: v.heading, pitch: 0, fov: 90 })}`;
     $('photo').replaceChildren(f);
   }
-  function showPhoto() { guessr.spot = null; guessr.held = false; setPins([]); loadPhoto(); flip('photo'); }
+  function showPhoto() { guessr.spot = null; guessr.held = false; setPins([]); loadPhoto(guessr.queue[guessr.done.length]); flip('photo'); }
   function flip(to) { guessBar(to); screen(to); }
   function guessBar(on) {
     const { done, spot, held } = guessr, photo = on === 'photo', last = done.at(-1);
@@ -903,10 +952,10 @@
     if (!groundAt(at)) { toast('That\u2019s the sky. Pick a spot on the mountain.', ''); return; }
     guessr.spot = at; setPins([{ mine: at }]); guessBar('pin');
   }
+  const runAt = at => trails.filter(t => t.name).reduce((best, t) => { const d = distance(t, ...at); return !best || d < best.d ? { t, d } : best; }, null).t; // the nearest
   function lockIn() {
     const v = guessr.queue[guessr.done.length], [a, b] = groundAt(guessr.spot), off = Math.hypot(a - v.ground[0], b - v.ground[1]);
-    const run = trails.filter(t => t.name).reduce((best, t) => { const d = distance(t, ...v.at); return !best || d < best.d ? { t, d } : best; }, null).t;
-    guessr.done.push({ mine: guessr.spot, real: v.at, off, points: points(off), where: run.name }); guessr.held = true;
+    guessr.done.push({ mine: guessr.spot, real: v.at, off, points: points(off), where: runAt(v.at).name }); guessr.held = true;
     setPins([guessr.done.at(-1)]); flip('pin');
   }
   function endGuessr() {
@@ -920,7 +969,7 @@
   function setPins(list, numbered) {
     $('pins').replaceChildren(); pins = [];
     list.forEach(({ mine, real }, i) => {
-      if (real) pins.push({ line: el('line', {}, $('pins')), from: mine, to: real });
+      if (mine && real) pins.push({ line: el('line', {}, $('pins')), from: mine, to: real });
       for (const [at, cls] of [[mine, 'mine'], [real, 'real']]) if (at) {
         const g = el('g', {}, $('pins')); el('path', { class: cls, d: 'M0 0C-3-9-13-15-13-26a13 13 0 0 1 26 0C13-15 3-9 0 0z' }, g);
         if (numbered) el('text', { y: -20.5 }, g).textContent = i + 1; else el('circle', { cy: -26, r: 4.5, fill: cls === 'mine' ? '#14282d' : '#fff' }, g);
@@ -936,7 +985,7 @@
   }
   $('guessrGo').onclick = startGuessr;
   $('guessrMap').onchange = e => { chooseMap(e.target.value); openGuessr(); };
-  $('guessReset').onclick = loadPhoto;
+  $('guessReset').onclick = () => loadPhoto(guessr.queue[guessr.done.length]);
   $('guessFlip').onclick = () => flip('photo');
   $('guessQuit').onclick = openGuessr;
   $('guessNext').onclick = () => {
@@ -991,9 +1040,12 @@
   const scene = (sky, hill, more) => `<rect width="320" height="150" fill="${sky}"/><path d="${RIDGE}" fill="${hill}"/><path d="${SNOW}" fill="#f6fafc"/>${more}`;
   const run = (color, d) => `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="#fff" stroke-width="9"/><path d="${d}" stroke="${color}" stroke-width="4.5"/></g>`;
   const GAMES = [
-    { id: 'daily', name: 'Mountain of the day', about: 'One map with no names on it. Work out which mountain it is in three guesses. There\u2019s a new one every day.',
-      note: dailyNote, open: openDaily,
+    { id: 'daily', name: 'Mountain of the day', about: 'One map with no names on it. Work out which mountain it is in three guesses, with a hint after each miss. There\u2019s a new one every day.',
+      note: () => dailyNote('daily'), open: () => openDaily('daily'),
       art: scene('#8fb9d6', '#17343a', '<text x="160" y="132" text-anchor="middle" font-size="76" font-weight="700" fill="#ffd34d">?</text>') },
+    ...(key() && mysteries.length ? [{ id: 'mystery', name: 'Mystery mountain', about: 'You\u2019re dropped on a ski run in Street View. Look around and work out which mountain you\u2019re on in three guesses, with a hint after each miss. A new one every day.',
+      note: () => dailyNote('mystery'), open: () => openDaily('mystery'),
+      art: scene('#9fc3dc', '#28505a', '<path d="M160 142c-6-19-29-33-29-57a29 29 0 0 1 58 0c0 24-23 38-29 57z" fill="#ffd34d" stroke="#fff" stroke-width="4"/><text x="160" y="101" text-anchor="middle" font-size="44" font-weight="700" fill="#14282d">?</text>') }] : []),
     { id: 'trails', name: 'Name the trails', about: 'Pick a mountain, then put each name back on its trail as fast as you can.',
       note: () => `${maps.length} mountains`, open: menu,
       art: scene('#b7d2e3', '#3f6b57', run('#1f8f45', 'M186 34C214 62 250 74 238 98S262 130 292 142') + run('#1b67c9', 'M184 36C186 66 158 78 170 102S190 130 180 144') + run('#15191b', 'M134 44C122 70 130 86 104 104S84 128 60 142')) },
@@ -1018,7 +1070,7 @@
     if (steep) closeSteep();
     if (guessr) closeGuessr();
     leave();
-    if (daily) { daily = null; closeList(); loadMap(maps.find(m => m.id === $('mapSelect').value)); }
+    if (daily) { closeDaily(); daily = null; loadMap(maps.find(m => m.id === $('mapSelect').value)); }
     setMode(next?.id === 'lifts' ? 'lifts' : 'trails');
     if (next) next.open(); else { showGames(); screen('home'); }
     document.title = next ? `${next.name} \u00b7 Name That Trail` : 'Name That Trail';
@@ -1031,8 +1083,8 @@
   $('toMenu').onclick = $('quit').onclick = menu;
   $('skip').onclick = () => { penalise(SKIP); giveUp(); };
   $('lengths').onchange = $('glades').onchange = () => board();
-  for (const id of ['mapSelect', 'steepMap']) $(id).append(...maps.map(m => new Option(m.name, m.id)));
-  $('guessrMap').append(...guessable.map(m => new Option(m.name, m.id)));
+  for (const id of ['mapSelect', 'steepMap']) $(id).append(...mapOptions(maps));
+  $('guessrMap').append(...mapOptions(guessable));
   $('mapField').hidden = maps.length < 2;
   function chooseMap(id) { saved.map = $('mapSelect').value = id; persist(); loadMap(maps.find(m => m.id === id)); board(); }
   $('mapSelect').onchange = e => chooseMap(e.target.value);
@@ -1041,7 +1093,7 @@
     const keyboard = innerWidth === wide && document.activeElement === $('dailyGuess'); // a phone's, opening: keep the zoom
     wide = innerWidth;
     if (keyboard) draw(); else fit();
-    $('photo').style.top = `${$('guessBar').offsetHeight}px`;
+    underBar();
   });
   for (const m of maps) new Image().src = m.image;
   loadMap(maps.find(m => m.id === saved.map) || maps[0]);

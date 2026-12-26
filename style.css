@@ -62,7 +62,7 @@ button, input, select { font: inherit; color: inherit; }
 
 #daily { position: fixed; inset: 0 0 auto; z-index: 1; display: none; align-items: center; gap: 8px 16px;
   padding: 10px 18px; background: var(--spruce); color: var(--snow); }
-[data-screen=daily] #daily { display: flex; }
+:is([data-screen=daily], [data-screen=mystery]) #daily { display: flex; }
 #daily .prompt { flex-wrap: wrap; gap: 2px 14px; }
 #dailyTitle { font-size: 24px; line-height: 1.1; }
 #dailyStatus, #dailyWrong { color: #b4ccd2; } #dailyWrong s { margin-right: 10px; color: #ffb4a6; }
@@ -74,6 +74,7 @@ button, input, select { font: inherit; color: inherit; }
 #dailyList li { padding: 8px 10px; border-radius: 3px; cursor: pointer; }
 #dailyList li small { display: block; color: var(--soft); }
 #dailyList li[aria-selected=true] { background: var(--frost); }
+#dailyList .region { padding: 8px 10px 2px; font-size: 13px; font-weight: 600; color: var(--soft); cursor: default; }
 #dailyList .nothing { color: var(--soft); cursor: default; }
 #daily :is(button, a) { background: var(--spruce-2); color: inherit; text-decoration: none; border: 0; border-radius: 4px; padding: 9px 14px; cursor: pointer; white-space: nowrap; }
 #daily :is(button, a):hover { background: #316069; }
@@ -107,9 +108,9 @@ button, input, select { font: inherit; color: inherit; }
 :is([data-screen=photo], [data-screen=pin]) #guessBar { display: flex; }
 #guessTitle { font-size: 24px; line-height: 1.1; } #guessStatus { color: #b4ccd2; }
 #guessBar .primary { background: var(--flag); font-weight: 600; } #guessBar .primary:not(:disabled):hover { background: #b93421; }
-#photo { position: fixed; inset: 0; background: #0c1a1d; visibility: hidden; } [data-screen=photo] #photo { visibility: visible; }
+#photo { position: fixed; inset: 0; background: #0c1a1d; visibility: hidden; } :is([data-screen=photo], [data-screen=mystery]) #photo { visibility: visible; }
 #photo iframe { display: block; width: 100%; height: 100%; border: 0; }
-[data-screen=photo] :is(#map, #over, #glTrails, #glNames, .names, #pins, #credit, #trails, #lifts) { visibility: hidden !important; }
+:is([data-screen=photo], [data-screen=mystery]) :is(#map, #over, #glTrails, #glNames, .names, #pins, #credit, #trails, #lifts) { visibility: hidden !important; }
 [data-screen=pin] #map:not(.drag) { cursor: crosshair; }
 #pins { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 #pins line { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 2px #000); }
@@ -141,7 +142,7 @@ button, input, select { font: inherit; color: inherit; }
 
 #panel, #steep, #guessr { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
   background: var(--snow); box-shadow: 0 0 30px rgba(20,40,45,.35); }
-:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=guessr], [data-screen=photo], [data-screen=pin]) #panel, body:not([data-screen=steep]) #steep, body:not([data-screen=guessr]) #guessr { display: none; }
+:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=mystery], [data-screen=steep], [data-screen=guessr], [data-screen=photo], [data-screen=pin]) #panel, body:not([data-screen=steep]) #steep, body:not([data-screen=guessr]) #guessr { display: none; }
 .back { display: inline-block; margin: -10px 0 18px; padding: 6px 0; color: var(--soft); }
 .back:hover { color: var(--ink); }
 #result, [data-screen=result] #menu { display: none; }
@@ -211,7 +212,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
   #hud { flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; }
   .prompt { flex-basis: 100%; } #target { font-size: 22px; } #time { font-size: 22px; }
   #daily { flex-wrap: wrap; padding: 8px 12px; } #dailyTitle { font-size: 20px; }
-  #dailyForm { flex: 1; min-width: 0; } .combo { flex: 1; width: auto; min-width: 0; } #daily :is(button, a) { padding: 9px 10px; }
+  #dailyForm { flex: 1; min-width: 0; } [data-screen=mystery] #dailyForm { flex-basis: 100%; } .combo { flex: 1; width: auto; min-width: 0; } #daily :is(button, a) { padding: 9px 10px; }
   #fact { left: 12px; bottom: 34px; transform: none; width: calc(100% - 88px); padding: 12px 14px 14px; } #fact p { font-size: 16px; }
   .clock { flex: 1; } #toast { top: 112px; } #panel { padding: 24px 20px; }
 }

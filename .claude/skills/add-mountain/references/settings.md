@@ -7,7 +7,7 @@ Each entry in `MOUNTAINS` (`tools/mountains.py`). Coordinates are `(lat, lon)`. 
 
 | Setting | Meaning |
 |---|---|
-| `name`, `place` | Shown in the menu, e.g. "Belleayre Mountain", "Highmount, New York" |
+| `name`, `place` | Shown in the menu, e.g. "Belleayre Mountain", "Highmount, New York". `place` must end with the state, which sets the region and the daily hints |
 | `bbox` | `(south, west, north, east)` |
 | `bearing` | Compass direction you look, base to summit |
 | `rename` | `{OSM name: correct name}`, for trails and lifts. `""` keeps it drawn but unnamed. Never use `""` as the OSM name: it matches everything without a name. To name one unnamed lift or trail, use `ways` |
@@ -80,15 +80,34 @@ Things that catch people out:
 Values in use: Gore `(14, 1.1)`, Whiteface `(10.5, 1.1)`, Mad River Glen `(9, 1.35)`, Plattekill `(10, 1.5)`,
 Belleayre `(10.5, 1.2)` for `trees`; `forest` runs from `(.82, .87)` for dense dark woods to `(1, 1)` at Plattekill.
 
-## Ski-o-Guessr photos
+## Street View photos
 
-A mountain is in Ski-o-Guessr when `tools/views/<id>.json` lists at least 5 Street View photos. Each has `pano` (Google's photo id),
-`lat` and `lon` (a point on the run from our own OSM data, never Google's own coordinates, which its terms don't let us store) and
-`heading` (the compass direction to face, usually downhill). The build places them on the map and adds a grid of real ground
-positions, which the game uses to score guesses by true distance.
+`tools/views/<id>.json` lists the photos for **Ski-o-Guessr**, where you mark the spot on the map, and **Mystery mountain**, a daily
+photo where you name the mountain. Each game needs at least 5 it can use. A photo has:
 
-`python tools/find_views.py <id>` makes the list, then build the mountain again. It looks along every run for Google's own photos
-and keeps one about every 50 m, using summer ones only where there's none in winter, and other people's only on a mountain without
-enough of Google's: those can be taken down, and their labels can give the place away. It needs a
-private key in `lookup-key.txt`, which only the user can create, limited to the Street View Static API. Look at a sample of the
-photos afterwards: a winter date doesn't promise snow.
+| Field | What it is |
+|---|---|
+| `pano` | Google's id for the photo |
+| `lat`, `lon` | The nearest point on the run, from our own OSM data. Never store Google's coordinates or dates: its terms don't allow it |
+| `heading` | The compass direction to face, usually downhill |
+| `named` | `true` if the photo's label may say where it is, so Mystery mountain leaves it out |
+
+**Finding them.** `python tools/find_views.py <id>` makes the list, then build the mountain again. It looks along every run for
+Google's own photos and keeps one about every 50 m, using summer ones only where there's none in winter. Other people's are used only on
+a mountain without enough of Google's, since they can be taken down. It needs a private key in `lookup-key.txt`, which only the user
+can create, limited to the Street View Static API. The key in `streetview-key.js` is a different, public one, limited to the Maps
+Embed API and this site.
+
+**Building.** The build places the photos on the map and adds a grid of real ground positions, so guesses are scored by true distance.
+It prints how many it placed, and leaves out any hidden behind a ridge on our map, where the right spot would score badly.
+
+**Checking.** Look at every photo on a mountain with only a few, and a sample of about six on the others: a winter date doesn't promise
+snow, and one turned out to be a hotel room. Open them with the same address as `loadPhoto` in `game.js`, from a page on the game's own
+site. Show at most six at once and wait about 15 seconds, because with more the browser shows black or white squares. Add a bad photo's id
+to `SKIP` in `find_views.py`, take it out of the list and build again.
+
+**Labels.** The script marks everything `named` except Google's own from winter, whose labels just say "Untitled". If you've seen that a
+label gives nothing away, such as a photographer's name, take the mark off by hand. Running the script again keeps your edits.
+
+**Google's rules.** Never show Street View on the same screen as our map, which is why the photo and the map take turns, and don't
+cover Google's logo or links.

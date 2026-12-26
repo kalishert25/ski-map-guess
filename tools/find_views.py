@@ -90,10 +90,12 @@ def find(mid, key, ask=ask):
     print(f"{mid}: {len(first)} places, {len(photos)} photos, {len(google)} Google's own, {len(winter)} in winter by a run; kept {len(keep)} winter and {own - len(keep)} summer, {len(chosen) - own} by other people" + (f" ({failed} places failed)" if failed else ""), flush=True)
     file = ROOT / "tools" / "views" / f"{mid}.json"
     if len(chosen) < FEWEST: print(f"  too few for a round{', so the old list stays' if file.exists() else ''}"); return
-    rows = []
+    named = {v["pano"]: v.get("named", False) for v in json.loads(file.read_text("utf8"))} if file.exists() else {}   # keeps edits made by hand
+    snowy, rows = {p for _, p, _ in winter}, []
     for _, pano, k in sorted(chosen, key=lambda c: c[1]):
         la, lo = b.unground(r[k], f[k])
-        rows.append(json.dumps({"pano": pano, "lat": round(float(la), 6), "lon": round(float(lo), 6), "heading": int(way[k])}))
+        rows.append(json.dumps({"pano": pano, "lat": round(float(la), 6), "lon": round(float(lo), 6), "heading": int(way[k]),
+                                **({"named": True} if named.get(pano, pano not in snowy) else {})}))
     file.parent.mkdir(exist_ok=True)
     file.write_text("[\n  " + ",\n  ".join(rows) + "\n]\n", "utf8", newline="\n")
 

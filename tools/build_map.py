@@ -776,7 +776,8 @@ class Build:
             g = found(px[0], py[0])
             if math.hypot(g[0] - a[0], g[1] - c[0]) > 60: hidden += 1; continue      # behind a ridge: the right spot would score badly
             views.append({"pano": v["pano"], "near": [v["lat"], v["lon"]], "heading": v["heading"],
-                          "at": [round(float(px[0]), 1), round(float(py[0]), 1)], "ground": [round(float(a[0])), round(float(c[0]))]})
+                          "at": [round(float(px[0]), 1), round(float(py[0]), 1)], "ground": [round(float(a[0])), round(float(c[0]))],
+                          **({"named": True} if v.get("named") else {})})
         print(f"photos: {len(views)}" + (f", left out {hidden} behind a ridge" if hidden else ""))
         return {"views": views, "ground": {"gap": gap, "wide": wide,
                 "across": [None if np.isnan(d) else round(float(a)) for a, d in zip(r, f)],
