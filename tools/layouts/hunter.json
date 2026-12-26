@@ -1,5 +1,5 @@
 {
-  "about": "Where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y. ridge: x, height of the ridge line, and where the trails begin below it, in our picture.",
+  "about": "Where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y. ridge: x, height of the ridge line, and where the trails begin below it, in our picture. The last 15 points aren't on the resort's map: they keep the valley floor level and in proportion.",
   "size": [2800, 1860],
   "scale": [1.572, 1.838],
   "shift": [-22, 54],
@@ -71,6 +71,21 @@
     [42.202, -74.23971, 1444, 304],
     [42.20088, -74.23564, 1305, 227],
     [42.20099, -74.2091, 300, 673],
-    [42.19917, -74.20997, 327, 580]
+    [42.19917, -74.20997, 327, 580],
+    [42.204851, -74.208719, 375.7, 851.3],
+    [42.206107, -74.211232, 598.6, 847.2],
+    [42.207363, -74.213745, 797.9, 851.9],
+    [42.208618, -74.216258, 960.4, 852.7],
+    [42.210377, -74.219776, 1146.6, 849.5],
+    [42.212888, -74.224802, 1355.5, 857.4],
+    [42.206266, -74.20743, 375.7, 915.0],
+    [42.207522, -74.209943, 598.6, 915.9],
+    [42.208778, -74.212456, 797.9, 917.2],
+    [42.210033, -74.214969, 960.4, 917.8],
+    [42.211792, -74.218488, 1146.6, 920.0],
+    [42.214303, -74.223514, 1355.5, 918.1],
+    [42.205863, -74.218766, 960.4, 718.7],
+    [42.207621, -74.222285, 1146.6, 704.0],
+    [42.20963, -74.226306, 1324.4, 725.5]
   ]
 }
