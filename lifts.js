@@ -174,4 +174,12 @@ window.LIFTS = {
     'Rustler Lift': ['Triple', 1999, 'Garaventa CTEC', 475, 85, 1.6, 'It takes people up from the slopes to their lodge. Nobody works at the top. They watch it on a camera instead.'], // liftblog.com/alta-ski-area-ut
     'Snowpine Lift': ['Quad', 2018, 'Skytrac', 487, 85, 1.6, 'It goes up to the Snowpine Lodge, which started in 1938 as a stone shelter where skiers could warm up. It was later rebuilt with pieces of a general store from the mining days.'], // engenmuseum.org, Utah Ski History FAQs; alta.com/about/timeline
   },
+  // figures: newenglandskihistory.com; not on Lift Blog, apart from Jane's
+  butternut: {
+    'Top Flight Quad': ['Quad', 1993, 'Garaventa CTEC', 4025, 940, null, 'A tornado wrecked it in May 1995, when it was less than two years old. It was fixed in time for the next winter.'], // newenglandskihistory.com/skiareaexpansions/Massachusetts/butternut/summit.php
+    'Highline Quad': ['Quad', 2004, 'Doppelmayr CTEC', 3000, 620, null, 'It took the place of a two-seat chair from 1968, also called the Highline, which had lasted 36 winters.'], // newenglandskihistory.com/skiareaexpansions/Massachusetts/butternut/highline.php
+    'Jane\u2019s Quad': ['Quad', 2025, 'Skytrac', 3711, 756, null, 'It\u2019s named after Jane Murdock, who opened Butternut with her husband Channing in 1963. The lift it replaced had been flown in by helicopter in 1975.'], // skibutternut.com, New Lift; newenglandskihistory.com/skiareaexpansions/Massachusetts/butternut/overbrook.php
+    'Cruiser Quad': ['Quad', 2005, 'Doppelmayr CTEC', 2078, 416, null, 'It\u2019s the third lift on this spot. First came a T-bar, and then a two-seat chair called Granny\u2019s Double.'], // newenglandskihistory.com/skiareaexpansions/Massachusetts/butternut/eastarea.php
+    'Paddy\u2019s': ['Quad', 2021, 'Skytrac', 425, 51, null, 'It\u2019s for beginners, and it only climbs 51 feet. The old one here, the Paddy Wagon, was the last two-seat chair at Butternut.'], // newenglandskihistory.com/Massachusetts/butternut.php
+  },
 };

@@ -328,6 +328,11 @@ class Build:
                 r, f = self.ground(*np.array(spot).T)
                 dc.polygon(self.on_mask(r, f), fill=fill)
 
+        self.pines = None
+        if cfg.get("pines"):                         # stands of almost only evergreens
+            pines = Image.new("L", size); d = ImageDraw.Draw(pines)
+            for spot in cfg["pines"]: d.polygon(self.on_mask(*self.ground(*np.array(spot).T)), fill=255)
+            self.pines = np.asarray(pines.filter(ImageFilter.GaussianBlur(12 * MS))) / 255.
         props, flat = [], []                         # props stand up and are drawn among the trees: (distance, draw)
         self.cut, self.thin, self.gone, self.dc, self.dt, self.dg = cut, thin, gone, dc, dt, dg
         self.props, self.flat = props, flat
@@ -642,6 +647,7 @@ class Build:
 
     def paint_roads(self):   # what lies on the ground: roads, parking, ponds
         cfg, flat, s, seen, width, tall = self.cfg, self.flat, self.s, self.seen, self.width, self.tall
+        self.open_road = None
         if not flat: return
         large = self.im.resize((width * 2, tall * 2), Image.BICUBIC); d = ImageDraw.Draw(large)
         def trace(r, f):                         # with extra points, to follow the ground
@@ -674,6 +680,10 @@ class Build:
             for k, p in roads:
                 wide = max(2, round(ROADS[k] * s * 2)) + grow; d.line(p, fill=c, width=wide, joint="curve")
                 for x, y in p: d.ellipse((x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2), fill=c)     # no cracks at bends or joins
+        if cfg.get("open_roads"):                    # where roads show in the picture, to keep trees from covering them
+            road = Image.new("L", (width, tall)); d1 = ImageDraw.Draw(road)
+            for k, p in roads: d1.line([(x / 2, y / 2) for x, y in p], fill=255, width=max(1, round(ROADS[k] * s)), joint="curve")
+            self.open_road = np.asarray(road) > 0
         for k, p in roads:
             if k == "secondary": d.line(p, fill=(214, 200, 140), width=1)
         for kind, r, f in flat:
@@ -697,7 +707,8 @@ class Build:
         rnd = random.Random(7)
         gap, big = cfg.get("trees", (19, 1))
         gap *= .88
-        sprites = tree_sprites(13 * big, rnd, self.tone)
+        painted, pines, road = cfg.get("painted"), self.pines, getattr(self, "open_road", None)
+        sprites = tree_sprites(13 * big, rnd, self.tone, painted=bool(painted))
         rng = np.random.default_rng(7)
         stand, mix, clear = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70, 120))
         h0, h1 = self.height(self.allr, self.allf).min(), self.height(self.allr, self.allf).max()
@@ -762,8 +773,15 @@ class Build:
             if rnd.random() < (c - back) / 260 and not layout: kind = "far"
             elif up_hill > cfg.get("firs", 2) or mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
             else: kind = "slim" if z < .52 else "olive" if z < .80 else "brown"
+            if pines is not None and rnd.random() < .85 * pines[i, j]: kind = "fir"
+            if painted:                              # rust below, then mauve, then frost, with uneven edges; only rust on hills in front of the base
+                up = up_hill * (c > self.allf.min() - 60) + (stand[i, j] - .5) * .3 + (mix[i, j] - .5) * .2 + rnd.uniform(-.15, .15)
+                band = 0 if up < painted[0] else 1 if up < painted[1] else 2
+                if kind in ("fir", "far"): kind = "cold" if band == 2 else "pine"
+                else: kind = (("rust", "gold"), ("mauve", "plum"), ("frost", "ice"))[band][int(mix[i, j] * .5 + rnd.random() * .5 > .5)]
             n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
             sprite, fx, fy = rnd.choice(sprites[kind, n])
+            if road is not None and road[max(0, round(y - fy * .75)):max(0, round(y)) + 2, max(0, round(x) - 3):max(0, round(x) + 4)].any(): continue
             if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
 
     def guessing(self):   # for Ski-o-Guessr: where its photos were taken, and the real place behind each spot on the map

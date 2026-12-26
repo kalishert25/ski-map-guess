@@ -169,4 +169,16 @@ window.FAMOUS_TRAILS = {
     "Eagle's Nest": 'Miners cut down the trees here in the late 1800s to build houses and hold up their tunnels. The ones you see now all grew back since.', // alta.com, The 8 Steepest Ski Runs at Alta
     'EBT to Collins': 'EBT stands for East Baldy Traverse. It opened in 1992, and it takes you from the top of Sugarloaf over to the top of Collins.', // alta.com/about/timeline
   },
+  butternut: {
+    'Twist': 'This trail is older than the ski area. A Depression-era work program, the Civilian Conservation Corps, cut it in 1936 and called it Taconic.', // newenglandskihistory.com/cccskitrails/Massachusetts/warnermtn.php
+    'Fiddler': 'It used to have a better name: Forgotten Bridge. The Civilian Conservation Corps cut it in 1936, almost 30 years before Butternut opened.', // newenglandskihistory.com/cccskitrails/Massachusetts/warnermtn.php
+    'Pied Piper': 'When Butternut opened in the winter of 1963, only two trails came down from the top. This was the one for beginners.', // newenglandskihistory.com/Massachusetts/butternut.php
+    "Lucifer's Leap": 'It’s one of the two original trails from the top, from the winter of 1963. This was the hard one. The easy one was Pied Piper.', // newenglandskihistory.com/Massachusetts/butternut.php
+    'Whip': 'Butternut added this one for its second winter. Before that, there were only two ways down from the top.', // newenglandskihistory.com/Massachusetts/butternut.php
+    'Applejack': 'The state had to say yes before anyone could cut this trail. Work finally started in the fall of 1966.', // newenglandskihistory.com/Massachusetts/butternut.php
+    'Cruiser': 'It opened in the ski area’s second winter, with its own T-bar to pull people up. The T-bar is long gone, and the lift here now is the third one.', // newenglandskihistory.com/skiareaexpansions/Massachusetts/butternut/eastarea.php
+    'Main Street': 'It was cut in 1968, along with a new chairlift called the Highline. That lift was swapped for a bigger one in 2004, but the name stayed.', // newenglandskihistory.com/skiareaexpansions/Massachusetts/butternut/highline.php
+    'Race Course': 'It once had a secondhand lift. Butternut’s founder, Channing Murdock, spotted it in someone’s backyard, covered in brush, and bought it.', // skibutternut.com, The Vision Behind Butternut
+    'Uptown': 'You used to have to go uphill for part of this trail. In 2025 a new lift, Jane’s Quad, was built with its top higher up, so now it’s downhill.', // skibutternut.com, New Lift
+  },
 };

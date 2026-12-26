@@ -12,6 +12,17 @@ TREES = {
     "fir":   ((58, 92, 74), (98, 132, 104), (74, 62, 50)),          # evergreens
     "far":   ((122, 168, 166), (150, 192, 188), (122, 160, 160)),   # evergreens on distant hills
 }
+# for `painted`: hardwoods that change with height, as in James Niehues' trail maps; each has the shape of one above
+PAINTED = {
+    "rust":  ("olive", (158, 106, 78), (194, 146, 112), (92, 66, 56)),        # autumn leaves at the bottom
+    "gold":  ("brown", (164, 136, 94), (194, 172, 130), (98, 76, 60)),
+    "mauve": ("brown", (142, 130, 156), (192, 184, 208), (84, 70, 96)),      # bare, halfway up
+    "plum":  ("slim",  (122, 114, 146), (172, 166, 196), (78, 64, 90)),
+    "frost": ("olive", (134, 160, 200), (222, 232, 246), (76, 92, 130)),     # white with frost at the top
+    "ice":   ("slim",  (110, 136, 180), (200, 214, 236), (72, 86, 126)),
+    "pine":  ("fir",   (42, 82, 66), (84, 122, 92), (62, 54, 46)),
+    "cold":  ("fir",   (62, 88, 122), (138, 160, 192), (62, 68, 92)),        # evergreens at the top
+}
 SHADES = (.80, .90, 1.0, 1.08)
 
 
@@ -25,10 +36,10 @@ TERMINAL = {"hood": (-.22, .78, .17), "wheel": (-.2, .56, .2), "post": (-.14, .1
             "tram": (-.62, .22, .30)}      # from, to along the lift; half width
 
 
-def tree_sprites(size, rnd, bright=1, variants=14):
+def tree_sprites(size, rnd, bright=1, variants=14, painted=False):
     """Small antialiased trees, {(kind, shade): [(image, foot x, foot y)]}, drawn large and shrunk."""
     q, out = 6, {}
-    for kind, tones in TREES.items():
+    for name, (kind, *tones) in (PAINTED if painted else {k: (k, *t) for k, t in TREES.items()}).items():
         for v in range(variants):
             hgt = size * rnd.uniform(.72, 1.28) * {"slim": 1.2, "olive": 1.05, "brown": 1.0, "fir": 1.2, "far": .85}[kind]
             wide = hgt * {"slim": rnd.uniform(.26, .40), "olive": rnd.uniform(.46, .66), "brown": rnd.uniform(.38, .60),
@@ -64,7 +75,7 @@ def tree_sprites(size, rnd, bright=1, variants=14):
                     oval(lean, cy, wide * .40, ry, body + (255,))
                     for a, b, c in lobes[:2]:            # light from the upper right
                         oval(lean + wide * (.12 + a * .4), cy + ry * (.26 + b * .2), wide * .22 * c, ry * .42 * c, lit + (255,))
-                out.setdefault((kind, n), []).append((im.resize((W, T), Image.BOX), fx, fy))
+                out.setdefault((name, n), []).append((im.resize((W, T), Image.BOX), fx, fy))
     return out
 
 
