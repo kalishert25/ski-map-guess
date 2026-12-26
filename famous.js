@@ -223,4 +223,17 @@ window.FAMOUS_TRAILS = {
     'Huffman\'s': 'It’s named in memory of Garry Huffman, who was a ski patroller here for a long time.', // steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
     'Head Wall': 'The first lift at the resort was a Poma lift on this slope. It opened in December 1961.', // coloradoskihistory.com/areahistory/steamboat.html
   },
+  bigsky: {
+    'Big Couloir': 'For a while it was called Smitty’s Couloir, after a dog who made it down in the late 1970s. The first person known to ski it was Mark Kalitowski, on June 23, 1973.', // bigsky.com/stories/whats-in-a-name-the-lone-peak-couloirs
+    'Dictator Chutes': 'Skiers who hiked up here before the tram opened in 1995 came up with the name. The chutes are next to Castro’s, so they had to be named after bad guys too.', // bigsky.com/stories/whats-in-a-name-dictator-chutes-marx-and-lenin
+    'Castro\'s': 'From the side, it’s supposed to look like Fidel Castro’s face.', // bigsky.com/stories/whats-in-a-name-dictator-chutes-marx-and-lenin
+    'Marx': 'After the tram was built, the resort tried to rename Marx and Lenin to Thunder and Lightning. The locals refused.', // bigsky.com/stories/whats-in-a-name-dictator-chutes-marx-and-lenin
+    'Dirtbag Wall': 'When the tram opened in 1995, the resort let its workers name a lot of the new runs. Ski bums here call themselves dirtbags, and the ski patrol has thrown a party called the Dirtbag Ball since 1979.', // bigsky.com/stories/whats-in-a-name
+    'Three Moons': 'Three ski patrollers were hiking to the A-Z Chutes in the winter of 1989–90. They radioed their friends on the Challenger chairlift to look over, and they had their pants down.', // bigsky.com/stories/whats-in-a-name
+    'Chicken Head Bowl': 'Chicken heads are the hard chunks of snow a snowcat leaves behind. They end up here when the road above gets plowed.', // bigsky.com/stories/whats-in-a-name
+    'Spotted Elk': 'Spotted Elk was a Lakota chief who was killed in the Wounded Knee massacre in 1890. The run used to be called Wounded Knee.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort
+    'Morningstar': 'Morning Star was a Northern Cheyenne chief. He was also known as Dull Knife.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort
+    'Silver Knife': 'It’s named after a Comanche chief. He was also called White Knife.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort
+    'Mad Wolf': 'Mad Wolf was a leader of the Blackfeet. A double chair with the same name used to run here, starting in 1978.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort; bigskyresort.com/2025/historic-timeline
+  },
 };

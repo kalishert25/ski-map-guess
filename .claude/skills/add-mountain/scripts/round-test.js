@@ -22,7 +22,7 @@
         let asked = 0;
         while (document.body.dataset.screen === 'play' && asked++ < 500) {
           const name = $('target').textContent, before = $('progress').textContent;
-          const pts = lifts ? m.lifts.find(l => piece(l) === name).pts : m.trails.findLast(t => (famous ? base(t) : t.name) === name).parts.reduce((a, b) => (b.pts.length > a.pts.length ? b : a)).pts;
+          const pts = lifts ? m.lifts.find(l => piece(l) === name).pts : m.trails.findLast(t => (famous ? base(t) : t.name) === name).parts.reduce((a, b) => (a.area === b.area ? b.pts.length > a.pts.length : a.area) ? b : a).pts; // a line before an outline, whose corners the game rounds off
           const [x, y] = pts[pts.length >> 1];
           const click = () => {
             const at = $('world').getCTM();

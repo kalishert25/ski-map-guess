@@ -11,6 +11,7 @@ window.COVERAGE = {
   "jackson": 29,
   "killington": 26,
   "whiteface": 25,
+  "bigsky": 21,
   "alta": 16,
   "silverton": 6,
   "belleayre": 1,

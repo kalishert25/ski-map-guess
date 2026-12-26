@@ -232,4 +232,36 @@ window.LIFTS = {
     'Bashor': ['Double', 1974, 'Yan', 1505, 305, null, 'It’s the oldest lift here. Shorty Bashor’s family owned this land, and the resort bought it for $7,000 in 1964.'], // en.wikipedia.org/wiki/Steamboat_Ski_Resort; steamboatpilot.com/news/trail-names-come-from-a-variety-of-sources
     'Bar-UE': ['Double', 1977, 'Yan', 4820, 1352, null, 'This was the name of a ranch owned by Pop Werner. Three of his kids, Buddy, Loris and Skeeter, were famous ski racers.'], // en.wikipedia.org/wiki/Steamboat_Ski_Resort; steamboatpilot.com/explore-steamboat/tom-ross-meet-me-at-giggle-gulch
   },
+  bigsky: { // sizes and ride times: bigskyresort.com/mountain-info; years and makers: lift-world.info
+    'Lone Peak Tram': ['Aerial tram', 2023, 'Garaventa', 4612, 2142, 4, 'Each of the two cabins holds 75 people and has glass in the floor. The old tram from 1995 had cabins for 15.'], // en.wikipedia.org/wiki/Big_Sky_Resort
+    'Explorer Gondola': ['10-person gondola', 2025, 'Doppelmayr', 8236, 1499, 9, 'It replaced a two-seat chair that was there when the resort opened in 1973. It goes right to the bottom of the tram.'], // bigskyresort.com/2025/historic-timeline
+    'Ramcharger 8': ['High-speed eight-pack', 2018, 'Doppelmayr', 4578, 1160, 4.5, 'It was the first eight-person chairlift in North America.'], // en.wikipedia.org/wiki/Big_Sky_Resort
+    'Swift Current 6': ['High-speed six-pack', 2021, 'Doppelmayr', 8555, 1647, 7, 'The chairs have blue bubbles. It replaced a high-speed quad from the 1990s.'], // en.wikipedia.org/wiki/Big_Sky_Resort
+    'Madison 8': ['High-speed eight-pack', 2024, 'Doppelmayr', 8631, 1846, 8, 'The resort says it’s the longest eight-person chairlift in the world. It replaced one called Six Shooter.'],
+    'Powder Seeker 6': ['High-speed six-pack', 2016, 'Doppelmayr', 2920, 833, 3, 'It has bubbles over the chairs. The ride up the bowl only takes about three minutes.'],
+    'Thunder Wolf 4': ['High-speed quad', null, 'Doppelmayr', 5966, 1728, 6, 'It replaced a double chair called Mad Wolf, which was from 1978.'], // en.wikipedia.org/wiki/Big_Sky_Resort; bigskyresort.com/2025/historic-timeline; the year is 1993 or 1994, sources differ
+    'Southern Comfort 4': ['High-speed quad', 2004, 'Doppelmayr CTEC', 6055, 1250, 6, 'The lift here before this one was a triple that came from Copper Mountain in Colorado. It moved again in 2007 and became Dakota.'], // en.wikipedia.org/wiki/Big_Sky_Resort
+    'Dakota 3': ['Triple', 2007, 'Heron-Poma', 3100, 1210, null, 'It’s on its third spot. It started at Copper Mountain in Colorado, then it was the Southern Comfort lift here.'], // en.wikipedia.org/wiki/Big_Sky_Resort
+    'Shedhorn 4': ['High-speed quad', 2018, 'Doppelmayr', 4623, 1484, 4, 'The first lift on the south side of Lone Peak was a double here. It opened in 1995.'], // bigskyresort.com/2025/historic-timeline
+    'Challenger 3': ['Triple', 2016, 'Doppelmayr', 4756, 1672, 9.5, 'It replaced a double chair from 1988.'], // bigskyresort.com/2025/historic-timeline
+    'Headwaters 2': ['Double', 2005, 'Yan', 1500, 686, 3, null],
+    'Iron Horse 4': ['Quad', 1994, 'Garaventa CTEC', 3370, 874, 7.5, 'It was built before Moonlight Basin opened as its own ski area. Big Sky runs that side now.'], // liftblog.com/big-sky
+    'Lone Tree 4': ['Quad', 2004, 'Doppelmayr CTEC', 1540, 650, 3.5, null],
+    'Pony Express 3': ['Triple', 1995, 'Garaventa CTEC', 3100, 560, 6, null],
+    'Derringer 4': ['Quad', 2003, 'Doppelmayr CTEC', 2481, 429, 5.5, null],
+    'Lone Moose 3': ['Triple', 1999, 'Yan', 4131, 1292, 8.5, null],
+    'Lewis and Clark 4': ['High-speed quad', null, 'Doppelmayr CTEC', 4182, 715, 4, null],
+    'Sacajawea 3': ['Triple', 2005, 'Doppelmayr', 2562, 544, 5, null],
+    'Stagecoach 2': ['Double', 2017, 'Skytrac', 2170, 191, 4.5, null],
+    'White Otter 2': ['Double', 1996, 'Doppelmayr', 2200, 210, 4.5, null],
+    'Cascade 3': ['Triple', 1999, 'CTEC', 3295, 448, 6.5, null],
+    'Little Thunder 2': ['Double', 2005, 'Riblet', 922, 71, 2, 'It climbs only 71 feet, the least of any chairlift here.'],
+    'Cabin 3': ['Triple', 2006, 'Doppelmayr CTEC', 1614, 136, 3, null],
+    'Highlands 3': ['Triple', null, null, 3845, 951, 8, null],
+    'Jayhawk 3': ['Triple', 2019, 'Doppelmayr', 2552, 207, 5, null],
+    'Bear Back': ['Surface lift', null, null, 889, null, null, null], // lift-world.info lists one from 1993 and one from 2025
+    'Homer Poma': ['Platter lift', 2005, null, 1404, null, null, null],
+    'Tweener Poma': ['Platter lift', 2005, null, 748, null, null, null],
+    'Pull-Up Tow': ['Surface lift', null, null, null, null, null, null],
+  },
 };
