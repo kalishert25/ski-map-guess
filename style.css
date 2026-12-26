@@ -25,6 +25,8 @@ button, input, select { font: inherit; color: inherit; }
 .glade .line { stroke-dasharray: 1 5; stroke-width: 3.2; }
 #map .area .casing { fill: rgba(28,31,38,.4); }
 :is(.trail.hover, .trail.aim) .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; }
+.spot .line { stroke-dasharray: none; stroke-width: 8; } .spot .casing { stroke-width: 11; } /* a glade shown as a point */
+.spot:is(.hover, .aim, .wrong, .right, .found, .lost) .casing { stroke-width: 18; }
 .trail.off { opacity: .4; }
 .trail.done { opacity: .62; }
 .trail.ruled-out:not(.done, .wrong) { opacity: .13; }

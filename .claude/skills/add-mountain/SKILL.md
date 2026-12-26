@@ -74,7 +74,7 @@ Common causes, roughly by frequency:
 | Missing name, but a line runs there under a neighbor's name | `split` at the junction, or `ways` |
 | Name on our map but not on theirs | `rename` to `""`: still drawn, never asked |
 | Trail stops short of a junction | `extend` |
-| Trail isn't in OSM at all | `add`, as an estimate |
+| Trail isn't in OSM at all | `add`, as an estimate: a line, or a point where the map shows only a number |
 
 `maptool near <id> <way> <way>` gives the coordinates where two ways meet, for `split`, `extend` and `add`.
 
@@ -103,6 +103,9 @@ the map, never artwork. Finish step 2 first: a trail with the wrong name gives w
    next command assumes it is straight.
 3. `maptool layout <id> <points.txt>` writes `tools/layouts/<id>.json`. In the entry, set `"layout": True` and
    start with `"margin": 500, "foreground": 1900, "backdrop": 700`, because the bend needs spare terrain on all sides.
+   Then run `maptool angle <id>`: it finds the `bearing` from which the real ground looks most like the resort's map. Unless yours is
+   within a point or so of the best, change it before going on. The bend can hide a bad angle: at 38° off, Sugarloaf's landmarks still
+   fitted, but only by dragging the whole mountain sideways. A new angle can bring a far-off peak into view, so check the skyline.
 4. Build, then read what it prints:
    - *landmarks off*: about 20 px on average is normal. Recheck the worst ones on the resort's map and fix or blank
      the misread ones, then repeat from 3. A correct point can still be off where the artist squeezed an area.
@@ -130,6 +133,17 @@ Skip this step without a resort map, and tell the user so. For a mountain alread
 players have learned the old picture.
 
 ## 4. Match the look
+
+The user wants every new mountain painted like its resort's own map, trees and rock both, without having to ask. Mountains already
+in the game keep their look unless the user says otherwise.
+
+- **Trees:** use the brush-stroke woods, `bare` (or `painted` with `strokes` for autumn colors), never the plain olive and brown ones.
+  Crop a few patches of forest from the resort's map, from the base, halfway up and the top, and group each patch's pixels into about
+  five colors. Enter them as `paints`, and set `evergreens`, `pines` and the range of `bare` to where its artist painted evergreens,
+  hardwoods and frost. Don't take the lightest group for a tree: that's snow showing between them.
+- **Rock:** measure it the same way and set `stone`, when the mountain needs `relief`. If the map shows almost none, use the photos.
+- Put a crop of the resort's map beside the same place on ours to compare, and show the user both. Easy-to-see trails come first: where
+  the artwork's colors would hide the lines, soften them and say so. Without a resort map, go by photos.
 
 The defaults give a sparse forest and pale snow that no finished mountain uses as is, so expect to set at least
 `trees`. Look at the finished image and at the existing mountains. Aim for continuous woods with the runs reading as

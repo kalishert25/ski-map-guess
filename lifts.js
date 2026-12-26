@@ -198,4 +198,19 @@ window.LIFTS = {
     'Sunshine Quad': ['Quad', 2015, 'Leitner-Poma', 2774, 454, 6.2, null], // newenglandskihistory.com/lifts/viewlift.php?id=960
     'The Pull': ['T-bar', 1996, 'Poma', 1053, 250, null, 'It came second-hand from Hunter Mountain in New York, and it might date from 1966. It was put in to take snowboarders back up the park.'], // newenglandskihistory.com/lifts/viewlift.php?id=896; newenglandskihistory.com/Vermont/okemo.php
   },
+  sugarloaf: {
+    'Sugarloaf SuperQuad': ['High-speed quad', 1994, 'Garaventa CTEC', 6655, 1783, null, 'When it was built, it was said to be the longest lift of its kind in the East. It was part of a $4.5 million lift project.'], // newenglandskihistory.com/lifts/viewlift.php?id=687
+    'Whiffletree': ['High-speed quad', 1997, 'Garaventa CTEC', 4750, 1047, null, 'The slower quad that was here before didn’t go far. It was moved to the summit and became Timberline.'], // newenglandskihistory.com/lifts/viewlift.php?id=721 and 641
+    'Bucksaw Express': ['High-speed quad', 2024, 'Doppelmayr', 6574, 1433, null, 'It used to be at Big Sky in Montana, where it was called Swift Current. It opened here on February 16, 2024.'], // newenglandskihistory.com/lifts/viewlift.php?id=1028
+    'Skyline': ['Quad', 2011, 'Doppelmayr CTEC', 3747, 1457, null, 'It opened on December 17, 2011. It replaced two old chairlifts called Spillway, after the cable came off one of them the winter before.'], // newenglandskihistory.com/lifts/viewlift.php?id=823; newenglandskihistory.com/Maine/sugarloaf.php
+    'King Pine': ['Quad', 1988, 'Borvig', 3174, 1074, null, 'In March 2015 it rolled backward and seven people were hurt. It got a new drive after that.'], // newenglandskihistory.com/lifts/viewlift.php?id=642
+    'Timberline': ['Quad', 1997, 'Borvig', null, 980, null, 'It used to be the Whiffletree quad, down at the base. It moved up here when Whiffletree got a faster one.'], // newenglandskihistory.com/lifts/viewlift.php?id=720
+    'Snubber': ['Triple', 1985, 'Borvig', 5460, 428, null, 'This was Sugarloaf’s first triple. It replaced a double chair that only lasted a few years.'], // newenglandskihistory.com/lifts/viewlift.php?id=578 and 534
+    'Bateau T-Bar': ['T-bar', 1956, 'Constam', 2600, 960, null, 'It’s the oldest lift here by far. It cost $57,000 to build.'], // newenglandskihistory.com/lifts/viewlift.php?id=46
+    'Sawduster': ['Double', 1970, 'Stadeli', 1005, 96, null, 'It was built to bring guests from the Sugarloaf Inn up to the base lodge. The resort had just bought the inn that year.'], // newenglandskihistory.com/lifts/viewlift.php?id=403
+    'Skidway': ['Double', 1988, 'Borvig', null, 143, null, null], // newenglandskihistory.com/lifts/viewlift.php?id=643
+    'Double Runner West': ['Double', 1973, 'Borvig', 4403, 1014, null, 'Its towers were built with room for a second lift beside it. Double Runner East filled that space.'], // alpinezone.com, Crash course on Sugarloaf's ski lifts; newenglandskihistory.com/lifts/viewlift.php?id=454
+    'Double Runner East': ['Double', 1974, 'Borvig', 3080, 617, null, 'It runs right beside Double Runner West but gets off much lower down.'], // newenglandskihistory.com/lifts/viewlift.php?id=468
+    'West Mountain': ['Double', 1984, 'Borvig', null, null, null, 'It was more than a mile long until the top was cut off for the new Bucksaw Express. Its top station moved down in 2024.'], // newenglandskihistory.com/lifts/viewlift.php?id=560
+  },
 };

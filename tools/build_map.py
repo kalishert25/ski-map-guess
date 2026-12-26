@@ -263,7 +263,7 @@ class Build:
         # much of that to apply (0 where no run follows the lift).
         self.pulls = pulls = []
         if layout:
-            lines = [finer(*self.ground(la, lo), 10) for t in trails.values() for area, la, lo in t["parts"] if not area]
+            lines = [finer(*self.ground(la, lo), 10) for t in trails.values() for area, la, lo in t["parts"] if not area and len(la) > 1]
             spots_ = np.concatenate([np.c_[r, f] for r, f in lines])
             ways = np.concatenate([np.c_[np.gradient(r), np.gradient(f)] for r, f in lines])
             ways /= np.maximum(np.hypot(*ways.T), 1e-9)[:, None]
@@ -731,7 +731,9 @@ class Build:
         gap, big = cfg.get("trees", (19, 1))
         gap *= .88
         painted, bare, pines, verge = cfg.get("painted"), cfg.get("bare"), self.pines, self.verge
-        sprites = tree_sprites(13 * big, rnd, self.tone, colors=(STROKES if cfg.get("strokes") else PAINTED) if painted else (GREEN if cfg.get("green") else BARE) if bare else None)
+        colors = (STROKES if cfg.get("strokes") else PAINTED) if painted else (GREEN if cfg.get("green") else BARE) if bare else None
+        if cfg.get("paints"): colors = {k: (kind, *cfg["paints"].get(k, own)) for k, (kind, *own) in colors.items()}
+        sprites = tree_sprites(13 * big, rnd, self.tone, colors=colors)
         rng = np.random.default_rng(7)
         stand, mix = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70))
         def height(r, f):                            # as self.height, but quick for a single spot
@@ -774,6 +776,7 @@ class Build:
                 if 0 <= i < cut.shape[0] and 0 <= j < cut.shape[1] and cut[i, j]: return True
 
         lower, reach = cfg.get("frost_ridge", (0, 1)); top = self.crest() if lower else None     # frost comes lower down near the ridge
+        short = next(k for k in ("snowy", "cold", "fir") if (k, 1) in sprites)               # the evergreens near a summit, in whichever paints
         rime = random.Random(5)
         if alpine is not None: clump = patches(np.random.default_rng(5), cut.shape, int(30 * MS)) * .6 + patches(np.random.default_rng(6), cut.shape, int(75 * MS)) * .4
         def scrub_tree(a, c, x, y):                  # a few short, squat trees white with frost, closer together than in the woods
@@ -784,7 +787,7 @@ class Build:
                 i, j = int((seen[row, col_] - f0) * MS), int((self.across[row, col_] - r0) * MS)
                 if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j] or gone[i, j] or verge[row, col_]: continue
                 if rime.random() > woods[i, j] * (1 + float(alpine[i, j]) * (min(1.5, max(.12, 3.4 * clump[i, j] - .75)) - 1)): continue
-                tree, fx, fy = rime.choice(sprites["fir", rime.randrange(1, 4)]); e = float(alpine[i, j])
+                tree, fx, fy = rime.choice(sprites[short, rime.randrange(1, 4)]); e = float(alpine[i, j])
                 k = (1 - .68 * e) * rime.uniform(.8, 1.2); w_ = k * (1 + .45 * e)
                 tree = tree.resize((max(2, round(tree.width * w_)), max(2, round(tree.height * k))), Image.LANCZOS)
                 white = Image.new("RGBA", tree.size, (214, 218, 226, 255)); white.putalpha(tree.getchannel("A"))

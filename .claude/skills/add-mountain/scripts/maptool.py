@@ -7,6 +7,7 @@
     maptool.py check   <id> <list.txt>               compare with the resort's names and ratings
     maptool.py landmarks <id> <points.txt>           list junctions and lift ends, to fill in from the resort's map
     maptool.py layout  <id> <points.txt>             turn the filled-in list into tools/layouts/<id>.json
+    maptool.py angle   <id>                          which bearing needs the least bending to match that layout
     maptool.py compare <id> <image> <out.png>        the resort's map above ours with its trails drawn on
     maptool.py cliffs  <id>                          how much ground is cliff-steep, and the trails beside it
     maptool.py regress [<id to skip> ...]            rebuild the other mountains, confirm they're identical
@@ -192,6 +193,21 @@ def layout(mid, path):
     print(len(points), "points in", out)
 
 
+def angle(mid):
+    d = json.loads((ROOT / "tools" / "layouts" / f"{mid}.json").read_text("utf8"))
+    la, lo, x, y = np.array(d["points"]).T
+    there = np.c_[x, y] * d["scale"]; there -= there.mean(0); wide = np.ptp(there[:, 0])
+    b = bm.Build(mid); h = bm.Dem().at(la, lo); off = {}
+    for bearing in range(360):                       # how far the landmarks are from the resort's places, before any bending
+        b.th = math.radians(bearing); r, f = b.ground(la, lo)
+        here = np.c_[r, -b.up(f, h)]; here -= here.mean(0)
+        size = (here * there).sum() / (here ** 2).sum()
+        off[bearing] = np.hypot(*(here * max(size, 0) - there).T).mean() / wide * 100
+    best, now = min(off, key=off.get), round(b.cfg["bearing"]) % 360
+    print(f"landmarks off before bending, in % of the map's width: {off[now]:.1f} at {now} (yours), {off[best]:.1f} at {best} (best)")
+    print("  " + ", ".join(f"{q % 360}: {off[q % 360]:.1f}" for q in range(best - 40, best + 41, 10)))
+
+
 def compare(mid, image, out):
     d = baked(mid)
     ours = Image.open(ROOT / d["image"]).convert("RGB"); g = ImageDraw.Draw(ours)
@@ -285,6 +301,6 @@ def regress(*skip):
 
 
 if __name__ == "__main__":
-    commands = {f.__name__: f for f in (survey, near, label, crop, check, landmarks, layout, compare, cliffs, regress, against)}
+    commands = {f.__name__: f for f in (survey, near, label, crop, check, landmarks, layout, angle, compare, cliffs, regress, against)}
     if len(sys.argv) < 2 or sys.argv[1] not in commands: sys.exit(__doc__)
     sys.exit(commands[sys.argv[1]](*sys.argv[2:]))

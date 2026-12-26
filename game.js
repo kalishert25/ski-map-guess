@@ -112,7 +112,8 @@
       }
       return out;
     };
-    return trails.map(t => ({ ...t, parts: t.parts.map(p => ({ ...p, pts: curve(p.pts, p.area) })) }));
+    const dot = ([x, y]) => [[x, y], [x + .01, y]]; // a trail known only by a spot on the resort's map
+    return trails.map(t => ({ ...t, parts: t.parts.map(p => ({ ...p, pts: p.pts.length > 1 ? curve(p.pts, p.area) : dot(p.pts[0]) })), spot: t.parts.every(p => p.pts.length < 2) }));
   }
 
   function loadMap(m) {
@@ -133,7 +134,7 @@
       if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
     }
     const add = list => list.map(t => {
-      const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}` }, $('trails'));
+      const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}${t.spot ? ' spot' : ''}` }, $('trails'));
       for (const c of ['casing', 'line'])
         for (const p of t.parts)
           el('path', { d: path(p.pts, p.area), class: c === 'line' && p.level ? `line ${p.level}` : c }, p.area ? el('g', { class: 'area' }, g) : g);
@@ -784,16 +785,17 @@
   const angle = t => `${t.steep.toFixed(1)}\u00b0`;
   function openSteep() {
     if (map.id !== $('mapSelect').value) loadMap(maps.find(m => m.id === $('mapSelect').value));
-    const ranked = trails.filter(t => t.name).sort((a, b) => b.steep - a.steep);
+    const ranked = trails.filter(t => t.name && !t.spot).sort((a, b) => b.steep - a.steep);
     steep = { ranked, top: ranked.slice(0, ranked.length < 20 ? 5 : 10), found: [], wrong: [], close: [], aim: null, over: false };
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off', 'found', 'lost', 'tried', 'aim'));
+    trails.forEach(t => t.g.classList.toggle('off', t.spot)); // a point has no slope to rank
     clearNames();
     $('steepMap').value = map.id;
     showSteep(); screen('steep');
   }
   function closeSteep() {
     steep = null; clearNames();
-    trails.forEach(t => t.g.classList.remove('wrong', 'found', 'lost', 'tried', 'aim'));
+    trails.forEach(t => t.g.classList.remove('wrong', 'off', 'found', 'lost', 'tried', 'aim'));
   }
   function showSteep(fresh) {
     const { top, found, wrong, over } = steep, left = TRIES - wrong.length;

@@ -191,4 +191,19 @@ window.FAMOUS_TRAILS = {
     'Southern Crossing': 'It was built to join two parts of the resort. It opened in the 2003-04 season, when Jackson Gore got its own base area, and links it to the Morning Star lift.', // newenglandskihistory.com/skiareaexpansions/Vermont/okemo/morningstar.php
     'Halfpipe': 'Ross Powers, who won Olympic gold in the halfpipe in 2002, helped design Okemo\u2019s superpipe. Its walls were 18 feet high.', // alpinezone.com, Okemo Superpipe opens first in East; en.wikipedia.org/wiki/Ross_Powers
   },
+  sugarloaf: {
+    'Winter\'s Way': 'It’s named after a person, not the season. Amos Winter got locals to help cut Sugarloaf’s first trail in 1950, and people skied it the next January.', // newenglandskihistory.com/Maine/sugarloaf.php
+    'Narrow Gauge': 'The World Cup raced here in 1971. The full downhill course drops 2,430 feet.', // en.wikipedia.org/wiki/Sugarloaf_(ski_resort)
+    'Sluice': 'It was cut in the summer of 1955, at the same time as Narrow Gauge. That winter Sugarloaf got its first T-bar.', // en.wikipedia.org/wiki/Sugarloaf_(ski_resort); newenglandskihistory.com/Maine/sugarloaf.php
+    'Gondola Line': 'A real gondola used to run up here. It carried skiers for about 30 years, and it’s been gone since the 1990s.', // themainemag.com/2629-sugarloaf-trails; newenglandskihistory.com/Maine/sugarloaf.php
+    'Misery Whip': 'A misery whip is a big two-handled saw for cutting down trees. A T-bar used to go up this narrow strip.', // themainemag.com/2629-sugarloaf-trails (saw, former T-bar line)
+    'King\'s Landing': 'It sounds like royalty, but it’s named after King Cummings, who used to own Sugarloaf.', // themainemag.com, The Insider's Guide to Skiing Sugarloaf
+    'Double Bitter': 'It was cut for the 1960-61 season, the same year the base lodge was made bigger.', // newenglandskihistory.com/Maine/sugarloaf.php
+    'Tote Road': 'A tote road was a rough road for hauling supplies. Most of the trails here are named after things from logging.', // en.wiktionary.org/wiki/tote_road; en.wikipedia.org/wiki/Sugarloaf_(ski_resort)
+    'Peavy X-Cut': 'A peavey is a spiked pole for rolling logs. A blacksmith from Maine, Joseph Peavey, invented it in the 1850s.', // en.wikipedia.org/wiki/Cant_hook; logging names: en.wikipedia.org/wiki/Sugarloaf_(ski_resort)
+    'Widowmaker': 'It’s a logging word. A widowmaker is a loose branch or treetop that can fall on the person working below.', // en.wikipedia.org/wiki/Widowmaker_(forestry); logging names: en.wikipedia.org/wiki/Sugarloaf_(ski_resort)
+    'Skidder': 'A skidder is a machine that drags cut trees out of the woods. Before that, horses did the job.', // en.wikipedia.org/wiki/Skidder; logging names: en.wikipedia.org/wiki/Sugarloaf_(ski_resort)
+    'Whistle Punk': 'That was a real job. The whistle punk blew a whistle to tell the crew’s machine operator when to pull the logs.', // en.wikipedia.org/wiki/Lumberjack; logging names: en.wikipedia.org/wiki/Sugarloaf_(ski_resort)
+    'Scoot': 'This was one of the first three trails at Bucksaw, along with Windrow and Glancer. They opened with Sugarloaf’s first chairlift, in 1969.', // newenglandskihistory.com/skiareaexpansions/Maine/sugarloaf/bucksaw.php
+  },
 };
