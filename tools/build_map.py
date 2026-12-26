@@ -745,6 +745,35 @@ class Build:
             sprite, fx, fy = rnd.choice(sprites[kind, n])
             if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
 
+    def guessing(self):   # for Ski-o-Guessr: where its photos were taken, and the real place behind each spot on the map
+        file = ROOT / "tools" / "views" / f"{self.mid}.json"
+        if not file.exists(): return {}
+        layout, seen = self.layout, self.seen
+        across = self.across if layout else np.repeat((self.r0 + np.arange(self.width) / self.s)[None], self.tall, 0)
+        def behind(x, y):                        # the ground at a pixel, in metres
+            i, j = np.clip(np.rint(y), 0, self.tall - 1).astype(int), np.clip(np.rint(x), 0, self.width - 1).astype(int)
+            return across[i, j], seen[i, j]
+        gap = 40
+        x, y = map(np.ravel, np.meshgrid(np.arange(0, self.width + gap, gap, float), np.arange(0, self.tall + gap, gap, float)))
+        r, f = behind(x, y)
+        if self.pulls:                           # runs beside a lift were moved over to it: undo that
+            land = ~np.isnan(f); u, v = x[land], y[land]
+            for _ in range(4):
+                a, c = behind(u, v); ok = ~np.isnan(c)
+                moved, plain = np.array(self.place(a[ok], c[ok])), np.array(self.screen(a[ok], c[ok]))
+                u[ok], v[ok] = x[land][ok] - (moved - plain)[0], y[land][ok] - (moved - plain)[1]
+            a, c = behind(u, v); ok = ~np.isnan(c); at = np.flatnonzero(land)[ok]
+            r[at], f[at] = a[ok], c[ok]
+        views = []
+        for v in json.loads(file.read_text("utf8")):
+            a, c = self.ground(np.array([v["lat"]]), np.array([v["lon"]])); px, py = self.place(a, c)
+            views.append({"pano": v["pano"], "near": [v["lat"], v["lon"]], "heading": v["heading"],
+                          "at": [round(float(px[0]), 1), round(float(py[0]), 1)], "ground": [round(float(a[0])), round(float(c[0]))]})
+        return {"views": views, "ground": {"gap": gap, "wide": int(self.width // gap + (self.width % gap > 0) + 1),
+                "across": [None if np.isnan(d) else round(float(a)) for a, d in zip(r, f)],
+                "away": [None if np.isnan(d) else round(float(d)) for d in f],
+                "size": round(math.hypot(np.ptp(self.allr), np.ptp(self.allf)))}}
+
     def save_trails(self):   # the lines to click, for the game
         cfg, trails, lifts, layout, width, tall = self.cfg, self.trails, self.lifts, self.layout, self.width, self.tall
         def poly(la, lo):
@@ -769,7 +798,7 @@ class Build:
                           for t in trails.values()],
                "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*self.cable(*self.ground(la, lo), n))]
                           if layout else straight(la, lo, cfg["lift_turns"][n]) if n in cfg.get("lift_turns", {}) else poly(la, lo)}
-                         for n, kind, la, lo in lifts if kind != "magic_carpet"]}
+                         for n, kind, la, lo in lifts if kind != "magic_carpet"], **self.guessing()}
         if fine.missing: print("no laser heights for some trails: their steepness comes from the elevation tiles")
         js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
         (ROOT / "maps" / f"{self.mid}.js").write_text(js, "utf8")

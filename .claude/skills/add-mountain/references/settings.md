@@ -79,3 +79,14 @@ Things that catch people out:
 
 Values in use: Gore `(14, 1.1)`, Whiteface `(10.5, 1.1)`, Mad River Glen `(9, 1.35)`, Plattekill `(10, 1.5)`,
 Belleayre `(10.5, 1.2)` for `trees`; `forest` runs from `(.82, .87)` for dense dark woods to `(1, 1)` at Plattekill.
+
+## Ski-o-Guessr photos
+
+A mountain is in Ski-o-Guessr when `tools/views/<id>.json` lists at least 5 Street View photos. Each has `pano` (Google's photo id),
+`lat` and `lon` (a point on the run from our own OSM data, never Google's own coordinates, which its terms don't let us store) and
+`heading` (the compass direction to face, usually downhill). The build places them on the map and adds a grid of real ground
+positions, which the game uses to score guesses by true distance.
+
+To find photos, open `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=N` for points on the runs. The
+address then shows the photo's id after `!1s`. Keep a photo only if it is within about 20 m of the point, shows snow, and is Google's
+own: ids starting with `CIAB` are from contributors, and the embedded viewer can't show them.

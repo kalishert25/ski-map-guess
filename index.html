@@ -19,6 +19,7 @@
 <canvas class="names" aria-hidden="true"></canvas>
 
 <canvas id="glNames" aria-hidden="true"></canvas>
+<svg id="pins" aria-hidden="true"></svg>
 
 <header id="hud">
   <div class="prompt">
@@ -60,6 +61,18 @@
   <p class="rules">Each trail is ranked by the angle of its steepest 50-meter stretch, not the whole run. Upper and Lower trails count separately, and so do glades. Three wrong guesses end the round, but a trail within half a degree of making the list doesn't cost you one.</p>
 </main>
 
+<main id="guessr">
+  <a class="back" href="#">&larr; All games</a>
+  <h1 id="guessrTitle">Ski-o-Guessr</h1>
+  <p class="lede" id="guessrAsk"></p>
+  <label class="field">Mountain <select id="guessrMap"></select></label>
+  <p id="guessrBest"></p>
+  <ol id="guessrList" hidden></ol>
+  <button id="guessrGo" class="primary" type="button"></button>
+  <p id="guessrKey" hidden>This game needs a Google Maps key before it can show photos. Put one in <b>streetview-key.js</b>.</p>
+  <p class="rules">You get five Street View photos taken on the runs. Look around, and follow the arrows if you like, then mark on the map where you <em>started</em>. A guess on the exact spot is worth 5,000 points, and the further off you are, the fewer you get.</p>
+</main>
+
 <section id="fact" aria-live="polite" hidden>
   <h2 id="factName"></h2>
   <p id="factStats" hidden></p>
@@ -69,6 +82,20 @@
 
 <p id="toast" role="status"></p>
 <div id="tag" aria-hidden="true"></div>
+
+<div id="photo"></div>
+<header id="guessBar">
+  <div class="prompt">
+    <strong id="guessTitle" role="status"></strong>
+    <span id="guessStatus"></span>
+  </div>
+  <div class="actions">
+    <button id="guessReset" type="button">Back to the start</button>
+    <button id="guessFlip" type="button"></button>
+    <button id="guessNext" class="primary" type="button"></button>
+    <button id="guessQuit" type="button">Quit</button>
+  </div>
+</header>
 
 <div id="zoom">
   <button type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
@@ -148,6 +175,7 @@
 <script src="maps/loveland.js"></script>
 <script src="famous.js"></script>
 <script src="lifts.js"></script>
+<script src="streetview-key.js"></script>
 <script src="trails-gl.js"></script>
 <script src="names-gl.js"></script>
 <script src="game.js"></script>

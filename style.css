@@ -92,15 +92,34 @@ button, input, select { font: inherit; color: inherit; }
 
 #tag { position: fixed; left: 0; top: 0; display: none; padding: 5px 11px; background: #ffd34d; color: var(--ink);
   font-weight: 600; border-radius: 3px; box-shadow: 0 2px 6px rgba(20,40,45,.35); pointer-events: none; white-space: nowrap; }
-:is([data-screen=play], [data-screen=steep]) #tag.on { display: block; }
+:is([data-screen=play], [data-screen=steep], [data-screen=pin], [data-screen=guessr]) #tag.on { display: block; }
 #tag[data-under]::after { content: 'On ' attr(data-under); display: block; font-size: 13px; font-weight: 400; } /* a line whose name has no room */
 
 #zoom { position: fixed; right: 16px; bottom: 34px; display: none; flex-direction: column; gap: 6px; }
-:is([data-screen=play], [data-screen=daily], [data-screen=steep]) #zoom { display: flex; }
+:is([data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=pin], [data-screen=guessr]) #zoom { display: flex; }
 #zoom button { width: 44px; height: 44px; border: 0; border-radius: 4px; background: var(--spruce); color: #fff; font-size: 18px; cursor: pointer; }
 #zoom button:hover { background: var(--spruce-2); }
 #credit { position: fixed; right: 0; bottom: 0; margin: 0; padding: 3px 8px; font-size: 12px; background: rgba(255,255,255,.8); }
 #credit a { color: inherit; }
+
+/* Ski-o-Guessr. Google doesn't allow Street View on the same screen as another map, so the photo and the map take turns */
+#guessBar { position: fixed; inset: 0 0 auto; display: none; align-items: center; gap: 8px 24px; padding: 10px 18px; background: var(--spruce); color: var(--snow); }
+:is([data-screen=photo], [data-screen=pin]) #guessBar { display: flex; }
+#guessTitle { font-size: 24px; line-height: 1.1; } #guessStatus { color: #b4ccd2; }
+#guessBar .primary { background: var(--flag); font-weight: 600; } #guessBar .primary:not(:disabled):hover { background: #b93421; }
+#photo { position: fixed; inset: 0; background: #0c1a1d; visibility: hidden; } [data-screen=photo] #photo { visibility: visible; }
+#photo iframe { display: block; width: 100%; height: 100%; border: 0; }
+[data-screen=photo] :is(#map, #over, #glTrails, #glNames, .names, #pins, #credit, #trails, #lifts) { visibility: hidden !important; }
+[data-screen=pin] #map:not(.drag) { cursor: crosshair; }
+#pins { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#pins line { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 2px #000); }
+#pins path { stroke: #fff; stroke-width: 2.5; } #pins .mine { fill: #ffd34d; stroke: var(--ink); } #pins .real { fill: var(--flag); }
+#pins text { font-size: 15px; font-weight: 700; text-anchor: middle; fill: #fff; } #pins .mine + text { fill: var(--ink); }
+#guessrList { list-style: none; margin: 0 0 16px; padding: 0; counter-reset: n; }
+#guessrList li { counter-increment: n; display: flex; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--frost); font-variant-numeric: tabular-nums; }
+#guessrList li::before { content: counter(n); width: 18px; color: var(--soft); } #guessrList .where { flex: 1; font-weight: 600; } #guessrList .far { color: var(--soft); }
+#guessrGo { width: 100%; background: var(--flag) !important; color: #fff; font-weight: 600; font-size: 18px; } #guessrGo:not(:disabled):hover { background: #b93421 !important; } #guessrGo:disabled { opacity: .45; cursor: default; }
+#guessrKey { margin-top: 14px; padding: 10px 12px; background: #ffe9a3; border-radius: 4px; }
 
 /* the home screen: a card for each game, over the mountain picked last */
 #home { position: fixed; inset: 0; overflow: auto; display: none; flex-direction: column; padding: clamp(28px, 7vh, 76px) clamp(20px, 6vw, 84px) 44px;
@@ -120,9 +139,9 @@ button, input, select { font: inherit; color: inherit; }
 .game p { flex: 1; }
 .game .note { font-weight: 600; color: #a92c1b; }
 
-#panel, #steep { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
+#panel, #steep, #guessr { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
   background: var(--snow); box-shadow: 0 0 30px rgba(20,40,45,.35); }
-:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=steep]) #panel, body:not([data-screen=steep]) #steep { display: none; }
+:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=guessr], [data-screen=photo], [data-screen=pin]) #panel, body:not([data-screen=steep]) #steep, body:not([data-screen=guessr]) #guessr { display: none; }
 .back { display: inline-block; margin: -10px 0 18px; padding: 6px 0; color: var(--soft); }
 .back:hover { color: var(--ink); }
 #result, [data-screen=result] #menu { display: none; }
@@ -143,7 +162,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
 .seg input:focus-visible + span { outline: 3px solid #f2b632; }
 .check { display: flex; gap: 9px; align-items: center; margin-bottom: 18px; cursor: pointer; }
 .check input { width: 19px; height: 19px; accent-color: var(--spruce); }
-:is(#panel, #steep) button { padding: 11px 16px; border-radius: 4px; border: 0; background: var(--frost); cursor: pointer; }
+:is(#panel, #steep, #guessr) button { padding: 11px 16px; border-radius: 4px; border: 0; background: var(--frost); cursor: pointer; }
 #panel .primary { background: var(--flag); color: #fff; font-weight: 600; }
 #panel .primary:hover { background: #b93421; }
 #start { width: 100%; font-size: 19px; }
@@ -185,6 +204,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
   #steepList li { min-width: 0; min-height: 25px; padding: 2px 4px 2px 0; gap: 6px; } #steepList li::before { width: 17px; }
   #steepList .about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   [data-screen=steep] #toast { top: auto; bottom: 48px; left: 50%; }
+  #guessr { bottom: auto; width: 100%; max-height: 56vh; padding: 14px 16px; } #guessr h1 { font-size: 28px; margin-bottom: 6px; } #guessr .back { margin: 0; padding: 0 0 4px; }
+  #guessBar { flex-wrap: wrap; padding: 8px 12px; } #guessTitle { font-size: 20px; } #guessBar .actions { flex-wrap: wrap; } #guessBar button { padding: 9px; font-size: 14px; }
   #home .lede { margin-bottom: 22px; } #games { gap: 14px; margin: 0; }
   .game { flex-direction: row; } .game svg { flex: none; width: 96px; height: auto; } .game div { padding: 14px 16px 12px; } .game h2 { font-size: 22px; } .game p { margin-bottom: 10px; }
   #hud { flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; }
