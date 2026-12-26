@@ -13,6 +13,7 @@
     maptool.py against <commit> [<id> ...]           build with that commit's builder and yours, confirm they're identical
 """
 import filecmp, json, math, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -227,37 +228,60 @@ def cliffs(mid):
         if much > .08: print(f"  {much:4.0%} of the ground beside {name}")
 
 
+def built(folder, mid):
+    """Builds a mountain with the builder in `folder`, using this project's downloads. Gives the two files, or None if it failed."""
+    code = ("import sys, pathlib; sys.path.insert(0, sys.argv[1]); import sources; sources.CACHE = pathlib.Path(sys.argv[2]); "
+            "import build_map; build_map.Build(sys.argv[3]).run()")
+    run = subprocess.run([sys.executable, "-B", "-c", code, str(folder / "tools"), str(ROOT / "tools" / "cache"), mid],
+                         stdout=subprocess.DEVNULL)
+    return None if run.returncode else [folder / "maps" / f"{mid}.{end}" for end in ("js", "webp")]
+
+
+def copy_builder(folder):
+    shutil.copytree(ROOT / "tools", folder / "tools", ignore=shutil.ignore_patterns("cache", "__pycache__"))
+    (folder / "maps").mkdir(); (folder / "tools" / "cache").mkdir()
+
+
+def alike(one, two):
+    """Says how two builds differ. A new version of the arithmetic can round differently, which nobody can see."""
+    if all(filecmp.cmp(a, b, shallow=False) for a, b in zip(one, two)): return "identical"
+    trails = "trails identical" if filecmp.cmp(one[0], two[0], shallow=False) else "trails CHANGED"
+    a, b = (np.asarray(Image.open(f[1]).convert("RGB")).astype(int) for f in (one, two))
+    if a.shape != b.shape: return f"{trails}, picture CHANGED size"
+    off = (abs(a - b).max(2) > 40).mean()
+    return f"{trails}, picture " + (f"CHANGED: {off:.2%} of it clearly" if off > .0001 else "the same to the eye")
+
+
+def compare_all(ids, job):
+    """Three mountains at a time: more would run out of memory."""
+    bad = False
+    with ThreadPoolExecutor(3) as pool:
+        for mid, said in zip(ids, pool.map(job, ids)): print(mid, said, flush=True); bad |= "CHANGED" in said or "not checked" in said
+    return bad
+
+
 def against(commit, *ids):
     """The same downloads for both, so only the builder can make a difference."""
-    bad = False
     with tempfile.TemporaryDirectory() as tmp:
-        old, new = Path(tmp) / "old", Path(tmp) / "new"
-        shutil.copytree(ROOT / "tools", new / "tools"); shutil.copytree(ROOT / "tools", old / "tools")
+        old, new = Path(tmp) / "old", Path(tmp) / "new"; copy_builder(old); copy_builder(new)
         for f in (old / "tools").glob("*.py"): f.unlink()
         for f in subprocess.check_output(["git", "ls-tree", "--name-only", commit, "tools/"], cwd=ROOT, text=True).split():
             if f.endswith(".py"): (old / f).write_bytes(subprocess.check_output(["git", "show", f"{commit}:{f}"], cwd=ROOT))
-        for d in (old, new): (d / "maps").mkdir()
-        for m in ids or bm.MOUNTAINS:
-            codes = []
-            for d in (old, new):                             # one at a time, sharing whatever the first one downloads
-                codes.append(subprocess.run([sys.executable, "-B", str(d / "tools" / "build_map.py"), m], stdout=subprocess.DEVNULL).returncode)
-                if d is old: shutil.copytree(old / "tools" / "cache", new / "tools" / "cache", dirs_exist_ok=True)
-            if codes[0]: print(m, "not checked: the old builder doesn't have it, or a download failed"); bad = True; continue
-            ok = not codes[1] and all(filecmp.cmp(old / "maps" / f, new / "maps" / f, shallow=False) for f in (f"{m}.js", f"{m}.webp"))
-            print(m, "identical" if ok else "CHANGED"); bad |= not ok
-    return bad
+
+        def job(mid):
+            one, two = built(old, mid), built(new, mid)
+            return alike(one, two) if one and two else f"not checked: {'your' if one else 'the old'} builder failed, or a download did"
+        return compare_all(ids or list(bm.MOUNTAINS), job)
 
 
 def regress(*skip):
-    bad = False
     with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp); shutil.copytree(ROOT / "tools", tmp / "tools"); (tmp / "maps").mkdir()
-        ids = [m for m in bm.MOUNTAINS if m not in skip]
-        runs = [(m, subprocess.Popen([sys.executable, str(tmp / "tools" / "build_map.py"), m], stdout=subprocess.DEVNULL)) for m in ids]
-        for m, run in runs:
-            ok = run.wait() == 0 and all(filecmp.cmp(tmp / "maps" / f, ROOT / "maps" / f, shallow=False) for f in (f"{m}.js", f"{m}.webp"))
-            print(m, "identical" if ok else "CHANGED"); bad |= not ok
-    return bad
+        tmp = Path(tmp); copy_builder(tmp)
+
+        def job(mid):
+            now = built(tmp, mid)
+            return alike([ROOT / "maps" / f.name for f in now], now) if now else "not checked: the build failed"
+        return compare_all([m for m in bm.MOUNTAINS if m not in skip], job)
 
 
 if __name__ == "__main__":

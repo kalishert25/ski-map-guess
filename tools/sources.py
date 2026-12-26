@@ -1,5 +1,6 @@
 """Downloads: trails, lifts and buildings from OpenStreetMap, and ground heights. All kept in tools/cache."""
 import io, json, math, time, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -148,11 +149,20 @@ class Laser:
     def at(self, lat, lon):
         lat, lon = np.asarray(lat, float), np.asarray(lon, float)
         I, J = np.floor(lat / self.SIDE).astype(int), np.floor(lon / self.SIDE).astype(int)
-        out = np.full(lat.shape, np.nan)
-        for i, j in {*zip(I.ravel().tolist(), J.ravel().tolist())}:
-            a, on, px = self.tile(i, j), (I == i) & (J == j), self.PX / (self.SIDE + 2 * self.EDGE)
+        out = np.full(lat.size, np.nan); shape, lat, lon = lat.shape, lat.ravel(), lon.ravel()
+        i0, j0, wide = I.min(), J.min(), J.max() - J.min() + 1
+        which = ((I - i0) * wide + J - j0).ravel(); order = np.argsort(which, kind="stable")       # the spots, tile by tile
+        groups = np.split(order, np.flatnonzero(np.diff(which[order])) + 1); px = self.PX / (self.SIDE + 2 * self.EDGE)
+        tiles = [(int(which[on[0]] // wide + i0), int(which[on[0]] % wide + j0)) for on in groups]
+        for spot in tiles: self.tile(*spot)      # any downloads, one at a time
+        def read(on, spot):
+            i, j = spot; a = self.tile(i, j)
             x, y = (lon[on] - j * self.SIDE + self.EDGE) * px - .5, ((i+1) * self.SIDE + self.EDGE - lat[on]) * px - .5
             x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int); u, v = x - x0, y - y0
             out[on] = (a[y0, x0] * (1-u) * (1-v) + a[y0, x0+1] * u * (1-v) + a[y0+1, x0] * (1-u) * v + a[y0+1, x0+1] * u * v)
-        if np.isnan(out).any(): self.missing = True; return self.other.at(lat, lon)      # never mix the two along one trail
-        return out
+        if len(groups) < 5:
+            for on, spot in zip(groups, tiles): read(on, spot)
+        else:
+            with ThreadPoolExecutor(4) as pool: list(pool.map(read, groups, tiles))
+        if np.isnan(out).any(): self.missing = True; return self.other.at(lat, lon).reshape(shape)      # never mix the two along one trail
+        return out.reshape(shape)

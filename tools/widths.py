@@ -10,7 +10,7 @@ Tree heights: Meta and World Resources Institute, High Resolution Canopy Height 
 import json, math, struct, urllib.request, zlib
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 HEIGHTS = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{}.tif"
 HEIGHTS2 = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/{}.tif"
@@ -103,14 +103,15 @@ class Trees:
 
 
 def cover(path, lat, lon):
-    """The share of the ground under trees at each place, 0 to 1, from cells of about 7 m. Kept in tools/cache/<id>.woods.png."""
-    south, west, north, east = np.min(lat), np.min(lon), np.max(lat), np.max(lon); cell = 8
+    """The share of the ground under trees at each place, 0 to 1, from cells of about 3 m. Kept in tools/cache/<id>.cover.png."""
+    south, west, north, east = np.min(lat), np.min(lon), np.max(lat), np.max(lon); cell = 3
     (x0, y0), (x1, y1) = (map(int, pixel(*p)) for p in ((north, west), (south, east)))
     wide, tall = (x1 - x0) // cell + 1, (y1 - y0) // cell + 1
+    Image.MAX_IMAGE_PIXELS = None                                # ours, and bigger than Pillow expects of a picture
     if not path.exists() or Image.open(path).size != (wide, tall):
         high = version2(x0, y0, x0 + wide * cell, y0 + tall * cell) > 3
         Image.fromarray((high.reshape(tall, cell, wide, cell).mean((1, 3)) * 255).round().astype("u1")).save(path)
-    share = np.asarray(Image.open(path).filter(ImageFilter.GaussianBlur(1.2))) / 255.
+    share = np.asarray(Image.open(path)) / 255.
     x, y = pixel(lat, lon)
     return share[np.clip((y - y0) // cell, 0, tall - 1).astype(int), np.clip((x - x0) // cell, 0, wide - 1).astype(int)]
 
@@ -151,13 +152,13 @@ def measure(trees, lat, lon, ground, unground):
     return [[round(float(a), 6), round(float(b), 6), round(float(l)), round(float(r))] for a, b, (l, r) in zip(la, lo, reach)], hidden
 
 
-def load(mid, bbox, root, pieces, ground, unground, version=1):
+def load(mid, bbox, root, cache, pieces, ground, unground, version=1):
     """Widths for `pieces`, {key: (name, lat, lon)}, measuring any that tools/widths/<id>.json doesn't have yet."""
     path = root / "tools" / "widths" / f"{mid}.json"
     known = json.loads(path.read_text("utf8"))["pieces"] if path.exists() else {}
     new = [k for k in pieces if k not in known]
     if new:
-        trees = Trees(bbox, root / "tools" / "cache" / (f"{mid}.trees2.png" if version == 2 else f"{mid}.trees.png"), version)
+        trees = Trees(bbox, cache / (f"{mid}.trees2.png" if version == 2 else f"{mid}.trees.png"), version)
         for key in new:
             name, lat, lon = pieces[key]
             points, hidden = measure(trees, lat, lon, ground, unground)

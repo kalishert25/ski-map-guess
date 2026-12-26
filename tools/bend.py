@@ -1,5 +1,6 @@
 """Bends the picture so the mountain sits the way the resort's own map draws it."""
 import numpy as np
+from terrain import bands
 
 
 def fit_bend(src, dst, size, slack=.004):
@@ -9,14 +10,15 @@ def fit_bend(src, dst, size, slack=.004):
     a, b = np.asarray(dst, float) / unit, np.asarray(src, float) / unit
 
     def kernel(p, q):
-        d = ((p[:, None] - q[None]) ** 2).sum(-1)
+        d = (p[:, :1] - q[None, :, 0]) ** 2 + (p[:, 1:] - q[None, :, 1]) ** 2
         return np.where(d > 0, d * np.log(d + 1e-12), 0) / 2
 
     def spline(a, b):                        # thin-plate spline
         side = np.c_[np.ones(len(a)), a]
         m = np.block([[kernel(a, a) + slack * np.eye(len(a)), side], [side.T, np.zeros((3, 3))]])
         c = np.linalg.solve(m, np.r_[b, np.zeros((3, 2))])
-        return lambda p: np.concatenate([np.c_[kernel(q, a), np.ones(len(q)), q] @ c for q in np.array_split(p, len(p) // 4000 + 1)])
+        return lambda p: np.concatenate(bands(lambda i, j: np.c_[kernel(p[i:j], a), np.ones(j - i), p[i:j]] @ c, len(p), 1000)) \
+            if len(p) > 1000 else np.c_[kernel(p, a), np.ones(len(p)), p] @ c
     exact, guess = spline(a, b), spline(b, a)
     # worked out on a grid reaching past the edges, then read off in between
     edge = 200
@@ -36,12 +38,15 @@ def fit_bend(src, dst, size, slack=.004):
     def there(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float); shape = x.shape
         goal = np.c_[x.ravel(), y.ravel()]; p = guess(goal / unit) * unit
+        left = np.arange(len(p))             # those not there yet
         for _ in range(25):                  # Newton's method: step until `back` lands on the goal
-            f0, fx, fy = (np.stack(back(p[:, 0] + dx, p[:, 1] + dy), -1) for dx, dy in ((0, 0), (4, 0), (0, 4)))
-            e, a, b = goal - f0, (fx - f0) / 4, (fy - f0) / 4
+            q = p[left]; f0, fx, fy = np.stack(back(q[:, 0] + [[0], [4], [0]], q[:, 1] + [[0], [0], [4]]), -1)
+            e, a, b = goal[left] - f0, (fx - f0) / 4, (fy - f0) / 4
             det = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]; det = np.where(abs(det) < .02, .02, det)
             move = np.c_[e[:, 0] * b[:, 1] - e[:, 1] * b[:, 0], a[:, 0] * e[:, 1] - a[:, 1] * e[:, 0]] / det[:, None]
-            p += np.clip(move, -40, 40)
+            p[left] += np.clip(move, -40, 40)
+            left = left[np.abs(move).max(1) > 1e-7]
+            if not len(left): break
         return p[:, 0].reshape(shape), p[:, 1].reshape(shape)
     return there, back
 

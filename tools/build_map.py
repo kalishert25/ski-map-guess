@@ -25,11 +25,12 @@ from art import (CARS, ROADS, ROAD_LIKE, TERMINAL, WALLS, draw_building, draw_ch
 from bend import fit_bend, level_ridge
 from mountains import MOUNTAINS
 from sources import CACHE, FINE, ROOT, Dem, Laser, load_osm, load_scene, missing_links, split_ways
-from terrain import blur, patches, sculpt, steepness
+from terrain import bands, blur, patches, sculpt, steepness
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
 WIDTH, MARGIN = 2800, 330
 MS = 1 / 3.0                   # tree masks: pixels to a metre
+VERGE = 3                      # pixels beside a road where no tree stands; the tops of those beyond may lean over it
 BEHIND = 35                    # metres of ground shown past the crest
 LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "hard",
          "expert": "expert", "freeride": "park"}
@@ -290,7 +291,7 @@ class Build:
         if wide:
             r, f = map(np.concatenate, zip(*[self.ground(la, lo) for _, la, lo in wide.values()]))
             least = 17 / np.median(np.abs(self.screen(r + 5, f)[0] - self.screen(r - 5, f)[0]) / 10)   # metres that make 17 px, to stay in sight
-            wide = widths.load(self.mid, cfg["bbox"], ROOT, wide, self.ground, self.unground, cfg.get("heights", 1))
+            wide = widths.load(self.mid, cfg["bbox"], ROOT, CACHE, wide, self.ground, self.unground, cfg.get("heights", 1))
         for t in trails.values():
             for key, (area, la, lo) in zip(t["part_keys"], t["parts"]):
                 d, (r, f) = dt if t["glade"] else dc, self.ground(la, lo)
@@ -448,7 +449,7 @@ class Build:
                     # no scraps, but a short piece that joins other roads stays: OSM splits roads at bridges
                     tied = [j for j, k, n in zip(joined, (0, -1), (0, len(r) - 1)) if some[k] == n]
                     if keep[some[0]] and len(some) > 1 and (every[some[-1]] - every[some[0]] > 40 or tied and all(tied)):
-                        flat.append((road, r[some], f[some])); self.clear(r[some], f[some], {"motorway": 26, "secondary": 26, "tertiary": 22}.get(road, 18))
+                        flat.append((road, r[some], f[some]))
             elif not (r.min() > r0 + 20 and r.max() < r1 - 20 and f.min() > f0 + 20 and f.max() < f1 - 20):
                 continue
             elif "building" in t:
@@ -554,19 +555,17 @@ class Build:
         cfg, r0, f0, step, H, cut = self.cfg, self.r0, self.f0, self.step, self.H, self.cut
         gy, gx = np.gradient(H, step)
         alpine = None                                # with "alpine": 1 where trees are short and frosted, near a summit
-        woods = None                                 # with "woods": how thick the forest really is, 0 to 1, on the same grid as `cut`
-        if cfg.get("woods"):
-            f, r = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
-            share = widths.cover(CACHE / f"{self.mid}.woods.png", *self.unground(r0 + r / MS, f0 + f / MS))
-            fit = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize(cut.shape[::-1], Image.BILINEAR))
-            bare_rock = np.clip((np.degrees(np.arctan(np.hypot(fit(gx), fit(gy)))) - 40) / 8, 0, 1)      # shaded cliffs pass for trees
-            woods = np.clip((share - .03) / (cfg["woods"] - .03), 0, 1) * (1 - bare_rock)
-            def within(spot, soft):                  # 1 inside an outline, 0 outside
-                m = Image.new("L", cut.shape[::-1]); ImageDraw.Draw(m).polygon(self.on_mask(*self.ground(*np.array(spot).T)), fill=255)
-                return np.asarray(m.filter(ImageFilter.GaussianBlur(soft))) / 255.
-            for thick, spot in cfg.get("woods_fix", []):
-                m = within(spot, 6); woods = woods * (1 - m) + thick * m
-            if cfg.get("alpine"): alpine = within(cfg["alpine"], 9)
+        f, r = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
+        share = widths.cover(CACHE / f"{self.mid}.cover.png", *self.unground(r0 + r / MS, f0 + f / MS))
+        fit = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize(cut.shape[::-1], Image.BILINEAR))
+        bare_rock = np.clip((np.degrees(np.arctan(np.hypot(fit(gx), fit(gy)))) - 40) / 8, 0, 1)      # shaded cliffs pass for trees
+        woods = np.clip((share - .03) / (cfg.get("woods", .5) - .03), 0, 1) * (1 - bare_rock)        # how thick the forest is, 0 to 1, on the same grid as `cut`
+        def within(spot, soft):                      # 1 inside an outline, 0 outside
+            m = Image.new("L", cut.shape[::-1]); ImageDraw.Draw(m).polygon(self.on_mask(*self.ground(*np.array(spot).T)), fill=255)
+            return np.asarray(m.filter(ImageFilter.GaussianBlur(soft))) / 255.
+        for thick, spot in cfg.get("woods_fix", []):
+            m = within(spot, 6); woods = woods * (1 - m) + thick * m
+        if cfg.get("alpine"): alpine = within(cfg["alpine"], 9)
         self.gx, self.gy, self.alpine, self.woods = gx, gy, alpine, woods
 
     def color_ground(self):   # a color for each spot on the grid
@@ -577,8 +576,8 @@ class Build:
         self.shade = shade = np.clip((shade - .35) / .6, 0, 1)
         lo, hi = np.array([150, 180, 208.]), np.array([250, 252, 253.])
         lo = lo + (hi - lo) * cfg.get("snow", 0)     # 0 to 1: how much to brighten snow in the shade
-        col = lo + (hi - lo) * shade[..., None]
-        if cfg.get("relief"):
+        if not cfg.get("relief"): col = lo + (hi - lo) * shade[..., None]
+        else:
             runs = Image.new("L", H.shape[::-1]); d = ImageDraw.Draw(runs)       # snow stays on every trail
             for t in trails.values():
                 for area, la, lo in t["parts"]:
@@ -586,7 +585,7 @@ class Build:
             col = sculpt(H, step, light, np.asarray(runs.filter(ImageFilter.GaussianBlur(6 / step))) / 255., cfg.get("rocky", 0), cfg.get("dusted", 0), cfg.get("stone"))
         self.tone, floor = cfg.get("forest", (1, 1))      # brightness of the trees, and of the snow under them
         if floor != 1:
-            bare_ = Image.fromarray(self.cut if self.woods is None else np.maximum(self.cut, (255 * (1 - self.woods)).astype("u1"))).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
+            bare_ = Image.fromarray(np.maximum(self.cut, (255 * (1 - self.woods)).astype("u1"))).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
             near = np.clip((self.allf.max() + 320 - F) / 260, 0, 1)       # distant hills stay pale
             col = col * (1 - (1 - floor) * near * (1 - np.asarray(bare_) / 255.))[..., None]
         return col
@@ -615,29 +614,35 @@ class Build:
         sky = np.linspace(0, 1, tall)[:, None, None] * 3
         img = np.array([126, 172, 208.]) + (np.array([226, 238, 245.]) - np.array([126, 172, 208.])) * np.clip(sky, 0, 1)
         img = np.repeat(img, WIDTH, 1)
-        seen = np.full((tall, WIDTH), np.nan)      # how far away the ground in each pixel is
         xs = np.arange(WIDTH); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
         b = cj.astype(int); v = cj - b
         deep = 20 if cfg.get("relief") else 8    # pixels painted for each row, to reach the next one; steep faces need more
         end = self.crest()[b] if layout else np.full(WIDTH, np.inf)      # a layout puts the top trails at the skyline
-        for i in range(H.shape[0] - 1, -1, -1):
-            shown = f0 + i * step < end
-            if not shown.any(): continue
-            h = H[i, b] * (1 - v) + H[i, b + 1] * v
-            y = (self.vtop - self.up(f0 + i * step, h)) * s
-            c = col[i, b] * (1 - v)[:, None] + col[i, b + 1] * v[:, None]
-            y = np.floor(y).astype(int)
-            for k in range(deep):
-                ok = shown & (y + k >= 0) & (y + k < tall)
-                img[y[ok] + k, xs[ok]] = c[ok]
-                seen[y[ok] + k, xs[ok]] = f0 + i * step
+        none = H.shape[0]; row = np.full((deep + tall, WIDTH), none)       # the nearest row of ground in each pixel, starting above the picture
+        for i in range(none - 1, -1, -1):
+            away = f0 + i * step
+            y = np.floor((self.vtop - self.up(away, H[i, b] * (1 - v) + H[i, b + 1] * v)) * s).astype(int) + deep
+            ok = (away < end) & (y >= 0) & (y < deep + tall)
+            row[y[ok], xs[ok]] = i
+        reach = 1
+        while reach < deep:                      # each reaches `deep` pixels down
+            more = min(reach, deep - reach); row[more:] = np.minimum(row[more:], row[:-more]); reach += more
+        row = row[deep:]; there = row < none
+        def color(first, end):
+            on = there[first:end]; at, k = row[first:end][on], np.nonzero(on)[1]
+            img[first:end][on] = col[at, b[k]] * (1 - v[k])[:, None] + col[at, b[k] + 1] * v[k][:, None]
+        bands(color, tall)
+        seen = np.where(there, f0 + row * step, np.nan)       # how far away the ground in each pixel is
         if layout:
             width, tall = layout["size"]
-            x, y = self.unbent(*np.meshgrid(np.arange(width), np.arange(tall)))
-            x, y = np.clip(x, 0, WIDTH - 1.01), np.clip(y, 0, self.HEIGHT - 1.01)
-            i, j = y.astype(int), x.astype(int); u, v = (x - j)[..., None], (y - i)[..., None]
-            img = img[i, j] * (1-u) * (1-v) + img[i, j+1] * u * (1-v) + img[i+1, j] * (1-u) * v + img[i+1, j+1] * u * v
-            seen, self.across = seen[i, j], r0 + x / s
+            plain, far, img, seen, self.across = img, seen, np.empty((tall, width, 3)), np.empty((tall, width)), np.empty((tall, width))
+            def bend(first, end):
+                x, y = self.unbent(*np.meshgrid(np.arange(width), np.arange(first, end)))
+                x, y = np.clip(x, 0, WIDTH - 1.01), np.clip(y, 0, self.HEIGHT - 1.01)
+                i, j = y.astype(int), x.astype(int); u, v = (x - j)[..., None], (y - i)[..., None]
+                img[first:end] = plain[i, j] * (1-u) * (1-v) + plain[i, j+1] * u * (1-v) + plain[i+1, j] * (1-u) * v + plain[i+1, j+1] * u * v
+                seen[first:end], self.across[first:end] = far[i, j], r0 + x / s
+            bands(bend, tall)
             sky = np.clip(np.arange(tall) / tall * 1.8, 0, 1)[:, None, None]
             img = np.where(np.isnan(seen)[..., None], np.array([126, 172, 208.]) + np.array([100, 66, 37.]) * sky, img)
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1))
@@ -647,7 +652,7 @@ class Build:
 
     def paint_roads(self):   # what lies on the ground: roads, parking, ponds
         cfg, flat, s, seen, width, tall = self.cfg, self.flat, self.s, self.seen, self.width, self.tall
-        self.open_road = None
+        self.verge = np.zeros((tall, width), bool)            # no trunks here: the roads as they show in the picture, and a little beside them
         if not flat: return
         large = self.im.resize((width * 2, tall * 2), Image.BICUBIC); d = ImageDraw.Draw(large)
         def trace(r, f):                         # with extra points, to follow the ground
@@ -680,10 +685,9 @@ class Build:
             for k, p in roads:
                 wide = max(2, round(ROADS[k] * s * 2)) + grow; d.line(p, fill=c, width=wide, joint="curve")
                 for x, y in p: d.ellipse((x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2), fill=c)     # no cracks at bends or joins
-        if cfg.get("open_roads"):                    # where roads show in the picture, to keep trees from covering them
-            road = Image.new("L", (width, tall)); d1 = ImageDraw.Draw(road)
-            for k, p in roads: d1.line([(x / 2, y / 2) for x, y in p], fill=255, width=max(1, round(ROADS[k] * s)), joint="curve")
-            self.open_road = np.asarray(road) > 0
+        verge = Image.new("L", large.size); dv = ImageDraw.Draw(verge)
+        for k, p in roads: dv.line(p, fill=255, width=max(2, round(ROADS[k] * s * 2)) + 4 * VERGE, joint="curve")
+        self.verge = np.asarray(verge)[::2, ::2] > 0
         for k, p in roads:
             if k == "secondary": d.line(p, fill=(214, 200, 140), width=1)
         for kind, r, f in flat:
@@ -707,10 +711,14 @@ class Build:
         rnd = random.Random(7)
         gap, big = cfg.get("trees", (19, 1))
         gap *= .88
-        painted, pines, road = cfg.get("painted"), self.pines, getattr(self, "open_road", None)
+        painted, pines, verge = cfg.get("painted"), self.pines, self.verge
         sprites = tree_sprites(13 * big, rnd, self.tone, painted=bool(painted))
         rng = np.random.default_rng(7)
-        stand, mix, clear = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70, 120))
+        stand, mix = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70))
+        def height(r, f):                            # as self.height, but quick for a single spot
+            i, j = min(max((f - f0) / step, 0), H.shape[0] - 1.01), min(max((r - r0) / step, 0), H.shape[1] - 1.01)
+            a, b = int(i), int(j); u, v = i - a, j - b
+            return float(H[a, b])*(1-u)*(1-v) + float(H[a+1, b])*u*(1-v) + float(H[a, b+1])*(1-u)*v + float(H[a+1, b+1])*u*v
         h0, h1 = self.height(self.allr, self.allf).min(), self.height(self.allr, self.allf).max()
         low, high = cfg.get("evergreens", (.25, .75))        # share of evergreens at the base and at the top
         back = self.allf.max() + 60
@@ -746,7 +754,7 @@ class Build:
                 row, col_ = min(tall - 1, max(0, int(v))), min(width - 1, max(0, int(u)))
                 if seen[row, col_] != seen[row, col_]: continue
                 i, j = int((seen[row, col_] - f0) * MS), int((self.across[row, col_] - r0) * MS)
-                if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j] or gone[i, j]: continue
+                if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j] or gone[i, j] or verge[row, col_]: continue
                 if rime.random() > woods[i, j] * (1 + float(alpine[i, j]) * (min(1.5, max(.12, 3.4 * clump[i, j] - .75)) - 1)): continue
                 tree, fx, fy = rime.choice(sprites["fir", rime.randrange(1, 4)]); e = float(alpine[i, j])
                 k = (1 - .68 * e) * rime.uniform(.8, 1.2); w_ = k * (1 + .45 * e)
@@ -764,11 +772,11 @@ class Build:
             if alpine is not None and x is not None and 0 <= i < cut.shape[0] and 0 <= j < cut.shape[1] and alpine[i, j] > .25:
                 scrub_tree(a, c, x, y); continue
             if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
-            if woods is not None and rnd.random() > woods[i, j] * (.45 if thin[i, j] else 1): continue
-            elif woods is None and rnd.random() < (.72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
             if x is None: x, y = map(float, self.screen(a, c))
+            if verge[min(tall - 1, max(0, int(y))), min(width - 1, max(0, int(x)))]: continue
+            if rnd.random() > woods[i, j] * (.45 if thin[i, j] else 1): continue
             sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
-            up_hill = min(1, max(0, (float(self.height(a, c)) - h0) / (h1 - h0)))
+            up_hill = min(1, max(0, (height(a, c) - h0) / (h1 - h0)))
             z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
             if rnd.random() < (c - back) / 260 and not layout: kind = "far"
             elif up_hill > cfg.get("firs", 2) or mix[i, j] * .6 + rnd.random() * .4 < low + (high - low) * up_hill: kind = "fir"
@@ -781,7 +789,6 @@ class Build:
                 else: kind = (("rust", "gold"), ("mauve", "plum"), ("frost", "ice"))[band][int(mix[i, j] * .5 + rnd.random() * .5 > .5)]
             n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
             sprite, fx, fy = rnd.choice(sprites[kind, n])
-            if road is not None and road[max(0, round(y - fy * .75)):max(0, round(y)) + 2, max(0, round(x) - 3):max(0, round(x) + 4)].any(): continue
             if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
 
     def guessing(self):   # for Ski-o-Guessr: where its photos were taken, and the real place behind each spot on the map
