@@ -122,4 +122,5 @@ the photo's compass is late too. Mark the rows `moved`, leave out any you can't 
 label gives nothing away, such as a photographer's name, take the mark off by hand. Running the script again keeps your edits.
 
 **Google's rules.** Never show Street View on the same screen as our map, which is why the photo and the map take turns, and don't
-cover Google's logo or links.
+cover Google's logo or the links along the bottom. The one exception, which the user chose knowing the risk to the key: `style.css` cuts off
+the top 100 px of the photo, as OpenGuessr does, because the label and the "View on Google Maps" link there give the place away.

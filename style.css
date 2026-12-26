@@ -108,8 +108,9 @@ button, input, select { font: inherit; color: inherit; }
 :is([data-screen=photo], [data-screen=pin]) #guessBar { display: flex; }
 #guessTitle { font-size: 24px; line-height: 1.1; } #guessStatus { color: #b4ccd2; }
 #guessBar .primary { background: var(--flag); font-weight: 600; } #guessBar .primary:not(:disabled):hover { background: #b93421; }
-#photo { position: fixed; inset: 0; background: #0c1a1d; visibility: hidden; } :is([data-screen=photo], [data-screen=mystery]) #photo { visibility: visible; }
-#photo iframe { display: block; width: 100%; height: 100%; border: 0; }
+#photo { position: fixed; inset: 0; background: #0c1a1d; visibility: hidden; overflow: hidden; } :is([data-screen=photo], [data-screen=mystery]) #photo { visibility: visible; }
+/* the top is cut off, as OpenGuessr does, because the photo's label and its link to Google Maps give the place away */
+#photo iframe { display: block; width: 100%; height: calc(100% + 100px); margin-top: -100px; border: 0; }
 :is([data-screen=photo], [data-screen=mystery]) :is(#map, #over, #glTrails, #glNames, .names, #pins, #credit, #trails, #lifts) { visibility: hidden !important; }
 [data-screen=pin] #map:not(.drag) { cursor: crosshair; }
 #pins { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
