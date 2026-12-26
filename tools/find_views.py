@@ -22,6 +22,8 @@ APART, SUMMER = 50, 150        # metres between photos, and how far a summer one
 WINTER = {"12", "01", "02", "03", "04"}
 FEWEST = 5                     # one round of the game
 SKIP = {"CAoSHENJQUJJaEFTRi1Gc3hibWNRVExuZXowV3cwSUU."}   # a hotel room at Smugglers' Notch
+LATE = {"alta": "Ken Draper"}  # his positions run about half a minute behind his pictures, so up to 400 m uphill. The rows marked
+                               # "moved" were put right by hand: they're kept, and no more of his photos are added
 
 
 def runs(b):   # points every few metres along each run: across, away, and the way down
@@ -71,12 +73,15 @@ def find(mid, key, ask=ask):
     if failed > len(got) / 50: sys.exit(f"{mid}: Google failed on {failed} of {len(got)} places. Try again later.")
     photos = {g["pano_id"]: g for g in got if g["status"] == "OK"}
     google = {p: g for p, g in photos.items() if re.fullmatch(r"\W*(\d{4} )?Google", g.get("copyright", ""))}
+    file = ROOT / "tools" / "views" / f"{mid}.json"
+    old = json.loads(file.read_text("utf8")) if file.exists() else []
+    moved = [v for v in old if v.get("moved")]
     winter, summer, others = [], [], []
     for pano, g in photos.items():
         spot = np.array(b.ground(g["location"]["lat"], g["location"]["lng"]))
         d = np.hypot(*(line - spot).T); k = int(d.argmin())
         cold = g.get("date", "")[5:7] in WINTER
-        if d[k] > OFF or pano in SKIP: continue
+        if d[k] > OFF or pano in SKIP or (mid in LATE and LATE[mid] in g.get("copyright", "")): continue
         if pano in google: (winter if cold else summer).append((float(d[k]), pano, k))
         else: others.append((not cold, float(d[k]), pano, k))
     winter.sort(); summer.sort()                 # the closest to the run first
@@ -86,18 +91,17 @@ def find(mid, key, ask=ask):
     chosen += [open_[i] for i in thin([line[k] for *_, k in open_], APART)[0]]
     own = len(chosen)
     if own < FEWEST:                             # other people's can be taken down, and their labels can name the place
-        others.sort(); chosen += [others[i][1:] for i in thin([line[k] for *_, k in others], APART, [line[k] for *_, k in chosen])[0]]
-    print(f"{mid}: {len(first)} places, {len(photos)} photos, {len(google)} Google's own, {len(winter)} in winter by a run; kept {len(keep)} winter and {own - len(keep)} summer, {len(chosen) - own} by other people" + (f" ({failed} places failed)" if failed else ""), flush=True)
-    file = ROOT / "tools" / "views" / f"{mid}.json"
-    if len(chosen) < FEWEST: print(f"  too few for a round{', so the old list stays' if file.exists() else ''}"); return
-    named = {v["pano"]: v.get("named", False) for v in json.loads(file.read_text("utf8"))} if file.exists() else {}   # keeps edits made by hand
-    snowy, rows = {p for _, p, _ in winter}, []
-    for _, pano, k in sorted(chosen, key=lambda c: c[1]):
+        others.sort(); chosen += [others[i][1:] for i in thin([line[k] for *_, k in others], APART, [line[k] for *_, k in chosen] + [np.array(b.ground(v["lat"], v["lon"])) for v in moved])[0]]
+    print(f"{mid}: {len(first)} places, {len(photos)} photos, {len(google)} Google's own, {len(winter)} in winter by a run; kept {len(keep)} winter and {own - len(keep)} summer, {len(chosen) - own} by other people" + (f", and {len(moved)} moved by hand" if moved else "") + (f" ({failed} places failed)" if failed else ""), flush=True)
+    if len(chosen) + len(moved) < FEWEST: print(f"  too few for a round{', so the old list stays' if file.exists() else ''}"); return
+    named = {v["pano"]: v.get("named", False) for v in old}   # keeps edits made by hand
+    snowy, rows = {p for _, p, _ in winter}, [(v["pano"], json.dumps(v)) for v in moved]
+    for _, pano, k in chosen:
         la, lo = b.unground(r[k], f[k])
-        rows.append(json.dumps({"pano": pano, "lat": round(float(la), 6), "lon": round(float(lo), 6), "heading": int(way[k]),
-                                **({"named": True} if named.get(pano, pano not in snowy) else {})}))
+        rows.append((pano, json.dumps({"pano": pano, "lat": round(float(la), 6), "lon": round(float(lo), 6), "heading": int(way[k]),
+                                **({"named": True} if named.get(pano, pano not in snowy) else {})})))
     file.parent.mkdir(exist_ok=True)
-    file.write_text("[\n  " + ",\n  ".join(rows) + "\n]\n", "utf8", newline="\n")
+    file.write_text("[\n  " + ",\n  ".join(row for _, row in sorted(rows)) + "\n]\n", "utf8", newline="\n")
 
 
 if __name__ == "__main__":
