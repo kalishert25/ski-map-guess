@@ -30,6 +30,7 @@ from terrain import blur, patches, sculpt, steepness
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
 WIDTH, MARGIN = 2800, 330
 MS = 1 / 3.0                   # tree masks: pixels to a metre
+VERGE = 3                      # pixels beside a road where no tree stands; the tops of those beyond may lean over it
 BEHIND = 35                    # metres of ground shown past the crest
 LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "hard",
          "expert": "expert", "freeride": "park"}
@@ -448,7 +449,7 @@ class Build:
                     # no scraps, but a short piece that joins other roads stays: OSM splits roads at bridges
                     tied = [j for j, k, n in zip(joined, (0, -1), (0, len(r) - 1)) if some[k] == n]
                     if keep[some[0]] and len(some) > 1 and (every[some[-1]] - every[some[0]] > 40 or tied and all(tied)):
-                        flat.append((road, r[some], f[some])); self.clear(r[some], f[some], {"motorway": 26, "secondary": 26, "tertiary": 22}.get(road, 18))
+                        flat.append((road, r[some], f[some]))
             elif not (r.min() > r0 + 20 and r.max() < r1 - 20 and f.min() > f0 + 20 and f.max() < f1 - 20):
                 continue
             elif "building" in t:
@@ -647,7 +648,7 @@ class Build:
 
     def paint_roads(self):   # what lies on the ground: roads, parking, ponds
         cfg, flat, s, seen, width, tall = self.cfg, self.flat, self.s, self.seen, self.width, self.tall
-        self.open_road = None
+        self.verge = np.zeros((tall, width), bool)            # no trunks here: the roads as they show in the picture, and a little beside them
         if not flat: return
         large = self.im.resize((width * 2, tall * 2), Image.BICUBIC); d = ImageDraw.Draw(large)
         def trace(r, f):                         # with extra points, to follow the ground
@@ -680,10 +681,9 @@ class Build:
             for k, p in roads:
                 wide = max(2, round(ROADS[k] * s * 2)) + grow; d.line(p, fill=c, width=wide, joint="curve")
                 for x, y in p: d.ellipse((x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2), fill=c)     # no cracks at bends or joins
-        if cfg.get("open_roads"):                    # where roads show in the picture, to keep trees from covering them
-            road = Image.new("L", (width, tall)); d1 = ImageDraw.Draw(road)
-            for k, p in roads: d1.line([(x / 2, y / 2) for x, y in p], fill=255, width=max(1, round(ROADS[k] * s)), joint="curve")
-            self.open_road = np.asarray(road) > 0
+        verge = Image.new("L", large.size); dv = ImageDraw.Draw(verge)
+        for k, p in roads: dv.line(p, fill=255, width=max(2, round(ROADS[k] * s * 2)) + 4 * VERGE, joint="curve")
+        self.verge = np.asarray(verge)[::2, ::2] > 0
         for k, p in roads:
             if k == "secondary": d.line(p, fill=(214, 200, 140), width=1)
         for kind, r, f in flat:
@@ -707,7 +707,7 @@ class Build:
         rnd = random.Random(7)
         gap, big = cfg.get("trees", (19, 1))
         gap *= .88
-        painted, pines, road = cfg.get("painted"), self.pines, getattr(self, "open_road", None)
+        painted, pines, verge = cfg.get("painted"), self.pines, self.verge
         sprites = tree_sprites(13 * big, rnd, self.tone, painted=bool(painted))
         rng = np.random.default_rng(7)
         stand, mix, clear = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70, 120))
@@ -746,7 +746,7 @@ class Build:
                 row, col_ = min(tall - 1, max(0, int(v))), min(width - 1, max(0, int(u)))
                 if seen[row, col_] != seen[row, col_]: continue
                 i, j = int((seen[row, col_] - f0) * MS), int((self.across[row, col_] - r0) * MS)
-                if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j] or gone[i, j]: continue
+                if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j] or gone[i, j] or verge[row, col_]: continue
                 if rime.random() > woods[i, j] * (1 + float(alpine[i, j]) * (min(1.5, max(.12, 3.4 * clump[i, j] - .75)) - 1)): continue
                 tree, fx, fy = rime.choice(sprites["fir", rime.randrange(1, 4)]); e = float(alpine[i, j])
                 k = (1 - .68 * e) * rime.uniform(.8, 1.2); w_ = k * (1 + .45 * e)
@@ -764,9 +764,10 @@ class Build:
             if alpine is not None and x is not None and 0 <= i < cut.shape[0] and 0 <= j < cut.shape[1] and alpine[i, j] > .25:
                 scrub_tree(a, c, x, y); continue
             if not (0 <= i < cut.shape[0] and 0 <= j < cut.shape[1]) or cut[i, j]: continue
+            if x is None: x, y = map(float, self.screen(a, c))
+            if verge[min(tall - 1, max(0, int(y))), min(width - 1, max(0, int(x)))]: continue
             if woods is not None and rnd.random() > woods[i, j] * (.45 if thin[i, j] else 1): continue
             elif woods is None and rnd.random() < (.72 if thin[i, j] else .45 if clear[i, j] < .10 else .06): continue
-            if x is None: x, y = map(float, self.screen(a, c))
             sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
             up_hill = min(1, max(0, (float(self.height(a, c)) - h0) / (h1 - h0)))
             z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
@@ -781,7 +782,6 @@ class Build:
                 else: kind = (("rust", "gold"), ("mauve", "plum"), ("frost", "ice"))[band][int(mix[i, j] * .5 + rnd.random() * .5 > .5)]
             n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
             sprite, fx, fy = rnd.choice(sprites[kind, n])
-            if road is not None and road[max(0, round(y - fy * .75)):max(0, round(y)) + 2, max(0, round(x) - 3):max(0, round(x) + 4)].any(): continue
             if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
 
     def guessing(self):   # for Ski-o-Guessr: where its photos were taken, and the real place behind each spot on the map
