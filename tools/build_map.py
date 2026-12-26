@@ -764,12 +764,21 @@ class Build:
                 u[ok], v[ok] = x[land][ok] - (moved - plain)[0], y[land][ok] - (moved - plain)[1]
             a, c = behind(u, v); ok = ~np.isnan(c); at = np.flatnonzero(land)[ok]
             r[at], f[at] = a[ok], c[ok]
-        views = []
+        wide = int(self.width // gap + (self.width % gap > 0) + 1)
+        def found(x, y):                         # the ground the game finds there, from the four grid points around it
+            i, j = int(x // gap), int(y // gap); u, v = x / gap - i, y / gap - j
+            p = np.array([j * wide + i, j * wide + i + 1, (j + 1) * wide + i, (j + 1) * wide + i + 1])
+            w = np.array([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v]) * ~np.isnan(f[p])
+            return (np.nan_to_num(r[p]) @ w / w.sum(), np.nan_to_num(f[p]) @ w / w.sum()) if w.sum() else (np.inf, np.inf)
+        views, hidden = [], 0
         for v in json.loads(file.read_text("utf8")):
             a, c = self.ground(np.array([v["lat"]]), np.array([v["lon"]])); px, py = self.place(a, c)
+            g = found(px[0], py[0])
+            if math.hypot(g[0] - a[0], g[1] - c[0]) > 60: hidden += 1; continue      # behind a ridge: the right spot would score badly
             views.append({"pano": v["pano"], "near": [v["lat"], v["lon"]], "heading": v["heading"],
                           "at": [round(float(px[0]), 1), round(float(py[0]), 1)], "ground": [round(float(a[0])), round(float(c[0]))]})
-        return {"views": views, "ground": {"gap": gap, "wide": int(self.width // gap + (self.width % gap > 0) + 1),
+        print(f"photos: {len(views)}" + (f", left out {hidden} behind a ridge" if hidden else ""))
+        return {"views": views, "ground": {"gap": gap, "wide": wide,
                 "across": [None if np.isnan(d) else round(float(a)) for a, d in zip(r, f)],
                 "away": [None if np.isnan(d) else round(float(d)) for d in f],
                 "size": round(math.hypot(np.ptp(self.allr), np.ptp(self.allf)))}}

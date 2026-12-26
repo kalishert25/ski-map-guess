@@ -87,6 +87,8 @@ A mountain is in Ski-o-Guessr when `tools/views/<id>.json` lists at least 5 Stre
 `heading` (the compass direction to face, usually downhill). The build places them on the map and adds a grid of real ground
 positions, which the game uses to score guesses by true distance.
 
-To find photos, open `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=N` for points on the runs. The
-address then shows the photo's id after `!1s`. Keep a photo only if it is within about 20 m of the point, shows snow, and is Google's
-own: ids starting with `CIAB` are from contributors, and the embedded viewer can't show them.
+`python tools/find_views.py <id>` makes the list, then build the mountain again. It looks along every run for Google's own photos
+and keeps one about every 50 m, using summer ones only where there's none in winter, and other people's only on a mountain without
+enough of Google's: those can be taken down, and their labels can give the place away. It needs a
+private key in `lookup-key.txt`, which only the user can create, limited to the Street View Static API. Look at a sample of the
+photos afterwards: a winter date doesn't promise snow.

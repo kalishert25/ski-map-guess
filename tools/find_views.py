@@ -1,0 +1,105 @@
+"""Finds the Street View photos for Ski-o-Guessr and lists them in tools/views/<id>.json.
+
+    python tools/find_views.py loveland stowe
+    python tools/find_views.py                  every mountain
+
+Asks Google which photo is nearest to points all along the runs. Build the mountain again afterwards.
+Needs lookup-key.txt in the project folder: a Google key limited to the Street View Static API. Keep it private.
+Only the free lookup is used, never the paid pictures. Google's terms let us keep a photo's id, but not its position or
+date, so what's saved is the nearest point on our own trail.
+"""
+import json, math, re, sys, time, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from build_map import Build, finer
+from mountains import MOUNTAINS
+from sources import ROOT, Dem
+
+LOOKUP = "https://maps.googleapis.com/maps/api/streetview/metadata"
+STEP, REACH = 20, 25           # metres between lookups along a run, and how far from each to look
+OFF = 15                       # a photo further than this from the run was taken somewhere else
+APART, SUMMER = 50, 150        # metres between photos, and how far a summer one must be from any in winter
+WINTER = {"12", "01", "02", "03", "04"}
+FEWEST = 5                     # one round of the game
+SKIP = {"CAoSHENJQUJJaEFTRi1Gc3hibWNRVExuZXowV3cwSUU."}   # a hotel room at Smugglers' Notch
+
+
+def runs(b):   # points every few metres along each run: across, away, and the way down
+    dem, r, f, way = Dem(), [], [], []
+    for t in b.trails.values():
+        if t["estimated"]: continue              # not sure enough where it is
+        for area, la, lo in t["parts"]:
+            if area or len(la) < 2: continue
+            a, c = finer(*b.ground(la, lo), 5)
+            if len(a) < 5: continue
+            h = dem.at(*b.unground(a, c))
+            i = np.arange(len(a)); up, down = np.maximum(i - 6, 0), np.minimum(i + 6, len(a) - 1)
+            turn = np.where(h[down] <= h[up], 1, -1)
+            r.append(a); f.append(c)
+            way.append((np.degrees(np.arctan2(turn * (a[down] - a[up]), turn * (c[down] - c[up]))) + b.cfg["bearing"]) % 360)
+    return np.concatenate(r), np.concatenate(f), np.concatenate(way)
+
+
+def ask(lat, lon, key):
+    url = LOOKUP + "?" + urllib.parse.urlencode({"location": f"{lat:.6f},{lon:.6f}", "radius": REACH, "source": "outdoor", "key": key})
+    for wait in (1, 3, 8, None):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as reply: got = json.load(reply)
+        except (urllib.error.URLError, TimeoutError, ValueError):        # never print the error: it can hold the key
+            got = {"status": "no answer"}
+        if got["status"] in ("OK", "ZERO_RESULTS", "NOT_FOUND"): return got
+        if got["status"] == "REQUEST_DENIED": sys.exit("Google refused the key: " + got.get("error_message", "").replace(key, "(key)"))
+        if wait is None and got["status"] == "UNKNOWN_ERROR": return got            # a few places always give this
+        if wait is None: sys.exit(f"Google stopped answering ({got['status']}). Try again later.")
+        time.sleep(wait)
+
+
+def thin(xy, gap, taken=()):   # which to keep so that none are closer than this
+    keep, spots = [], list(taken)
+    for i, p in enumerate(xy):
+        if not spots or np.hypot(*(np.array(spots) - p).T).min() >= gap: keep.append(i); spots.append(p)
+    return keep, spots
+
+
+def find(mid, key, ask=ask):
+    b = Build(mid); b.read_trails()
+    r, f, way = runs(b); line = np.c_[r, f]
+    first, _ = thin(line, STEP)                  # runs share stretches: ask about each place once
+    lat, lon = b.unground(r[first], f[first])
+    with ThreadPoolExecutor(12) as pool: got = list(pool.map(lambda p: ask(*p, key), zip(lat, lon)))
+    failed = sum(g["status"] == "UNKNOWN_ERROR" for g in got)
+    if failed > len(got) / 50: sys.exit(f"{mid}: Google failed on {failed} of {len(got)} places. Try again later.")
+    photos = {g["pano_id"]: g for g in got if g["status"] == "OK"}
+    google = {p: g for p, g in photos.items() if re.fullmatch(r"\W*(\d{4} )?Google", g.get("copyright", ""))}
+    winter, summer, others = [], [], []
+    for pano, g in photos.items():
+        spot = np.array(b.ground(g["location"]["lat"], g["location"]["lng"]))
+        d = np.hypot(*(line - spot).T); k = int(d.argmin())
+        cold = g.get("date", "")[5:7] in WINTER
+        if d[k] > OFF or pano in SKIP: continue
+        if pano in google: (winter if cold else summer).append((float(d[k]), pano, k))
+        else: others.append((not cold, float(d[k]), pano, k))
+    winter.sort(); summer.sort()                 # the closest to the run first
+    keep, spots = thin([line[k] for *_, k in winter], APART)
+    chosen = [winter[i] for i in keep]
+    open_ = [s for s in summer if not spots or np.hypot(*(np.array(spots) - line[s[2]]).T).min() >= SUMMER]
+    chosen += [open_[i] for i in thin([line[k] for *_, k in open_], APART)[0]]
+    own = len(chosen)
+    if own < FEWEST:                             # other people's can be taken down, and their labels can name the place
+        others.sort(); chosen += [others[i][1:] for i in thin([line[k] for *_, k in others], APART, [line[k] for *_, k in chosen])[0]]
+    print(f"{mid}: {len(first)} places, {len(photos)} photos, {len(google)} Google's own, {len(winter)} in winter by a run; kept {len(keep)} winter and {own - len(keep)} summer, {len(chosen) - own} by other people" + (f" ({failed} places failed)" if failed else ""), flush=True)
+    file = ROOT / "tools" / "views" / f"{mid}.json"
+    if len(chosen) < FEWEST: print(f"  too few for a round{', so the old list stays' if file.exists() else ''}"); return
+    rows = []
+    for _, pano, k in sorted(chosen, key=lambda c: c[1]):
+        la, lo = b.unground(r[k], f[k])
+        rows.append(json.dumps({"pano": pano, "lat": round(float(la), 6), "lon": round(float(lo), 6), "heading": int(way[k])}))
+    file.parent.mkdir(exist_ok=True)
+    file.write_text("[\n  " + ",\n  ".join(rows) + "\n]\n", "utf8", newline="\n")
+
+
+if __name__ == "__main__":
+    file = ROOT / "lookup-key.txt"
+    key = file.read_text("utf-8-sig").strip() if file.exists() else ""
+    if not key: sys.exit("Put a Google key for the Street View Static API in lookup-key.txt first.")
+    for mid in sys.argv[1:] or MOUNTAINS: find(mid, key)
