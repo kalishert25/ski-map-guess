@@ -201,8 +201,19 @@ class Build:
         if cfg.get("relief"): dem, step = Laser(dem), 2.0            # fine enough that chutes and ribs are really there
         R, F = np.meshgrid(np.arange(r0, r1, step), np.arange(f0, f1, step))
         H = blur(dem.at(*self.unground(R, F)), 1 if cfg.get("relief") else int(12 / step))
+        if cfg.get("near_side"): H = self.lower_near_side(R, F, H)
         self.allr, self.allf, self.r0, self.r1, self.f0, self.f1 = allr, allf, r0, r1, f0, f1
         self.s, self.step, self.F, self.H = s, step, F, H            # s: pixels to a metre
+
+    def lower_near_side(self, R, F, H):          # presses down the hill on the viewer's side of a valley, so it doesn't hide the base
+        much, line = self.cfg["near_side"]
+        r, f = self.ground(*np.array(line).T); order = np.argsort(r); r, f = r[order], f[order]
+        across = R[0]; edge = np.interp(across, r, f)                    # where the valley floor ends, in each column
+        i = np.clip(((edge - F[0, 0]) / (F[1, 0] - F[0, 0])).astype(int), 0, len(H) - 1)
+        n = int(120 / (across[1] - across[0])) | 1
+        floor = np.convolve(np.pad(H[i, np.arange(len(across))], n // 2, "edge"), np.ones(n) / n, "valid")
+        on = np.clip((edge - F) / 60, 0, 1) * np.clip(1 - np.maximum(r[0] - across, across - r[-1]) / 500, 0, 1)      # eased in
+        return H - on * (1 - much) * np.maximum(H - floor, 0)
 
     def bend_picture(self, to_crest=False):
         cfg, allr, allf, s, step, F, H = self.cfg, self.allr, self.allf, self.s, self.step, self.F, self.H
@@ -567,7 +578,7 @@ class Build:
             for t in trails.values():
                 for area, la, lo in t["parts"]:
                     if not area: d.line([(float((a - r0) / step), float((c - f0) / step)) for a, c in zip(*self.ground(la, lo))], fill=255, width=round(16 / step), joint="curve")
-            col = sculpt(H, step, light, np.asarray(runs.filter(ImageFilter.GaussianBlur(6 / step))) / 255., cfg.get("rocky", 0), cfg.get("dusted", 0))
+            col = sculpt(H, step, light, np.asarray(runs.filter(ImageFilter.GaussianBlur(6 / step))) / 255., cfg.get("rocky", 0), cfg.get("dusted", 0), cfg.get("stone"))
         self.tone, floor = cfg.get("forest", (1, 1))      # brightness of the trees, and of the snow under them
         if floor != 1:
             bare_ = Image.fromarray(self.cut if self.woods is None else np.maximum(self.cut, (255 * (1 - self.woods)).astype("u1"))).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
@@ -638,6 +649,13 @@ class Build:
             t = np.union1d(np.linspace(0, u[-1], max(2, int(u[-1] / 15))), u)
             x, y = self.screen(np.interp(t, u, r), np.interp(t, u, f))
             return [(float(a) * 2, float(c) * 2) for a, c in zip(x, y)]
+        def in_sight(r, f):                      # the pieces of a road that no nearer hill hides
+            if not cfg.get("near_side"): return [(r, f)]      # finished mountains keep the picture they have
+            whole = [(r, f)]; r, f = finer(r, f, 5); x, y = self.screen(r, f)
+            j, i = np.clip(x, 0, width - 1).astype(int), np.clip(y, 0, tall - 1).astype(int)
+            ok = ~(seen[i, j] < f - 60)
+            if ok.all(): return whole
+            return [(r[k], f[k]) for k in np.split(np.arange(len(r)), np.flatnonzero(np.diff(ok.astype(int))) + 1) if ok[k[0]] and len(k) > 1]
         order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "tertiary": 4, "secondary": 5, "motorway": 6}
         flat.sort(key=lambda z: order[z[0]])
         for kind, r, f in flat:
@@ -646,7 +664,10 @@ class Build:
                 d.polygon(p, fill=(176, 206, 224)); d.line(p, fill=(238, 245, 249), width=4)
             elif kind == "parking":
                 d.polygon(p, fill=(158, 166, 174)); d.line(p, fill=(240, 245, 249), width=4)
-        roads = [(k, trace(r, f)) for k, r, f in flat if k in ROADS]
+        roads = [(k, trace(*piece)) for k, r, f in flat if k in ROADS for piece in in_sight(r, f)]
+        drawn, whole = (sum(np.hypot(np.diff(r), np.diff(f)).sum() for r, f in some) for some in (
+            [piece for k, r, f in flat if k in ROADS for piece in in_sight(r, f)], [(r, f) for k, r, f in flat if k in ROADS]))
+        if whole - drawn > 30: print(f"roads: {whole - drawn:.0f} m of {whole:.0f} m hidden behind nearer hills")
         for grow, c in ((5, (240, 245, 249)), (0, (134, 142, 150))):         # snowbanks first
             if not grow:                         # traced lots open onto the road they touch, with no snowbank between
                 for lot in cfg.get("parking", []): d.polygon(trace(*self.ground(*np.array([*lot, lot[0]]).T)), fill=(158, 166, 174))

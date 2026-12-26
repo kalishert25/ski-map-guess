@@ -154,4 +154,19 @@ window.FAMOUS_TRAILS = {
     'Roulette': 'Look at the other runs off Lift 6: Blackjack, Keno, Royal Flush, Dealer’s Choice. They’re all named after gambling.', // the resort's map
     'Apollo': 'Apollo was the space program that landed people on the Moon. The run beside it is Mercury, the name of the one that first sent Americans into space.', // en.wikipedia.org/wiki/Project_Mercury, Apollo_program
   },
+  alta: {
+    "Alf's High Rustler": 'It’s named for Alf Engen, the ski jumper who helped start Alta and taught here for decades. It was just High Rustler until the 1980s. People say he used to ski it straight down with no turns.', // skiutah.com, The Icons Behind Some of Utah's Ski Trail Names; skiutah.com, Alan Engen interview
+    "Eddie's High Nowhere": 'Eddie Morris was a ski instructor here. When people saw him hiking up and asked where he was going, he said “Nowhere.”', // alta.com, The 8 Steepest Ski Runs at Alta
+    'Collins Face': 'It’s named for Charles Collins, a miner in Alta’s silver days. The first lift here was named for him too. It was built partly out of old mine trolley parts and opened in January 1939, for 25 cents a ride.', // engenmuseum.org, Utah Ski History FAQs; alta.com timeline
+    'Patsey Marley': 'Patsey was Patrick Marley, an Irish miner and prize fighter who came to Alta in 1870. Later, people got the story mixed up and said Patsey was a woman.', // Utah Historical Quarterly 68:2 (2000), Charles Keller; summitpost.org/patsy-marley
+    'Cecret Saddle': 'You say it like “secret.” It’s spelled that way after Cecret Lake, just below. The story is that miners here weren’t great at spelling, and the mistake stuck.', // saltlakemagazine.com/cecret-lake-little-cottonwood-canyon; en.wikipedia.org/wiki/Cecret_Lake
+    'Gunsight': 'It follows a crack in the rock. Miners cared about cracks like this one, because that’s where the silver was.', // altahistory.org/gunsight
+    'Baldy Chutes': 'The biggest one, Main Chute, lines up with Gunsight on the other side of the ridge. The same crack in the mountain made them both.', // altahistory.org/the-main-chute; alta.com, The 8 Steepest Ski Runs at Alta
+    "Devil's Castle": 'A few thousand years ago, the front of this cliff fell off in a huge landslide. You can still find its boulders in the woods below.', // altahistory.org/devils-castle
+    "Fred's Slot": 'A lift called Germania went up here until 1974. Then it was moved over to where the top half of Collins runs now.', // alta.com/about/timeline
+    "Aggie's Alley": 'In 1940 Alta tried out a strange lift here called the Barge. It was gone a year later.', // alta.com/about/timeline
+    'Ballroom': 'A glacier made this bowl. Ice sat here for thousands of years, under the cliffs of Mount Baldy.', // altahistory.org/ballroom
+    "Eagle's Nest": 'Miners cut down the trees here in the late 1800s to build houses and hold up their tunnels. The ones you see now all grew back since.', // alta.com, The 8 Steepest Ski Runs at Alta
+    'EBT to Collins': 'EBT stands for East Baldy Traverse. It opened in 1992, and it takes you from the top of Sugarloaf over to the top of Collins.', // alta.com/about/timeline
+  },
 };

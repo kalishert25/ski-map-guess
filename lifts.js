@@ -163,4 +163,15 @@ window.LIFTS = {
     'Lift 9': ['Quad', 1998, 'Poma', 4742, 1255, 10.5, 'It climbs to 12,700 feet, right on the Continental Divide. Loveland says it was the highest chairlift in the world when it opened.'], // skiloveland.com/history
     'Ptarmigan Lift': ['Triple', 2015, 'Leitner-Poma', 3085, 764, 6.2, 'A ptarmigan is a bird that turns white in winter. In 1991 a couple got married at the cabin at the top on Valentine\u2019s Day, and that grew into a huge group wedding every year.'], // en.wikipedia.org/wiki/Ptarmigan; coloradosun.com, 2025-02-14
   },
+  alta: {
+    'Collins': ['High-speed quad', 2004, 'Doppelmayr CTEC', 6296, 1840, 6.3, 'It\u2019s really two lifts joined in the middle, where it turns a corner and your chair just keeps going. The first Collins, from 1939, was the first chairlift in Utah.'], // both stages added up; liftblog.com, Lift Profile: Collins; alta.com/about/timeline
+    'Sugarloaf': ['High-speed quad', 2001, 'Garaventa CTEC', 5042, 1371, 5, 'This is the fourth Sugarloaf lift since 1967. When it opened, the old three-seat chairs were moved over to Supreme.'], // liftblog.com/alta-ski-area-ut; alta.com/about/timeline
+    'Supreme': ['High-speed quad', 2017, 'Leitner-Poma', 5094, 1224, 5.1, 'It was built with a bend in the middle, which made the ride bumpy and wore out the metal. In 2025 they moved the towers and made it straight.'], // alta.com/stories/supreme-realignment
+    'Sunnyside': ['High-speed six-seater', 2022, 'Leitner-Poma', 4719, 799, 4.7, 'It was meant to be ready for the start of the 2022-23 season, but it didn\u2019t open until January 21. That winter turned out to be the snowiest Alta ever measured, with 903 inches.'], // alta.com/about/timeline; alta.com/stories/903-inches
+    'Wildcat': ['Double', 1980, 'Yan', 4268, 1226, 8.5, 'It\u2019s the only two-seat chairlift left at Alta. The first Wildcat opened in 1959, and you could get off halfway up until 1991.'], // alta.com/about/timeline; the resort's map
+    'Transfer Tow': ['Surface tow', 1992, 'Yan', 2482, 108, 3, 'It pulls you along the bottom of the valley, almost flat, so you can ski from one base area to the other. It goes past an old jump hill where people had contests on regular downhill skis.'], // alta.com/about/timeline; skiutah.com, Alan Engen interview
+    'Lodge Tow': ['Rope tow', null, null, null, null, null, 'It pulls people back up to Alta Lodge, the first hotel for skiers here. A railroad gave $25,000 to help build the lodge, and it opened in 1940.'], // alta.com/about/timeline; altalodge.com/alta-lodge-history
+    'Rustler Lift': ['Triple', 1999, 'Garaventa CTEC', 475, 85, 1.6, 'It takes people up from the slopes to their lodge. Nobody works at the top. They watch it on a camera instead.'], // liftblog.com/alta-ski-area-ut
+    'Snowpine Lift': ['Quad', 2018, 'Skytrac', 487, 85, 1.6, 'It goes up to the Snowpine Lodge, which started in 1938 as a stone shelter where skiers could warm up. It was later rebuilt with pieces of a general store from the mining days.'], // engenmuseum.org, Utah Ski History FAQs; alta.com/about/timeline
+  },
 };

@@ -79,11 +79,12 @@ def cloud(rng, X, Y, wide, tall, slant=0.):
     return g[i, j] * (1-u) * (1-v) + g[i, j+1] * u * (1-v) + g[i+1, j] * (1-u) * v + g[i+1, j+1] * u * v
 
 
-def sculpt(H, step, light, runs, rocky=0, dusted=0):
+def sculpt(H, step, light, runs, rocky=0, dusted=0, stone=None):
     """Colors bare ground by its real shape, from fine laser heights: rock where it's steep, snow lying in the hollows between ribs, lit
     from one side with the shadows that ridges and ribs throw. `runs` is 1 along the trails, which stay snow; `rocky` is how many degrees less steep
     ground can be and still show rock, and `dusted` (0 to 1)
-    is how much snow lies over the rock, leaving lighter, broken bits. Gives a color for each spot."""
+    is how much snow lies over the rock, leaving lighter, broken bits. `stone` is the rock's color in the shade and in the sun, if it isn't
+    blue-gray. Gives a color for each spot."""
     soft = lambda a, m: blur(a, max(1, round(m / step)))
     ease = lambda a, lo, hi: (lambda k: k * k * (3 - 2 * k))(np.clip((a - lo) / (hi - lo), 0, 1))
     gy, gx = np.gradient(H, step); steep = np.degrees(np.arctan(np.hypot(gx, gy))); up_ = np.sqrt(gx**2 + gy**2 + 1)
@@ -111,7 +112,10 @@ def sculpt(H, step, light, runs, rocky=0, dusted=0):
                     np.array([190, 210, 232.]) + (np.array([253, 254, 254.]) - np.array([190, 210, 232.])) * (snow * 2 - 1))
     streak = .6 * noise(3.2, 3.2) + .4 * noise(7, 7)              # cracks and faces too small for the laser
     lit = np.clip(-.10 + .42 * sun + .50 * side ** 1.6 + .30 * tilt + (streak - .5) * .55, 0, 1)[..., None]
-    stone = np.array([22, 35, 70.]) * (1 - lit) + np.array([138, 152, 182.]) * lit
+    if stone:                                                    # beds and patches of it are rustier or grayer than others
+        rust = (.6 * noise(45, 12) + .4 * noise(12, 5) - .5)[..., None] * np.array([18, 2, -13.])
+        stone = np.array(stone[0], float) * (1 - lit) + np.array(stone[1], float) * lit + rust * (.4 + .6 * lit)
+    else: stone = np.array([22, 35, 70.]) * (1 - lit) + np.array([138, 152, 182.]) * lit
     if dusted:
         stone = stone + (np.array([168, 178, 196.]) + 60 * (lit - .5) - stone) * dusted * .7
         rock = rock * (1 - dusted * (1 - ease(.6 * noise(11, 6) + .4 * noise(4, 3), .50, .60)))       # only the highest bits stick out
