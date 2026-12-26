@@ -32,6 +32,15 @@ BARE = {
     "pine":  ("spire", (66, 104, 96), (126, 156, 122), (42, 72, 88)),        # evergreens
     "snowy": ("spire", (92, 134, 156), (200, 218, 232), (50, 88, 122)),      # evergreens under frost
 }
+# for `green`: the same woods mostly in soft greens, with cool frost on top
+GREEN = {
+    "pine": ("spire", (75, 110, 94), (119, 149, 120), (57, 86, 81)),      # evergreens
+    "snowy": ("spire", (100, 138, 154), (184, 208, 222), (76, 108, 132)),      # evergreens under frost
+    "tan": ("dabs", (128, 136, 104), (163, 169, 134), (97, 106, 89)),      # hardwoods, close to the evergreens so the runs stand out more than the trees do
+    "umber": ("dabs", (122, 118, 98), (156, 150, 126), (93, 92, 84)),
+    "slate": ("dabs", (110, 125, 100), (146, 158, 126), (84, 98, 86)),
+    "rime": ("dabs", (136, 164, 186), (206, 222, 236), (103, 128, 160)),      # white with frost
+}
 # for `strokes`: the colors of `painted` in the brush strokes of `bare`. The third paint is the shaded side, not the trunk
 STROKES = {}
 for name, (kind, body, lit, _) in PAINTED.items():

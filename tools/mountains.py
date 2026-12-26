@@ -6,13 +6,15 @@
 MOUNTAINS = {
     "gore": {
         "fast_lifts": {"Adirondack Express", "Hudson Chair", "Burnt Ridge Quad"},
-        "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": True, "widths": True, "layout": True, "margin": 640, "foreground": 1900, "backdrop": 700,
         "name": "Gore Mountain",
         "place": "North Creek, New York",
         "bbox": (43.62, -74.08, 43.73, -73.94),   # south, west, north, east
-        "bearing": 288, "view": (1.0, .8),                          # compass direction you look, base to summit
+        "bearing": 298, "view": (.616, .788),                       # compass direction you look, base to summit; as from 38 degrees up
+        "crest": 120, "mend": True,                                  # a lower hill behind would stand above the summit
         # OSM spellings to tidy; segments that end up with one name become one trail
-        "trees": (14, 1.1), "forest": (.82, .92), "snow": .35,
+        # soft painted greens with frost on the upper half and open glades, so the runs stand out more than the trees
+        "trees": (8.5, 1.15), "evergreens": (.62, .62), "forest": (1, .90), "snow": .35, "bare": (.42, .62), "green": True, "front": 9, "glade": .16, "frost_ridge": (.25, 600),
         "rename": {
             "Double Barrel(Left Barrell)": "Double Barrel",
             "Double Barrell(Right Barrel)": "Double Barrel",

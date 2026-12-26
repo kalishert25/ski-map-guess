@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+  const BESIDE = 120; // map px: a trail's name isn't repeated on a piece this close to one that has it
   const MISS = 5000, SKIP = 15000, TRIES = 3, REACH = 16, NEAR = .5; // ms, ms, guesses, click radius in px, degrees
   const LENGTH_BIAS = 0.5; // how much longer trails are favoured: 0 = not at all, 0.5 = 4x as long is about 2x as likely, 1 = about 4x
   const LEVELS = { easy: 'Easier', mid: 'More difficult', mid2: 'Advanced intermediate', hard: 'Most difficult', expert: 'Expert', triple: 'Extreme', park: 'Freestyle', none: 'Unrated' };
@@ -668,9 +669,15 @@
   function menu() { if (study) clearNames(); leave(); screen('menu'); board(); }
 
   /* ---------- every name on the map, for checking the data ---------- */
-  function nameAll(list) { // each piece gets a name, so strays show up; the shortest first, since they have the least room to move
-    list.flatMap(t => t.parts.map(p => [t, p, p.pts.reduce((n, q, i) => n + (i && gap(p.pts[i - 1], q)), 0)]))
-      .sort((a, b) => a[2] - b[2]).forEach(([t, p]) => addName(t.name, p.pts, p.level || t.level));
+  function nameAll(list) { // the longest piece of a trail gets the name, and so do pieces away from it, so strays show up, or rated differently
+    for (const { name, parts, level } of list) {
+      const lines = parts.map(p => ({ pts: p.pts, level: p.level || level, ends: p.pts.map((n => (q, i) => n += i && gap(p.pts[i - 1], q))(0)) }));
+      const named = [];
+      for (const line of lines.sort((a, b) => b.ends.at(-1) - a.ends.at(-1))) {
+        if (named.some(o => o.level === line.level && distance({ parts: [o] }, ...along(line, line.ends.at(-1) / 2)) < BESIDE * view.k)) continue;
+        named.push(line); addName(name, line.pts, line.level);
+      }
+    }
   }
   function showNames() {
     study = true; document.body.classList.add('study');

@@ -20,7 +20,7 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import widths
-from art import (BARE, CARS, PAINTED, ROADS, ROAD_LIKE, STROKES, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
+from art import (BARE, CARS, GREEN, PAINTED, ROADS, ROAD_LIKE, STROKES, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
                  draw_tram_tower, overlap, terminal_place, tree_sprites)
 from bend import fit_bend, level_ridge
 from mountains import MOUNTAINS
@@ -229,8 +229,13 @@ class Build:
             (wider, taller), (dx, dy) = layout["scale"], layout["shift"]
             src, dst = np.c_[self.plain(*self.ground(la, lo))], np.c_[x * wider + dx, y * taller + dy]
             if "keep" in layout:                 # partway back to how the ground really lies, so slopes aren't stretched into streaks
-                a, b = src - src.mean(0), dst - dst.mean(0)
-                dst = layout["keep"] * dst + (1 - layout["keep"]) * (a * (a * b).sum() / (a * a).sum() + dst.mean(0))
+                keep, a, b = layout["keep"], src - src.mean(0), dst - dst.mean(0)
+                true = a * (a * b).sum() / (a * a).sum() + dst.mean(0)
+                if isinstance(keep, list):       # different from left to right: [[x on the resort's map, how much], ...]
+                    keep = np.interp(x, *np.array(keep, float).T)[:, None]
+                    still = keep[:, 0] < keep.mean()                       # the least bent part stays where the resort's map has it
+                    true = true + (dst - true)[still].mean(0)
+                dst = keep * dst + (1 - keep) * true
             up = self.up(F, H)
             if to_crest: up = np.where(F < self.crest(), up, -1e9)       # only what will be shown
             sky_y = (vtop - up.max(0)) * s
@@ -239,12 +244,13 @@ class Build:
             print(f"landmarks: {off.mean():.0f} px off on average, the worst are")
             for i in np.argsort(-off)[:5]: print(f"  {off[i]:.0f} px: {la[i]}, {lo[i]} at {x[i]:.0f}, {y[i]:.0f} on the resort's map")
             crest = np.linspace(0, WIDTH, 200)
-            bent, unbent = level_ridge(bent, unbent, (crest, np.interp(crest, np.arange(len(sky_y)) * step * s, sky_y)),
-                                       layout["ridge"], layout["size"])
+            if layout["ridge"]:                  # else the ridge stays where it falls
+                bent, unbent = level_ridge(bent, unbent, (crest, np.interp(crest, np.arange(len(sky_y)) * step * s, sky_y)),
+                                           layout["ridge"], layout["size"])
             self.bent, self.unbent = bent, unbent
 
     def squeeze(self):                           # how many times flatter the layout presses the ground between the trails and the ridge
-        if not self.layout: return 1
+        if not self.layout or not self.layout["ridge"]: return 1
         x, ridge, start = np.array(self.layout["ridge"], float).T
         tops = self.screen(self.allr, self.allf)[0]
         at = np.linspace(tops.min(), tops.max(), 40); a, b = np.interp(at, x, ridge), np.interp(at, x, start)
@@ -336,6 +342,7 @@ class Build:
             self.pines = np.asarray(pines.filter(ImageFilter.GaussianBlur(12 * MS))) / 255.
         props, flat = [], []                         # props stand up and are drawn among the trees: (distance, draw)
         self.cut, self.thin, self.gone, self.dc, self.dt, self.dg = cut, thin, gone, dc, dt, dg
+        self.open_ = np.asarray(thin) > 0            # the glades alone: `thin` gets more later
         self.props, self.flat = props, flat
 
     # --- the village: buildings, roads, parking, ponds and lifts, larger than life
@@ -565,8 +572,18 @@ class Build:
             return np.asarray(m.filter(ImageFilter.GaussianBlur(soft))) / 255.
         for thick, spot in cfg.get("woods_fix", []):
             m = within(spot, 6); woods = woods * (1 - m) + thick * m
+        if cfg.get("mend"): woods = self.mend(woods)
         if cfg.get("alpine"): alpine = within(cfg["alpine"], 9)
         self.gx, self.gy, self.alpine, self.woods = gx, gy, alpine, woods
+
+    def mend(self, woods):   # lifts are drawn straight, off the clearing they really have in bent ground: grows that one over
+        old = Image.new("L", self.cut.shape[::-1]); d = ImageDraw.Draw(old)
+        for name, kind, la, lo in self.lifts:
+            if kind != "magic_carpet": d.line(self.on_mask(*self.ground(la, lo)), fill=255, width=int(64 * MS))
+        old = np.asarray(old) > 0
+        soft = lambda a: np.asarray(Image.fromarray((a * 255).astype("u1")).filter(ImageFilter.GaussianBlur(45 * MS))) / 255.
+        around = soft(woods * ~old) / np.maximum(soft(~old * 1.), .02)     # as thick as the woods beside it, so open slopes stay open
+        return np.where(old, np.maximum(woods, np.clip(around, 0, 1)), woods)
 
     def color_ground(self):   # a color for each spot on the grid
         cfg, trails, r0, f0, step, H, F, gx = self.cfg, self.trails, self.r0, self.f0, self.step, self.H, self.F, self.gx
@@ -585,7 +602,9 @@ class Build:
             col = sculpt(H, step, light, np.asarray(runs.filter(ImageFilter.GaussianBlur(6 / step))) / 255., cfg.get("rocky", 0), cfg.get("dusted", 0), cfg.get("stone"))
         self.tone, floor = cfg.get("forest", (1, 1))      # brightness of the trees, and of the snow under them
         if floor != 1:
-            bare_ = Image.fromarray(np.maximum(self.cut, (255 * (1 - self.woods)).astype("u1"))).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
+            light_ = np.maximum(self.cut, (255 * (1 - self.woods)).astype("u1"))
+            if "glade" in cfg: light_ = np.maximum(light_, self.open_ * np.uint8(215))       # glades nearly as light as a run
+            bare_ = Image.fromarray(light_).resize((H.shape[1], H.shape[0]), Image.BOX).filter(ImageFilter.GaussianBlur(1))
             near = np.clip((self.allf.max() + 320 - F) / 260, 0, 1)       # distant hills stay pale
             col = col * (1 - (1 - floor) * near * (1 - np.asarray(bare_) / 255.))[..., None]
         return col
@@ -712,7 +731,7 @@ class Build:
         gap, big = cfg.get("trees", (19, 1))
         gap *= .88
         painted, bare, pines, verge = cfg.get("painted"), cfg.get("bare"), self.pines, self.verge
-        sprites = tree_sprites(13 * big, rnd, self.tone, colors=(STROKES if cfg.get("strokes") else PAINTED) if painted else BARE if bare else None)
+        sprites = tree_sprites(13 * big, rnd, self.tone, colors=(STROKES if cfg.get("strokes") else PAINTED) if painted else (GREEN if cfg.get("green") else BARE) if bare else None)
         rng = np.random.default_rng(7)
         stand, mix = (patches(rng, cut.shape, int(m * MS)) for m in (190, 70))
         def height(r, f):                            # as self.height, but quick for a single spot
@@ -746,7 +765,7 @@ class Build:
                     yield a, c, None, None
                 f -= gap * 21 / 19
 
-        front = cfg.get("front", 0) if layout else 0
+        front, few = cfg.get("front", 0) if layout else 0, cfg.get("glade", .45)
         def hides(x, y):                             # a tree this close in front of a run would stand in the way of it
             for up in (front / 2, front):
                 row, col_ = min(tall - 1, max(0, int(y - up))), min(width - 1, max(0, int(x)))
@@ -754,6 +773,7 @@ class Build:
                 i, j = int((seen[row, col_] - f0) * MS), int((self.across[row, col_] - r0) * MS)
                 if 0 <= i < cut.shape[0] and 0 <= j < cut.shape[1] and cut[i, j]: return True
 
+        lower, reach = cfg.get("frost_ridge", (0, 1)); top = self.crest() if lower else None     # frost comes lower down near the ridge
         rime = random.Random(5)
         if alpine is not None: clump = patches(np.random.default_rng(5), cut.shape, int(30 * MS)) * .6 + patches(np.random.default_rng(6), cut.shape, int(75 * MS)) * .4
         def scrub_tree(a, c, x, y):                  # a few short, squat trees white with frost, closer together than in the woods
@@ -783,7 +803,7 @@ class Build:
             if x is None: x, y = map(float, self.screen(a, c))
             if verge[min(tall - 1, max(0, int(y))), min(width - 1, max(0, int(x)))]: continue
             if front and hides(x, y): continue
-            if rnd.random() > woods[i, j] * (.45 if thin[i, j] else 1): continue
+            if rnd.random() > woods[i, j] * (few if self.open_[i, j] else .45 if thin[i, j] else 1): continue
             sh = float(shade[min(int((c-f0)/step), H.shape[0]-1), min(int((a-r0)/step), H.shape[1]-1)])
             up_hill = min(1, max(0, (height(a, c) - h0) / (h1 - h0)))
             z = stand[i, j] * .7 + mix[i, j] * .3 + rnd.uniform(-.16, .16)      # same kinds grow together
@@ -797,7 +817,9 @@ class Build:
                 if kind in ("fir", "far"): kind = "cold" if band == 2 else "pine"
                 else: kind = (("rust", "gold"), ("mauve", "plum"), ("frost", "ice"))[band][int(mix[i, j] * .5 + rnd.random() * .5 > .5)]
             if bare:                                 # no leaves; frost begins at one height and covers all by another, with uneven edges
-                white = up_hill + (stand[i, j] - .5) * .2 + rnd.uniform(-.06, .06) > bare[0] + (bare[1] - bare[0]) * rnd.random()
+                cold = up_hill
+                if lower: cold += lower * min(1, max(0, 1 - (float(top[min(int((a - r0) / step), len(top) - 1)]) - c) / reach))
+                white = cold + (stand[i, j] - .5) * .2 + rnd.uniform(-.06, .06) > bare[0] + (bare[1] - bare[0]) * rnd.random()
                 if kind in ("fir", "far"): kind = "snowy" if white else "pine"
                 else: kind = "rime" if white else "tan" if z + rnd.uniform(-.25, .25) < .52 else "slate" if rnd.random() < .5 else "umber"
             n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
