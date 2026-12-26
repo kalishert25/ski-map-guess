@@ -56,7 +56,8 @@ CARS = [(178, 52, 44), (52, 84, 132), (60, 64, 70), (226, 228, 230), (120, 126, 
 
 
 TERMINAL = {"hood": (-.22, .78, .17), "wheel": (-.2, .56, .2), "post": (-.14, .14, .14),
-            "tram": (-.62, .22, .30)}      # from, to along the lift; half width
+            "tram": (-.62, .22, .30),      # from, to along the lift; half width
+            "enclosed": (-.25, .75, .17), "open": (-.3, .7, .3), "tow": (-.2, .2, .2), "hall": (-.75, .25, .31)}      # with "true_lifts"
 
 
 def tree_sprites(size, rnd, bright=1, variants=14, colors=None):
@@ -220,7 +221,7 @@ def terminal_place(x, y, way, size, kind):
     """`at(along, across, height)` in the picture for a terminal, which way it points on the ground, and its cable's height."""
     flat = .6                                    # how much the oblique view squashes the ground
     gx, gy = way[0], way[1] / flat; k = math.hypot(gx, gy) or 1; gx, gy = gx / k, gy / k
-    high = size * (.30 if kind == "hood" else .36)             # from the ground up to the cable
+    high = size * (.30 if kind in ("hood", "enclosed") else .36)             # from the ground up to the cable
     return (lambda u, v, z=0: (x + (u * gx - v * gy) * size, y + (u * gy + v * gx) * size * flat + high - z)), gx, gy, high
 
 
@@ -338,6 +339,97 @@ def draw_terminal(im, x, y, way, size, kind, hut=1):
     sketch(im, (x - size * 1.1, y - size * .9, x + size * 1.1, y + size * 1.1), paint)
 
 
+def draw_station(im, x, y, way, size, kind, hut=1):
+    """As `draw_terminal`, but in better proportion to the houses and trees. `kind` is "enclosed" (gondolas and high-speed chairs), "hall" (the glass
+    hall of a tram), "open" (a bullwheel in a steel frame: fixed chairs) or "tow" (surface lifts)."""
+    at, gx, gy, high = terminal_place(x, y, way, size, kind)
+    u0, u1, w = TERMINAL[kind]; q = 8
+    snow, edge, steel, dark = (248, 251, 253), (70, 78, 88), (84, 93, 103), (38, 46, 56)
+
+    def paint(d, T):
+        def shadow(a, b, v, tall): d.polygon(T([(p[0] - tall * .75, p[1] + tall * .25) if n else p for n in (0, 1) for p in (at(a, -v), at(b, -v), at(b, v), at(a, v))][4:]), fill=(70, 92, 124, 85))
+        def face(pts, c):                            # only if it's turned to the viewer; `pts` go round clockwise as seen from outside
+            p = [at(*k) for k in pts]
+            if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) <= 0: return False
+            d.polygon(T(p), fill=tuple(c) + (255,)); return True
+        def lit(c, nx, ny): k = .84 + .2 * (nx * gx - ny * gy); return tuple(int(min(255, v * k)) for v in c)       # light from the right
+        def bar(a, b, wide, c=steel): d.line(T([at(*a), at(*b)]), fill=c + (255,), width=max(1, int(wide * q)))
+        def solid(side, v, wall, front, back, roof=snow, inner=None):
+            """`side` is its outline seen from the side, as (along, height) from the back foot up and over to the front; `v` its half width."""
+            for a, b in zip(side, side[1:] + side[:1]):
+                rise, run = b[1] - a[1], (b[0] - a[0]) * size
+                c = roof if run > abs(rise) * .9 else lit(back if rise > 0 else front, -1 if rise > 0 else 1, 0)
+                face([(a[0], v, a[1]), (a[0], -v, a[1]), (b[0], -v, b[1]), (b[0], v, b[1])], c)
+            for s in (-1, 1):
+                pts = [(u, s * v, z) for u, z in side]
+                if face(pts if s > 0 else pts[::-1], lit(wall, 0, s)) and inner: inner(s)
+        def box(a, b, v0, v1, z0, z1, wall, roof=snow):
+            for s, v in ((-1, v0), (1, v1)):
+                pts = [(a, v, z0), (a, v, z1), (b, v, z1), (b, v, z0)]; face(pts if s > 0 else pts[::-1], lit(wall, 0, s))
+            for s, u in ((-1, a), (1, b)):
+                pts = [(u, v1, z0), (u, v0, z0), (u, v0, z1), (u, v1, z1)]; face(pts if s < 0 else pts[::-1], lit(wall, s, 0))
+            face([(a, v1, z1), (a, v0, z1), (b, v0, z1), (b, v1, z1)], roof)
+        def cabin(a, wide, off, tall):               # the operator's hut
+            v = off * hut; shadow_ = [at(a + p * wide, v + o * wide) for p, o in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            d.polygon(T([(p[0] - tall * .6, p[1] + tall * .2) for p in shadow_]), fill=(70, 92, 124, 80))
+            box(a - wide, a + wide, v - wide, v + wide, 0, tall, (156, 108, 76))
+            box(a - wide * 1.25, a + wide * 1.25, v - wide * 1.25, v + wide * 1.25, tall, tall * 1.22, (120, 134, 150))
+
+        if kind == "hall":
+            tall, over = size * .40, .05
+            shadow(u0, u1, w, tall)
+            glass = [(u0, 0), (u0, tall * .92), (u1, tall * 1.12), (u1, 0)]
+            def panes(s):
+                v = s * w; top = lambda u: tall * (.92 + .2 * (u - u0) / (u1 - u0))
+                d.polygon(T([at(u0, v), at(u1, v), at(u1, v, tall * .2), at(u0, v, tall * .2)]), fill=lit((166, 166, 162), 0, s) + (255,))
+                d.polygon(T([at(u0, v, top(u0)), at(u0 + .5, v, top(u0 + .5)), at(u0 + .25, v, tall * .2), at(u0, v, tall * .2)]), fill=(214, 232, 244, 70))
+                for k in range(8): u = u0 + (u1 - u0) * k / 7; bar((u, v, tall * .2), (u, v, top(u)), size * .012, (206, 216, 226))
+                bar((u0, v, tall * .58), (u1, v, tall * .62), size * .01, (206, 216, 226))
+            solid(glass, w, (104, 142, 172), (120, 158, 186), (104, 142, 172), inner=panes)
+            if gy > -.05:                            # the open end, with a bay for each cabin
+                for s in (-1, 1):
+                    a, b = s * w * .12, s * w * .88
+                    d.polygon(T([at(u1, a, tall * .1), at(u1, b, tall * .1), at(u1, b, tall * .98), at(u1, a, tall * .98)]), fill=dark + (255,))
+            else:
+                for k in range(5): v = -w + 2 * w * k / 4; bar((u0, v, 0), (u0, v, tall * .92), size * .012, (206, 216, 226))
+            e = [(u0 - over, tall * .92), (u0 - over, tall * 1.03), (u1 + over * 1.6, tall * 1.27), (u1 + over * 1.6, tall * 1.15)]
+            solid(e, w + over, (120, 130, 142), (120, 130, 142), (120, 130, 142))
+            return
+        big = kind == "open"
+        behind = at(.3, .4 * hut)[1] < at(.3, 0)[1]
+        if kind == "enclosed":
+            hut_ = lambda: cabin(.42, .07, .36, size * .15)
+            shadow(u0, u1, w, high)
+            if behind: hut_()
+            for u in (-.02, .5):
+                for v in (-.07, .07): bar((u, v, 0), (u, v, high * .8), size * .04)
+            z = lambda k: size * k
+            side = [(-.25, z(.21)), (-.25, z(.36)), (-.17, z(.45)), (.64, z(.45)), (.75, z(.37)), (.75, z(.24)), (.70, z(.21))]
+            def band(s):
+                v = s * w
+                d.polygon(T([at(-.25, v, z(.27)), at(.75, v, z(.27)), at(.75, v, z(.365)), at(-.25, v, z(.355))]), fill=(56, 82, 108, 255))
+                for u in (-.05, .15, .35, .55): bar((u, v, z(.27)), (u, v, z(.36)), size * .012, (176, 190, 204))
+            solid(side, w, (222, 227, 232), dark, (196, 204, 212), inner=band)
+            face([(-.25, w, z(.36)), (-.25, -w, z(.36)), (-.17, -w, z(.45)), (-.17, w, z(.45))], (232, 238, 244))
+            face([(.64, w, z(.45)), (.64, -w, z(.45)), (.75, -w, z(.37)), (.75, w, z(.37))], (222, 230, 238))
+            if not behind: hut_()
+            return
+        wide = .27 if big else .2
+        hut_ = lambda: cabin(.3, .17, .62, size * .32)
+        shadow(u0, u1 if big else .1, w * .8, high)
+        if big and behind: hut_()
+        bar((0, 0, 0), (0, 0, high), size * (.12 if big else .16))
+        if big:
+            for v in (-.13, .13): bar((.58, v, 0), (.58, v, high), size * .07)
+        ring = [at(wide * math.cos(a), wide * math.sin(a), high) for a in np.linspace(0, 2 * math.pi, 40)]
+        d.polygon(T(ring), fill=(214, 224, 234, 255))
+        bar((-wide, 0, high), (wide, 0, high), size * .035); bar((0, -wide, high), (0, wide, high), size * .035)
+        d.line(T(ring), fill=dark + (255,), width=max(3, int(size * .075 * q)), joint="curve")
+        if big: box(-.02, .7, -.13, .13, high * 1.04, high * 1.04 + size * .17, (92, 108, 124))
+        if big and not behind: hut_()
+    sketch(im, (x - size * 1.15, y - size * .9, x + size * 1.15, y + size * 1.1), paint, q)
+
+
 def draw_tram_tower(im, x, y, tall):
     """One of the few tall steel towers of a tram, spreading towards the ground; the cable crosses its top at (x, y)."""
     def paint(d, T):
@@ -362,6 +454,21 @@ def draw_tram_cabin(im, x, y, size):
         for a in (-.86, -.38, .10, .62): d.rectangle(T([(x + a * w, top + size * .12), (x + (a + .32) * w, top + size * .36)]), fill=(196, 216, 230, 255))
         d.rectangle(T([(x - w, top - size * .07), (x + w, top)]), fill=(246, 249, 252, 255))
     sketch(im, (x - size * .6, y - 2, x + size * .6, y + size * 1.3), paint)
+
+
+def draw_gondola_car(im, x, y, size):
+    """A tram's cabin in better proportion than `draw_tram_cabin`: rounded, with a wide band of glass, on a slim arm from its carriage."""
+    def paint(d, T):
+        w, top, low = size / 2, y + size * .42, y + size * 1.02
+        line = lambda a, b, wide, c=(58, 66, 74, 255): d.line(T([a, b]), fill=c, width=max(2, int(size * wide * 8)))
+        line((x - w * .55, y), (x + w * .55, y), .07)
+        line((x, y), (x, top), .06)
+        body = lambda a, b, c, e, r, fill: d.rounded_rectangle([*T([(a, b)])[0], *T([(c, e)])[0]], radius=size * r * 8, fill=fill)
+        body(x - w, top, x + w, low, .13, (176, 40, 42, 255))
+        body(x - w * .94, top + size * .12, x + w * .94, top + size * .35, .05, (44, 62, 80, 255))
+        for a in (-.5, 0, .5): line((x + a * w, top + size * .12), (x + a * w, top + size * .35), .03, (176, 40, 42, 255))
+        body(x - w * .9, top - size * .06, x + w * .9, top + size * .05, .05, (248, 251, 253, 255))
+    sketch(im, (x - size * .6, y - 2, x + size * .6, y + size * 1.15), paint, 8)
 
 
 def draw_chair(im, x, y, size, cabin):

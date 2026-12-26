@@ -1034,7 +1034,7 @@ MOUNTAINS = {
         },
         "stone": ((62, 64, 80), (176, 168, 164)),
         "fast_lifts": {"Ramcharger 8", "Swift Current 6", "Powder Seeker 6", "Madison 8", "Southern Comfort 4", "Thunder Wolf 4", "Lewis and Clark 4"},
-        "relief": True, "widths": True, "heights": 2, "layout": True, "margin": 1000, "foreground": 2500, "backdrop": 700, "fine": 2,
+        "relief": True, "widths": True, "heights": 2, "layout": True, "margin": 1000, "foreground": 2500, "backdrop": 700, "fine": 2, "true_lifts": True,
         "crest": [((45.261, -111.3858), 2000), ((45.2706, -111.3987), 120)],       # hides the hill behind Andesite, not the houses above Spirit Mountain
         "village": [(45.268, -111.4425, 45.325, -111.355), (45.274, -111.470, 45.325, -111.4425), (45.249, -111.388, 45.268, -111.355)],       # leaves out what's over the ridge
         # the south face and the bowl, which the resort's map shows as two insets: one view from the southeast sees both

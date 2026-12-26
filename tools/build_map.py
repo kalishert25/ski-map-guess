@@ -20,7 +20,7 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import widths
-from art import (BARE, CARS, GREEN, PAINTED, ROADS, ROAD_LIKE, STROKES, TERMINAL, WALLS, draw_building, draw_chair, draw_portal, draw_terminal, draw_tower, draw_tram_cabin,
+from art import (BARE, CARS, GREEN, PAINTED, ROADS, ROAD_LIKE, STROKES, TERMINAL, WALLS, draw_building, draw_chair, draw_gondola_car, draw_portal, draw_station, draw_terminal, draw_tower, draw_tram_cabin,
                  draw_tram_tower, overlap, terminal_place, tree_sprites)
 from bend import fit_bend, level_ridge
 from mountains import MOUNTAINS
@@ -442,9 +442,21 @@ class Build:
             size, style = self.terminal(name, kind)
             for i, j in ((0, 1), (-1, -2)):
                 ends.append((name, x[i], y[i], (x[j] - x[i], y[j] - y[i]), size, style, f[i]))
+        for hall in [e for e in ends if e[5] == "hall"]:           # a lift that ends in a tram's hall needs no terminal of its own
+            ends[:] = [e for e in ends if e is hall or not self.shares(hall, e)]
+
+    def shares(self, hall, end):
+        boxes = []
+        for _, x, y, way, size, style, _ in (hall, end):
+            at = terminal_place(x, y, way, size, style)[0]; u0, u1, v = TERMINAL[style]
+            boxes.append([at(u, w) for u, w in ((u0, -v), (u1, -v), (u1, v), (u0, v))])
+        return overlap(boxes[:1], boxes[1:])[1] > .3
 
     def terminal(self, name, kind):              # its length in pixels, and its kind
         s, fast = self.s / self.detail, kind == "gondola" or name in self.fast_lifts
+        if self.cfg.get("true_lifts"):           # real lengths, a little larger than life like the houses, but never too small to make out
+            style, long, least = ("hall", 26, 20) if kind == "cable_car" else ("enclosed", 24, 15) if fast else ("open", 11, 10) if kind == "chair_lift" else ("tow", 6, 7)
+            return max(least, long * s * 1.35) * self.detail, style
         style = "tram" if kind == "cable_car" else "hood" if fast else "wheel" if kind == "chair_lift" else "post"
         return (min(50, max(28, 46 * s)) if fast or style == "tram" else min(42, max(24, 42 * s)) if style == "wheel" else 22) * self.detail, style
 
@@ -555,17 +567,23 @@ class Build:
             self.equip(kind, *self.cable(r, f, name), f)
             for i in (0, -1):
                 self.clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24)
-        for _, x, y, way, size, style, far in self.ends: self.stand_terminal(x, y, way, size, style, far)
+        for _, x, y, way, size, style, far in self.ends:
+            self.stand_terminal(x, y, way, size, style, far)
+            if self.cfg.get("true_lifts"):       # small enough for trees to hide: none on it, nor close in front
+                at = terminal_place(x, y, way, size, style)[0]; u0, u1, v = TERMINAL[style]
+                a, b = zip(*(at(u, w) for u in (u0, u1) for w in (-v, v))); low = max(b) + 10 * self.detail
+                a, b = np.array([min(a), max(a), max(a), min(a)]), np.clip([min(b), min(b), low, low], 0, self.HEIGHT - 1)
+                self.clear(*self.ground_at(a, b, np.full(4, far)), 6, True)
 
     def stand_terminal(self, x, y, way, size, style, far):
-        self.stand(far - 10, y + size * .4, lambda im, a=(x, y, way, size, style): draw_terminal(im, *a))
+        self.stand(far - 10, y + size * .4, lambda im, a=(x, y, way, size, style): (draw_station if self.cfg.get("true_lifts") else draw_terminal)(im, *a))
 
     def equip(self, kind, x, y, f, first=False, last=False):   # a lift's towers, and what hangs from it. OSM has a point for each tower
-        big = self.detail
+        big, true = self.detail, self.cfg.get("true_lifts"); mast = (max(20, 30 * self.s / big * 1.35) if true else 34) * big
         run = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
         for i in range(0 if first else 1, len(x) - (0 if last else 1)):        # `first`, `last`: that end is a tower too
             if kind == "cable_car":
-                self.stand(f[i] - 34, y[i] + 34 * big, lambda im, a=(x[i], y[i], 34 * big): draw_tram_tower(im, *a)); continue
+                self.stand(f[i] - 34, y[i] + mast, lambda im, a=(x[i], y[i], mast): draw_tram_tower(im, *a)); continue
             p, q = max(0, i - 1), min(len(x) - 1, i + 1)
             dx, dy = x[q] - x[p], y[q] - y[p]; k = 3.4 * big / (math.hypot(dx, dy) or 1)
             self.stand(f[i] - 8, y[i] + 9 * big, lambda im, a=(x[i], y[i], 9 * big, (-dy * k, dx * k * .6)): draw_tower(im, *a))
@@ -573,7 +591,9 @@ class Build:
         for far in spaced:
             a, b, c = np.interp(far, run, x), np.interp(far, run, y), np.interp(far, run, f)
             if kind == "cable_car":
-                self.stand(c - 24, b + 24 * big, lambda im, a=(a, b, 17 * big): draw_tram_cabin(im, *a)); continue
+                if true: self.stand(c - 24, b + 24 * big, lambda im, a=(a, b, max(8, 8 * self.s / big * 1.35) * big): draw_gondola_car(im, *a))
+                else: self.stand(c - 24, b + 24 * big, lambda im, a=(a, b, 17 * big): draw_tram_cabin(im, *a))
+                continue
             self.stand(c - 9, b + 9 * big, lambda im, a=(a, b, 2.2 * big, kind == "gondola"): draw_chair(im, *a))
 
     def shift_lodges(self):
@@ -1024,7 +1044,8 @@ class Build:
                         self.equip(kind, np.interp(w, u, x), np.interp(w, u, y), np.interp(at, g, f), not ends[0], not ends[1])
                     for i, n, e in ((0, 1, ends[0]), (-1, -2, ends[1])):
                         if not e: continue
-                        size, style = self.terminal(name, kind); self.stand_terminal(x[i], y[i], (x[n] - x[i], y[n] - y[i]), size, style, f[i])
+                        size, style = self.terminal(name, kind); end = name, x[i], y[i], (x[n] - x[i], y[n] - y[i]), size, style, f[i]
+                        if not any(e[5] == "hall" and self.shares(e, end) for e in self.ends): self.stand_terminal(*end[1:])
                         self.clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24, draw=draw)
                 guests.append((name, [0 if e else 1 if o else fade for e, o in zip(ends, out)], list(zip(x, y)), [(la[i], lo[i]) for i, e in zip((0, -1), ends) if e]))
         self.cut = np.asarray(cut); self.props.sort(key=lambda p: -p[0])
