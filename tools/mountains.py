@@ -964,6 +964,29 @@ MOUNTAINS = {
         "tree_shift": (0, 12.5), "front": 9,
         "village": True, "widths": True, "heights": 2, "layout": True, "margin": 650, "foreground": 2100, "backdrop": 700,
     },
+    "targhee": {
+        "name": "Grand Targhee",
+        "place": "Alta, Wyoming",
+        "bbox": (43.750, -110.985, 43.815, -110.900),
+        "bearing": 77, "view": (1.0, .8),      # looks down more, as the resort's map does
+        # checked against the resort's 2026-27 map
+        "rename": {"Redezvous": "Rendezvous", "Screaming Cheatah": "Screaming Cheetah", "Quiver.": "Quiver", "Watchabe Woods": "Wachabe Woods",
+                   "Croazy Horse Woods": "Crazy Horse Woods", "Chief Joe Bowl": "Chief Joseph Bowl", "Lost Groomer": "Lost Groomers",
+                   "Instructor's Chute": "Instructor Chute", "Little Bighorn": "Little Big Horn", "Tanglewood": "Tanglefoot", "Wacky Weasel Way": "",
+                   "Colter Lift": "Colter"},
+        "levels": {"Screaming Cheetah": "hard", "Powder Reserve Traverse": "mid", "North Pole": "park"},
+        "skip_ways": {1479950102, 1286452784, 1286452788},                 # an outline, and hikes
+        "ways": {1274760553: "Rendezvous"},
+        "glades": {"East Woods", "Crazy Horse Woods", "Lightning Trees", "Thunder Trees", "Wachabe Woods", "Tanglefoot"},
+        "trees": (10, 1.2), "evergreens": (.78, 1), "forest": (1, 1), "bare": (.8, 1.4), "front": 8, "woods": .35,
+        "paints": {                                                        # measured from the resort's painted map: green evergreens, pale tan aspens low down
+            "pine": ((67, 97, 80), (110, 141, 110), (30, 66, 56)), "snowy": ((92, 122, 104), (141, 165, 132), (56, 88, 78)),
+            "tan": ((172, 166, 150), (208, 204, 192), (126, 122, 108)), "umber": ((158, 151, 134), (196, 190, 176), (112, 110, 94)),
+            "slate": ((166, 166, 156), (206, 206, 198), (120, 122, 116)), "rime": ((190, 192, 186), (226, 228, 224), (142, 146, 144)),
+        },
+        "stone": ((72, 70, 68), (152, 138, 126)), "fast_lifts": {"Dreamcatcher", "Sacajawea", "Colter"}, "fine": 2,
+        "relief": True, "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700, "village": True, "true_lifts": True,
+    },
     "bigsky": {
         "name": "Big Sky",
         "place": "Big Sky, Montana",

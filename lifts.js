@@ -264,4 +264,11 @@ window.LIFTS = {
     'Tweener Poma': ['Platter lift', 2005, null, 748, null, null, null],
     'Pull-Up Tow': ['Surface lift', null, null, null, null, null, null],
   },
+  targhee: { // lengths: skiresort.com; climbs: worked out from USGS ground heights, and Blackfoot's from Lift Blog; years: grandtarghee.com/the-history-of-grand-targhee
+    'Dreamcatcher': ['High-speed quad', 1997, 'Garaventa CTEC', 6280, 1868, null, 'It replaced a lift called Bannock, one of the two that were here when the resort opened on December 26, 1969.'], // maker: skiresort.com; liftblog.com/2016/08/16
+    'Shoshone': ['Quad', 1997, 'Garaventa CTEC', 1880, 407, null, 'There’s been a Shoshone lift here since the resort’s first day in 1969. A ticket cost $3.75 that season. This one replaced the original double.'], // snowbrains.com/history-of-grand-targhee-through-the-years; maker as above
+    'Blackfoot': ['Quad', 2016, 'Doppelmayr', 3120, 1200, 7, 'It replaced a double chair from the 1970s. The resort sold the old chairs for $500 each.'], // liftblog.com/2016/08/16/grand-targhee-begins-construction-of-blackfoot-quad
+    'Sacajawea': ['High-speed quad', 2001, 'Garaventa CTEC', 3891, 1276, null, 'This was the first lift on Peaked Mountain. It opened up 500 more acres, but the top of the mountain was still only for snowcat trips.'], // liftblog.com/2021/04/20/grand-targhee-selects-doppelmayr-d-line-for-peaked-mountain
+    'Colter': ['High-speed six-pack', 2022, 'Doppelmayr', 4774, 1815, null, 'It opened on November 25, 2022, earlier than planned, because so much snow had already fallen. Before that, you needed a snowcat to ski up here.'], // grandtarghee.com/the-history-of-grand-targhee
+  },
 };

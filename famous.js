@@ -236,4 +236,15 @@ window.FAMOUS_TRAILS = {
     'Silver Knife': 'It’s named after a Comanche chief. He was also called White Knife.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort
     'Mad Wolf': 'Mad Wolf was a leader of the Blackfeet. A double chair with the same name used to run here, starting in 1978.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort; bigskyresort.com/2025/historic-timeline
   },
+  targhee: {
+    'Pierre\'s Hole': 'Pierre’s Hole is the old name for the valley below the resort. It comes from Pierre Tivanitagon, a trader for the Hudson’s Bay Company who was killed in 1827.', // en.wikipedia.org/wiki/Pierre's_Hole
+    'Rendezvous': 'A rendezvous was a big summer meet-up for fur trappers. One of the largest was in the valley below here in July 1832, with about 400 mountain men. It ended in a battle.', // en.wikipedia.org/wiki/Pierre's_Hole
+    'Beaver Dick\'s': 'Beaver Dick was Richard Leigh, a trapper and guide from England. A government survey named Leigh Lake after him in 1872, and Jenny Lake after his Shoshone wife.', // nps.gov/grte/learn/historyculture/trap.htm; wyohistory.org/encyclopedia/beaver-dick-leigh-mountain-man-tetons
+    'Bird Woman': 'Bird Woman is what Sacagawea means in Hidatsa. Lewis and Clark named a river after her in May 1805. The lift next to this run is named Sacajawea.', // nps.gov/knri/learn/historyculture/sacagawea.htm; en.wikipedia.org/wiki/Sacagawea
+    'Sitting Bull': 'Sitting Bull toured with Buffalo Bill’s Wild West show in 1885. He became friends with the sharpshooter Annie Oakley and gave her the name Little Sure Shot.', // en.wikipedia.org/wiki/Sitting_Bull
+    'Crazy Horse': 'Crazy Horse avoided cameras his whole life, so there’s no photo that everyone agrees is him. A giant carving of him in South Dakota was started in 1948 and still isn’t finished.', // en.wikipedia.org/wiki/Crazy_Horse
+    'Chief Joseph Bowl': 'In 1877, Chief Joseph and his people, the Nez Perce, fled the U.S. Army for 1,170 miles. They were stopped about 40 miles from Canada.', // en.wikipedia.org/wiki/Chief_Joseph
+    'North Pole': 'This terrain park opened in 2004. The resort’s first one, called Trick Town, opened two years earlier.', // grandtarghee.com/the-history-of-grand-targhee
+    'Middle Earth': 'A windstorm in 2020 knocked down thousands of trees at the resort, and Middle Earth was one of the places it hit.', // grandtarghee.com/the-history-of-grand-targhee
+  },
 };

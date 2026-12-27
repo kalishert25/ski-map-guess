@@ -22,5 +22,6 @@ window.COVERAGE = {
   "creek": 0,
   "gore": 0,
   "hickory": 0,
-  "magic": 0
+  "magic": 0,
+  "targhee": 0
 };
