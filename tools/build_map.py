@@ -154,17 +154,19 @@ class Build:
         return r, far[off.argmin(1)]             # where a hill hides it, the spot nearest the real one
 
     def place(self, r, f):   # where a trail goes in the picture
-        pulls = self.pulls
         x, y = map(np.asarray, self.screen(r, f))
-        if not pulls: return x, y
+        if not self.pulls: return x, y
+        move = self.pull(x, y)
+        return x + move[:, 0], y + move[:, 1]
+
+    def pull(self, x, y):   # how far a trail there is moved, to stay under its lift
         move, total, most = np.zeros((len(x), 2)), np.full(len(x), 1e-9), np.zeros(len(x))
-        for q, way, reach in pulls:              # in full close to the lift, fading out so neighbours keep their order
+        for q, way, reach in self.pulls:              # in full close to the lift, fading out so neighbours keep their order
             d = np.hypot(x[:, None] - q[None, :, 0], y[:, None] - q[None, :, 1]); k = d.argmin(1); d = d.min(1)
             u = np.clip((d - 14) / reach, 0, 1); u = 1 - u * u * (3 - 2 * u)
             v = u / (d + 4) ** 2
             move += way[k] * v[:, None]; total += v; most = np.maximum(most, u)
-        move *= (most / total)[:, None]
-        return x + move[:, 0], y + move[:, 1]
+        return move * (most / total)[:, None]
 
     # --- the steps
 
@@ -634,12 +636,25 @@ class Build:
 
     # --- painting
 
+    def woods_from(self, shape, gap=4):   # how far away, in metres, the trees at each spot really stand: they move with the runs
+        f, r = np.mgrid[0:shape[0]:gap, 0:shape[1]:gap]; r, f, grid = self.r0 + r.ravel() / MS, self.f0 + f.ravel() / MS, r.shape
+        far = np.zeros((2, len(r)))
+        for i in range(0, len(r), 4000):
+            a, c = r[i:i+4000], f[i:i+4000]; x, y = map(np.asarray, self.screen(a, c)); u, v = x, y
+            for _ in range(25):                      # the spot that is moved to this one
+                move = self.pull(u, v); u, v = .4 * u + .6 * (x - move[:, 0]), .4 * v + .6 * (y - move[:, 1])
+            go = np.hypot(u - x, v - y) > .3
+            if go.any(): far[:, np.flatnonzero(go) + i] = np.subtract(self.ground_at(u[go], v[go], c[go]), self.ground_at(x[go], y[go], c[go]))
+        whole = lambda a: np.asarray(Image.fromarray(a.reshape(grid).astype("f4")).resize((grid[1] * gap, grid[0] * gap), Image.BILINEAR))[:shape[0], :shape[1]]
+        return whole(far[0]), whole(far[1])
+
     def read_woods(self):   # where the forest really stands
         cfg, r0, f0, step, H, cut = self.cfg, self.r0, self.f0, self.step, self.H, self.cut
         gy, gx = np.gradient(H, step)
         alpine = None                                # with "alpine": 1 where trees are short and frosted, near a summit
         f, r = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
-        share = widths.cover(CACHE / f"{self.file}.cover.png", *self.unground(r0 + r / MS, f0 + f / MS), cfg.get("tree_shift", (0, 0)))
+        dr, df = self.woods_from(cut.shape) if cfg.get("shift_woods") and self.pulls else (0, 0)
+        share = widths.cover(CACHE / f"{self.file}.cover.png", *self.unground(r0 + r / MS + dr, f0 + f / MS + df), cfg.get("tree_shift", (0, 0)))
         fit = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize(cut.shape[::-1], Image.BILINEAR))
         bare_rock = np.clip((np.degrees(np.arctan(np.hypot(fit(gx), fit(gy)))) - 40) / 8, 0, 1)      # shaded cliffs pass for trees
         woods = np.clip((share - .03) / (cfg.get("woods", .5) - .03), 0, 1) * (1 - bare_rock)        # how thick the forest is, 0 to 1, on the same grid as `cut`

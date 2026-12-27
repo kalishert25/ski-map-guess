@@ -134,7 +134,7 @@ MOUNTAINS = {
         "ways": {1447285299: "Chipmunk Bowl", 1451774348: "Chipmunk Bowl"},
         # OSM way that is really two trails: (lat, lon) where the second starts, and its name.
         "split": {31478031: (44.19854, -72.92247, "Lower Lift Line")},   # at the Bunny crossing
-        "trees": (9, 1.35), "evergreens": (.10, .45), "forest": (.91, .96), "snow": .2,
+        "trees": (9, 1.35), "evergreens": (.10, .45), "forest": (.91, .96), "snow": .2, "shift_woods": True,
     },
     "plattekill": {
         "village": True, "widths": True, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
