@@ -298,4 +298,10 @@ window.LIFTS = {
     'Baby Thunder': ['Double', 1995, 'Doppelmayr', 1966, 638, 4.6, 'It’s one of the last two double chairs at Snowbird. The other is Mid-Gad.'],
     'Chickadee': ['Quad', 2026, 'Skytrac', 739, 128, 2, 'It was built in just 76 days. The old Chickadee had two seats and ran for 54 years.'], // snowbrains.com, Skytrac Inc. finishes new Chickadee lift
   },
+  burke: { // newenglandskihistory.com, unless a source is given
+    'Mid-Burke Express': ['High-speed quad', 2011, 'Leitner-Poma', 5889, null, 8, 'Burke first planned to buy a used lift from Ascutney, another ski area in Vermont. It got this new one instead, which opened on Christmas Eve in 2011.'], // length: skiresort.com; time: nyskiblog.com
+    'Sherburne Express': ['High-speed quad', 2005, 'Leitner-Poma', 3807, 563, null, 'Some of its towers are older than the lift. They were left over from the double chair that used to be here.'],
+    'T-Bar': ['T-bar', 2017, 'Leitner-Poma', 3273, 1096, 6.5, 'It took the place of a Poma, a lift that pulls you up on a little disk. Burke’s first Poma opened in January 1956, one day after its first rope tow.'], // time: from its length and speed
+    'J-Bar': ['J-bar', 1980, 'Hall', null, null, null, 'It was probably rebuilt from an old T-bar. A T-bar pulls two people at a time, and a J-bar pulls one.'],
+  },
 };

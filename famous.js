@@ -276,4 +276,15 @@ window.FAMOUS_TRAILS = {
     'Wilbere Bowl': 'Wilma Johnson helped start Snowbird with her husband, Ted. Wilbere was her nickname, from a chef at a lodge in Alta where she worked.', // snowbird.com/blog/from-wilma-to-wilbere
     'Barry Barry Steep': 'A charity once held an auction where you could buy the right to name a run. That’s how this one and Rothman Way got their names.', // skiutah.com, Snowbird trail names: Funky, historic, intimate
   },
+  burke: {
+    'Graham Slam': 'It was called Lower Fox’s Folly until 2019. The new name honors Don Graham, who helped the mountain and its ski-racing school for 50 years.', // vtdigger.org, Burke Mountain announces renaming of trail, Feb 2019
+    'Deer Run': 'This is the old road to the top, paved in 1935. The next January, skiers raced down it. The winner, a local student, took 4 minutes.', // newenglandskihistory.com, Burke Mountain; nyskiblog.com says Deer Run is the toll road
+    'Bear Den': 'The Civilian Conservation Corps, a government program that gave young men jobs, built this trail in the 1930s. The first Northeastern Vermont downhill race was held on it in 1939.', // newenglandskihistory.com, Burke Mountain
+    'Wilderness': 'It’s one of Burke’s first trails, built in the 1930s. The mountain didn’t get a lift until 1956, so skiers had to climb up.', // newenglandskihistory.com, Burke Mountain
+    'Big Dipper': 'This trail and Little Dipper were both new in the winter of 1955–56, when Burke got its first lifts.', // newenglandskihistory.com, Burke Mountain
+    'Dipper': 'It’s sometimes used for Super G, one of the fastest kinds of ski racing. Only downhill is faster.', // nyskiblog.com, Burke Mountain
+    'Warren\'s Way': 'Its nickname is the Training Hill. Students from Burke Mountain Academy, a school for ski racers, practice on race courses here.', // nyskiblog.com, Burke Mountain
+    'Dashney Mile': 'The terrain park here opened on December 26, 2005, in time for the holiday week.', // alpinezone.com, New terrain parks at Burke Mountain a major hit
+    'The Gap': 'In the winter of 2005–06, this was a terrain park for experts.', // alpinezone.com, New terrain parks at Burke Mountain a major hit
+  },
 };

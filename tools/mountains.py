@@ -1428,4 +1428,41 @@ MOUNTAINS = {
                            "Bookmark Gully", "The Endoras", "Richie's Run", "Altar Bowl", "Alimony Chutes",
                            557341970, 557341981, 557341983, 776844963, 776844958, 1317044106}},
     },
+    "burke": {
+        "name": "Burke Mountain",
+        "place": "East Burke, Vermont",
+        "bbox": (44.555, -71.940, 44.608, -71.870),
+        "bearing": 150,
+        "rename": {"Boarder Line": "Boarderline", "Enchanted Forest Glade": "Enchanted Forest", "Learning area": "Learning Area",
+                   "DH Trail": "East Bowl", "Camptown": "East Bowl", "CCC Road": "The Jungle",
+                   "Toll Road": "Deer Run",                # its name in winter
+                   "Camper's Carry": ""},                                    # not on the resort's map
+        "ways": {1267453997: "Deer Run", 1267454000: "", 1480330993: "", 1479835624: "", 1480330990: "East Bowl", 235763924: "The Jungle", 235763931: "Ledges", 235763928: "Upper Bear Den", 1267454023: "Deer Run",
+                 1479835622: "Midway", 1479733706: "Midway", 1479835625: ""},
+        "levels": {"Learning Area": "easy"},
+        # not in OSM: Dashney Mile is a clear cut in the tree heights; Jester follows the bike trail of that name, as on the resort's map.
+        # Progression Park is left out: the map marks it with only a symbol
+        "add": [("Dashney Mile", "freeride", [(44.58119, -71.90485), (44.58152, -71.90509), (44.58193, -71.90521), (44.58246, -71.90525),
+                                              (44.58287, -71.90565), (44.58320, -71.90628), (44.58364, -71.90676), (44.58407, -71.90699),
+                                              (44.58441, -71.90723), (44.58460, -71.90756), (44.58491, -71.90789), (44.58521, -71.90812),
+                                              (44.58545, -71.90841), (44.58578, -71.90883), (44.58619, -71.90916), (44.58649, -71.90944),
+                                              (44.58684, -71.90974)]),
+                ("Jester", "freeride", [(44.58113, -71.90480), (44.58125, -71.90556), (44.58149, -71.90598), (44.58187, -71.90632),
+                                        (44.58222, -71.90672), (44.58242, -71.90694), (44.58245, -71.90783), (44.58236, -71.90834),
+                                        (44.58246, -71.90894), (44.58265, -71.90938), (44.58296, -71.90961), (44.58320, -71.90972),
+                                        (44.58324, -71.90991), (44.58303, -71.91041), (44.58304, -71.91063), (44.58328, -71.91093),
+                                        (44.58362, -71.91113), (44.58403, -71.91129), (44.58405, -71.91141), (44.58370, -71.91151),
+                                        (44.58372, -71.91160), (44.58417, -71.91183), (44.58437, -71.91201), (44.58458, -71.91205)])],
+        # outlines of glades that also have a line, and the yard by the Sherburne lodge
+        "skip_ways": {101671668, 1364288642, 1364288646, 1479419843, 1479419847, 1479419852, 1479673098, 1479865486, 1479865491,
+                      1480336668, 1480336671, 1480336674, 1479865482},
+        "glades": set(),
+        "trees": (9, 1.15), "evergreens": (.62, .8), "forest": (.95, .93), "bare": (.93, 1.25), "front": 9,
+        "paints": {                                                        # measured from the resort's painted map
+            "pine": ((112, 140, 102), (152, 176, 138), (80, 104, 76)), "snowy": ((132, 152, 124), (206, 218, 200), (92, 112, 90)),
+            "tan": ((150, 146, 116), (188, 184, 154), (112, 108, 86)), "umber": ((134, 126, 98), (172, 164, 134), (100, 94, 74)),
+            "slate": ((140, 152, 122), (178, 190, 160), (104, 116, 92)), "rime": ((172, 184, 164), (222, 232, 218), (128, 142, 122))},
+        "village": True, "true_lifts": True, "widths": True, "heights": 2, "camera": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "fast_lifts": {"Mid-Burke Express", "Sherburne Express"},
+    },
 }
