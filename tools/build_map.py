@@ -284,7 +284,7 @@ class Build:
                     true = true + (dst - true)[still].mean(0)
                 dst = keep * dst + (1 - keep) * true
             up = self.up(F, H)
-            if to_crest: up = np.where(F < self.crest(), up, -1e9)       # only what will be shown
+            if to_crest or isinstance(cfg.get("crest"), list): up = np.where(F < self.crest(), up, -1e9)       # only what will be shown
             sky_y = (vtop - up.max(0)) * s
             bent, unbent = fit_bend(src, dst, layout["size"])
             off = np.hypot(*(np.c_[bent(*src.T)] - dst).T)
@@ -301,6 +301,7 @@ class Build:
         x, ridge, start = np.array(self.layout["ridge"], float).T
         tops = self.screen(self.allr, self.allf)[0]
         at = np.linspace(tops.min(), tops.max(), 40); a, b = np.interp(at, x, ridge), np.interp(at, x, start)
+        at, a, b = np.array([at, a, b])[:, ~np.isnan(a)]                      # not where the ridge is left alone
         return float(np.median(np.hypot(*np.subtract(self.unbent(at, a), self.unbent(at, b))) / (b - a)))
 
     def keep_runs_under_lifts(self):

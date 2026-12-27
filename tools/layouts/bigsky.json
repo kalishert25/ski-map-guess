@@ -1,9 +1,10 @@
 {
   "about": "Where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y. ridge: x, height of the ridge line, and where the trails begin below it, in our picture.",
-  "size": [2800, 1785],
-  "scale": [0.697, 0.906],
-  "shift": [139, 96],
-  "ridge": [],
+  "size": [2800, 1690],
+  "scale": [0.7806, 1.0147],
+  "shift": [110, 0],
+  "keep": 0,
+  "ridge": [[-300, 722, 850], [0, 712, 850], [130, 703, 850], [300, 712, 850], [480, 716, 850], [640, 726, 850], [820, null, 850], [2800, null, 850]],
   "points": [
     [45.28293, -111.40119, 1378, 1152],
     [45.2719, -111.39528, 1048, 752],

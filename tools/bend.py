@@ -53,7 +53,7 @@ def fit_bend(src, dst, size, slack=.004):
 
 def level_ridge(there, back, crest, aim, size):
     """Adds to a bend: moves the ridge line `crest` (points on the plain picture) to a chosen height by squeezing or
-    stretching only what's above the trails. `aim` lists x, the ridge's height there, and where the trails begin."""
+    stretching only what's above the trails. `aim` lists x, the ridge's height there (null: as it is), and where the trails begin."""
     pad = 600; xs = np.arange(-pad, size[0] + pad)
     even = lambda v: np.convolve(np.pad(v, 120, "edge"), np.ones(241) / 241, "valid")
     # today's ridge: going down each column of the bent picture, the first spot that isn't sky
@@ -61,9 +61,15 @@ def level_ridge(there, back, crest, aim, size):
     px, py = back(*np.meshgrid(cols, rows))
     land = py >= np.interp(px, *crest)
     old = np.interp(xs, cols, np.where(land.any(0), rows[land.argmax(0)], rows[-1]))
-    calm = even(old); old = calm + (old - calm) - np.clip(old - calm, -30, 30)     # keeps small bumps, removes cliffs
+    calm, real = even(old), np.convolve(np.pad(old, 10, "edge"), np.ones(21) / 21, "valid")
+    old = calm + (old - calm) - np.clip(old - calm, -30, 30)     # keeps small bumps, removes cliffs
     x, new, start = np.array(aim, float).T
-    new, start = even(np.interp(xs, x, new)), even(np.interp(xs, x, start))
+    if np.isnan(new).any():                  # no height given: the ridge stays as it is there, and elsewhere follows the line exactly
+        given = ~np.isnan(new); much = np.interp(xs, x, given.astype(float))
+        old = old + (real - old) * much
+        new = old + (np.interp(xs, x[given], new[given]) - old) * much
+    else: new = even(np.interp(xs, x, new))
+    start = even(np.interp(xs, x, start))
     start = np.maximum(start, even(np.maximum(start, old + 80)))         # where today's ridge is lower than that
     tall = np.maximum(start - old, 20), np.maximum(start - new, 20)      # room above the trails, before and after
 

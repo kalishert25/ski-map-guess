@@ -126,7 +126,8 @@ Tune in the JSON file; `layout` keeps these when you run it again. `size` is the
 (more room at the left or top), `scale` stretches it, and `ridge` lists x, the height of the ridge line, and where the
 trails begin below it. `keep` is how much of the resort map's arrangement to follow, from 1 (all, unless you set it) to 0 (the ground's
 true shape). When open slopes look stretched into streaks, lower it (`.5` for Loveland) and set `ridge` close to where the ridge then
-falls by itself, or to `[]` to leave the ridge alone. `keep` can also change from left to right, as `[[x on the resort's map, how much], ...]`: Gore
+falls by itself, or to `[]` to leave the ridge alone. A height of `null` leaves it alone on that stretch only: Big Sky's
+ridge is lowered on the left, where flat land behind it stood up like a wall. `keep` can also change from left to right, as `[[x on the resort's map, how much], ...]`: Gore
 is bent fully around its summit and hardly at Burnt Ridge. The trails move, so check that they still sit much as on the resort's map.
 
 A lift that no run follows, such as a gondola passing over many of them, can pull runs it only crosses into a tangle. If `maptool label`
