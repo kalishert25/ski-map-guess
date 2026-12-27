@@ -5,6 +5,7 @@ window.COVERAGE = {
   "okemo": 74,
   "stowe": 64,
   "bachelor": 49,
+  "snowbird": 43,
   "loveland": 39,
   "steamboat": 36,
   "sugarloaf": 34,

@@ -285,4 +285,17 @@ window.LIFTS = {
     'Sacajawea': ['High-speed quad', 2001, 'Garaventa CTEC', 3891, 1276, null, 'This was the first lift on Peaked Mountain. It opened up 500 more acres, but the top of the mountain was still only for snowcat trips.'], // liftblog.com/2021/04/20/grand-targhee-selects-doppelmayr-d-line-for-peaked-mountain
     'Colter': ['High-speed six-pack', 2022, 'Doppelmayr', 4774, 1815, null, 'It opened on November 25, 2022, earlier than planned, because so much snow had already fallen. Before that, you needed a snowcat to ski up here.'], // grandtarghee.com/the-history-of-grand-targhee
   },
+  snowbird: { // liftblog.com/snowbird; facts from snowbird.com/history and skiutah.com, Ski Utah Resort Histories: Snowbird, unless a source is given
+    'Aerial Tram': ['Aerial tram', 1971, 'Garaventa', 8395, 2900, 4.3, 'It opened on December 23, 1971. In 2023 it got balconies on the roof, so you can ride up standing outside.'],
+    'Peruvian': ['High-speed quad', 2006, 'Doppelmayr CTEC', 8031, 2421, 8, 'At the top there’s a 600-foot tunnel through the mountain. A moving carpet carries you through it to Mineral Basin.'],
+    'Gadzoom': ['High-speed quad', 1997, 'Garaventa CTEC', 6457, 1823, 6.5, 'This was Snowbird’s first high-speed quad. It took the place of a double called Gad 1, which needed over 13 minutes for the ride.'],
+    'Gad 2': ['High-speed quad', 2013, 'Doppelmayr', 4017, 1242, 4, 'The first Gad 2 opened with the resort in 1971 and ran for 42 years. This one takes about half as long to get to the top.'],
+    'Little Cloud': ['High-speed quad', 2012, 'Doppelmayr', 3204, 1302, 3.3, 'It’s steep. It climbs about 1,300 feet in just over 3 minutes.'],
+    'Mid-Gad': ['Double', 1980, 'Doppelmayr', 4287, 1315, 8.6, 'You can get off partway up, on the easier slopes. That’s why there’s a station in the middle.'], // the stop: also on the resort's trail map
+    'Mineral Basin': ['High-speed quad', 1999, 'Garaventa CTEC', 3515, 1435, 3.5, 'It’s on the back of the mountain, so getting the parts there was hard. Snowcats hauled some of them, and the tram was turned into a crane for the top station.'],
+    'Baldy': ['High-speed quad', 2001, 'Garaventa CTEC', 3482, 1019, 4.4, 'This lift connected Snowbird to Alta. It was ready just before the 2002 Winter Olympics in Salt Lake City.'],
+    'Wilbere': ['Quad', 2024, 'Doppelmayr', 2517, 755, 5.6, 'The old Wilbere had two seats and ran from 1971 to 2024. This one is longer, because the bottom was moved down to Creekside.'],
+    'Baby Thunder': ['Double', 1995, 'Doppelmayr', 1966, 638, 4.6, 'It’s one of the last two double chairs at Snowbird. The other is Mid-Gad.'],
+    'Chickadee': ['Quad', 2026, 'Skytrac', 739, 128, 2, 'It was built in just 76 days. The old Chickadee had two seats and ran for 54 years.'], // snowbrains.com, Skytrac Inc. finishes new Chickadee lift
+  },
 };

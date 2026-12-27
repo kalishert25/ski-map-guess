@@ -1334,4 +1334,97 @@ MOUNTAINS = {
         "skip_ways": {770748719, 372778061, 770748721, 137779427},         # outlines of the sidecountry, and the tubing park's carpet
         "glades": {"Kickback", "Broccoli Garden", "Blueberry's Grove", "Rookie River", "Lower Rookie River", "Boomscooter", "Skid Road"},
     },
+    "snowbird": {
+        "name": "Snowbird",
+        "place": "Snowbird, Utah",
+        "bbox": (40.545, -111.695, 40.595, -111.615),
+        "bearing": 167, "mixed": {"White Diamonds"},
+        # checked against the resort's 2026-27 map, and its own list of trails
+        "rename": {
+            "Almony Chutes": "Alimony Chutes", "Niagra": "Niagara", "Path To Paradise": "Path to Paradise", "Dick Bass Highway": "Bass Highway",
+            "Get Serious Chute #1": "Get Serious Chutes", "Get Serious Chute #2": "Get Serious Chutes", "Get Serious Chute #3": "Get Serious Chutes",
+            "Upper Mini Miners' Camp": "Mini Miners' Camp", "Lower Mini Miners' Camp": "Mini Miners' Camp", "West 2nd Short": "W. 2nd Short",
+            "West 2nd South Long": "W. 2nd Long", "West 2nd South On-Ramp": "W. 2nd S. On-Ramp", "Lautrenoe": "Roger's Run",
+            "Pearly Gates": "Lower Tiger Tail", "Mount Baldy Trail": "High Baldy Traverse", "Peruvian Gulch Trail": "Chip's Run/Phone 3 Road",
+            "Peruvian Gulch Road": "Upper Chip's Run", "Condo & Bypass Rd. Parking Access": "Condo & By-Pass Rd. Parking Access",
+            "Mid-Gad Lift": "Mid-Gad", "Chickadee Lift": "Chickadee",
+            # not on the resort's map
+            "Gad Valley Road": "", "Big Emma": "", "Big Mountain Trail": "", "Cirque Trail": "", "High Ridge 3": "", "Round the World Traverse": "",
+            "Bookends Bowl Return Road": "", "Figure 8 Gully": "", "Sugarloaf Connector": "",
+        },
+        # stretches OSM names after the summer roads
+        "ways": {994105786: "Roger's Run", 994105790: "Fluffy Bunny", 976837160: "Easy Street", 10126153: "Upper Big Emma", 1037396996: "Chip's Bypass",
+                 557342084: "Chip's Access", 978281033: "", 261414384: ""},
+        "split": {
+            557341964: (40.56805, -111.66691, "Lower Tiger Tail"),                       # where Ted's Bowl turns off
+            557342052: (40.55471, -111.65346, "Knucklehead Traverse", "Road to Provo"),  # at Rasta Chutes
+            776844954: (40.56902, -111.66966, "Mushroom Land", "Thunder Bowl"),          # Thunder Bowl comes back to Exit Gully
+            266494881: (40.56902, -111.66966, "Exit Gully", ""),
+            557341960: (40.56699, -111.67203, "", "High Saddle"),
+        },
+        # Creek Road, Road to Provo and Who Dunnit follow OSM's roads; the rest are only on the resort's map: placed by eye
+        "add": [("Creek Road", "easy", [(40.58174, -111.65298), (40.58132, -111.65459), (40.5811, -111.65481), (40.58034, -111.65519), (40.57973, -111.65655), (40.57954, -111.65722), (40.57952, -111.65887)]),
+                ("Creek Road", "easy", [(40.57948, -111.65802), (40.57903, -111.65886), (40.57892, -111.66053), (40.57898, -111.66125), (40.57917, -111.66182), (40.57905, -111.66231), (40.57892, -111.66269), (40.57889, -111.66474), (40.57867, -111.66516), (40.57832, -111.66553), (40.57795, -111.6664)]),
+                ("Road to Provo", "advanced", [(40.55868, -111.64588), (40.55621, -111.64752), (40.55536, -111.64838), (40.5549, -111.64909), (40.55436, -111.65005), (40.55439, -111.65091)]),
+                ("Who Dunnit", "intermediate", [(40.5757, -111.64726), (40.57591, -111.64709), (40.57613, -111.64655), (40.57636, -111.64641), (40.57746, -111.6466), (40.57812, -111.64688), (40.57838, -111.64688), (40.57835, -111.64699), (40.57803, -111.64717), (40.57801, -111.64728), (40.57999, -111.64848), (40.58036, -111.64842), (40.58085, -111.64801), (40.58298, -111.64759)]),
+                ("Old Hollywood", "advanced", [(40.57509, -111.65829), (40.57593, -111.65882), (40.57659, -111.65931), (40.57692, -111.65979), (40.57773, -111.66038), (40.57843, -111.66091), (40.5791, -111.66159)]),
+                ("Old Same Place", "advanced", [(40.57613, -111.65499), (40.57666, -111.65538), (40.57722, -111.65577), (40.57777, -111.65611), (40.57832, -111.65646)]),
+                ("Gad Gully", "advanced", [(40.56821, -111.66195), (40.56884, -111.66249), (40.56952, -111.6631), (40.57015, -111.66371), (40.57083, -111.66439)]),
+                ("Chickadee Chutes", "easy", [(40.58132, -111.65625), (40.58195, -111.65632), (40.58262, -111.65605), (40.58326, -111.6555)]),
+                ("Mozzarella Bowl", "advanced", [(40.57206, -111.66679)])],
+        "levels": {**dict.fromkeys(["Rothman Way", "Lazy Susan", "Tiny Tiger", "W. 2nd S. On-Ramp"], "mid"), "Upper Mach Schnell": "expert",
+                   "Chickadee": "easy"},
+        "way_levels": {261414384: "easy"},
+        "skip_ways": {10130257, 10136602, 10140309, 129898822, 137670512, 232716841, 256078977, 257809595, 257809596, 257809597, 564162179,
+                      564198993, 564198994, 564198995, 564198996, 564198997, 564198998, 564198999, 564199000, 564199001, 564199002, 564199003,
+                      564199004, 564199005, 564199007, 564199008, 564199009, 564199010, 564199011, 564199012, 564199013, 564199014, 564199015,
+                      564199016, 564199017, 564199018, 564199019, 564199020, 564199021, 564199022, 564199025, 564199027, 564199029, 564199030,
+                      564199031, 564199032, 564199033, 564199034, 564199035, 564199036, 564199037, 564199038, 564199039, 564199040, 564199041,
+                      564199042, 564199049, 564199050, 564199051, 564199052, 564199053, 564199054, 564199055, 564199057, 564199058, 770892103,
+                      770892104, 770892105, 770892106, 770892107, 770892108, 770892109, 770892110, 770892111, 770892112, 776839632, 776839634,
+                      776839635, 776839638, 776839639, 776839651, 776839652, 776839653, 776839654, 776839655, 776839656, 776839657, 776839658,
+                      776839659, 776839660, 776839661, 776839662, 776839663, 776839664, 776839665, 776839666, 776839667, 776839668, 776839669,
+                      776839670, 776839671, 776839672, 776839673, 776839674, 776839675, 776839676, 776839677, 776839678, 776844940, 776844968,
+                      967124132, 967124133, 967124134, 967124135, 967124136, 973195478, 976562095, 978281030, 978281031, 978281034, 1096815995,
+                      1246996010, 1304917769, 1304972257, 1304972258, 1335849267, 1335849268, 1335849272, 1335849274, 1335849275, 1335849276,
+                      1335849278, 1335849279, 1335849280, 1335849281, 1336352540, 1336352541, 1336684445, 1336684447, 1336684451, 1374872808,
+                      1378431437, 1380440281, 1382646253, 1384709506, 1464462043, 1484014891, 1593164407, 1593164408},      # Alta, which touches Snowbird, the summer coaster, and outlines and links off the map
+        "glades": {"Mozzarella Bowl"},
+        "fast_lifts": {"Peruvian", "Gadzoom", "Gad 2", "Little Cloud"},
+        "trees": (8.5, 1.15), "evergreens": (.9, 1), "forest": (1, 1), "bare": (.15, .85), "front": 8,
+        "paints": {                                                        # measured from the resort's painted map: all evergreens, dark green below and strong blue above
+            "pine": ((74, 112, 108), (142, 176, 158), (34, 64, 70)), "snowy": ((70, 126, 164), (146, 192, 218), (36, 74, 104)),
+            "tan": ((124, 142, 122), (192, 200, 168), (62, 86, 84)), "umber": ((92, 126, 116), (160, 188, 168), (46, 74, 76)),
+            "slate": ((84, 132, 160), (152, 192, 212), (44, 78, 102)), "rime": ((112, 160, 190), (182, 212, 230), (64, 104, 134)),
+        },
+        "stone": ((52, 66, 84), (148, 172, 190)),
+        "relief": True, "widths": True, "heights": 2, "layout": True, "margin": 850, "foreground": 1900, "backdrop": 700, "true_lifts": True, "fine": 2,
+        "village": [(40.565, -111.690, 40.592, -111.6567), (40.5814, -111.6567, 40.592, -111.6475), (40.565, -111.6567, 40.5808, -111.6475), (40.5595, -111.648, 40.565, -111.642), (40.5615, -111.665, 40.575, -111.650)],       # leaves out the stations over the ridge, and the tram's own building
+        "parking": [[(40.57902, -111.66702), (40.57942, -111.66702), (40.57952, -111.66680), (40.57959, -111.66635), (40.57931, -111.66600), (40.57917, -111.66660)],
+                    [(40.57857, -111.66740), (40.57884, -111.66722), (40.57891, -111.66680), (40.57900, -111.66550), (40.57885, -111.66555), (40.57859, -111.66595)],
+                    [(40.58044, -111.66160), (40.58047, -111.66075), (40.58050, -111.66010), (40.58009, -111.66012), (40.58009, -111.66060), (40.58012, -111.66135)],
+                    [(40.58149, -111.65770), (40.58149, -111.65745), (40.57985, -111.65865), (40.57990, -111.65890)],
+                    [(40.58375, -111.65373), (40.58417, -111.65320), (40.58479, -111.65270), (40.58479, -111.65252), (40.58463, -111.65254), (40.58411, -111.65290), (40.58369, -111.65360)]],       # traced from USGS aerial photos; OSM has only the roads inside them
+        # the far side of the canyon rises toward the viewer and would hide the road and lodges
+        "near_side": (.3, [(40.5752, -111.6863), (40.5762, -111.6789), (40.5789, -111.6752), (40.5782, -111.6712), (40.5784, -111.6692), (40.5798, -111.6672),
+                           (40.5803, -111.6650), (40.5809, -111.6628), (40.5816, -111.6602), (40.5824, -111.6586), (40.5837, -111.6562), (40.5854, -111.6538),
+                           (40.5875, -111.6517), (40.5881, -111.6495), (40.5889, -111.6472), (40.5890, -111.6451), (40.5893, -111.6417), (40.5904, -111.6360)]),
+        # the far side of Hidden Peak, which the resort's map also draws on its own, seen from low in the east-southeast, and cut off at the ridge. The rib in front of Ski Patrol Gully is pressed down, or it would hide the run
+        "inset": {"name": "mineral-basin", "title": "Mineral Basin", "at": (30, 25), "across": 900, "detail": 2.04, "bearing": 292, "view": (.4, 1.0), "crest": 250,
+                  "margin": 120, "foreground": 900, "backdrop": 900, "room": (120, 45), "layout": False, "near_side": (.3, [(40.56511, -111.63004), (40.56439, -111.63004), (40.56415, -111.62999), (40.56404, -111.62988), (40.56398, -111.62968), (40.56392, -111.62958),
+                                    (40.56352, -111.6292), (40.56309, -111.62884), (40.56282, -111.62876), (40.56193, -111.62868), (40.56177, -111.62872), (40.56162, -111.6288),
+                                    (40.56109, -111.62954), (40.56075, -111.62989), (40.56052, -111.63004), (40.56006, -111.63014), (40.55937, -111.63023), (40.55918, -111.63025),
+                                    (40.55907, -111.63021), (40.55833, -111.62938), (40.55826, -111.62933), (40.55817, -111.62932), (40.55758, -111.62948), (40.55736, -111.62958),
+                                    (40.55717, -111.62979), (40.55703, -111.63014), (40.55703, -111.63097), (40.55709, -111.63203), (40.55716, -111.63355), (40.55713, -111.63417),
+                                    (40.55711, -111.63431), (40.5571, -111.63434)]),
+                  "fast_lifts": {"Mineral Basin", "Baldy"},
+                  "tops": {"Little Cloud"},              # it drops straight away behind the ridge
+                  "ridge": ((40.5669, -111.6325), (40.5610, -111.6452)),       # from Mount Baldy up to the tram
+                  "only": {"Mineral Basin", "Baldy", "Path to Paradise", "White Diamonds", "Silver Dipper", "Nash Flora Lode", "Blue By You", "Lone Star",
+                           "High Stakes", "Not Quite Corn", "Double Down", "49er Gully", "Chamonix Bowl", "Chamonix Chutes", "Livin' the Dream",
+                           "Claim Jumper", "Luckey Boy", "Bird's Nest", "Ski Patrol Gully", "Tail Feathers", "Split Rock Gully", "Bassanova", "Lupine Loop",
+                           "Fossil Chutes", "Limber Pines", "Gheen Gully", "Niagara", "Junior's Powder Paradise", "Bookends Traverse", "Bookends Bowl",
+                           "Bookmark Gully", "The Endoras", "Richie's Run", "Altar Bowl", "Alimony Chutes",
+                           557341970, 557341981, 557341983, 776844963, 776844958, 1317044106}},
+    },
 }

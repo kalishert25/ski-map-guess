@@ -260,4 +260,20 @@ window.FAMOUS_TRAILS = {
     'North Pole': 'This terrain park opened in 2004. The resort’s first one, called Trick Town, opened two years earlier.', // grandtarghee.com/the-history-of-grand-targhee
     'Middle Earth': 'A windstorm in 2020 knocked down thousands of trees at the resort, and Middle Earth was one of the places it hit.', // grandtarghee.com/the-history-of-grand-targhee
   },
+  snowbird: {
+    'Chip\'s Run': 'It’s named for the son of a friend of Dick Bass, who paid for the resort. Chip was killed in the Vietnam War.', // snowbird.com/blog/snowbird-trail-names
+    'Silver Fox': 'The Silver Fox was Ted Johnson, who bought up old mining claims here to make a ski resort. His hair went gray early.', // snowbird.com/blog/snowbird-trail-names; sltrib.com, A coup, a band and a burger
+    'Regulator Johnson': 'It sounds like a person, but Regulator Johnson was a mine. It has nothing to do with Ted Johnson, who helped start the resort.', // sltrib.com, A coup, a band and a burger
+    'Gad Chutes': 'A gad is a pointed tool that miners used to break up rock. Gad Valley and the Gad lifts get their name from it too.', // snowbird.com/blog/snowbird-trail-names
+    'Bananas': 'Before Snowbird opened in 1971, Dick Bass threw a party where the guests made up names for the runs. This was one of them.', // snowbird.com/blog/snowbird-trail-names
+    'Bassackwards': 'Dick Bass, who paid for the resort, put his own name in this one. Alice Avenue is named for his wife.', // snowbird.com/blog/snowbird-trail-names
+    'Dalton\'s Draw': 'Charlie Dalton was a ski patroller at Alta, next door. He often skied over to Snowbird.', // skiutah.com, Snowbird trail names: Funky, historic, intimate
+    'Tricep': 'A ski patroller named Tom Trulock was clearing brush here when he fell on his chainsaw and cut his arm. The run was first called Trulock’s Tricep.', // skiutah.com, Snowbird trail names: Funky, historic, intimate
+    'Road to Provo': 'It heads south, the same way you’d drive to get to the city of Provo.', // snowbird.com/blog/snowbird-trail-names
+    'Phone 3 Shot': 'Before cell phones, there was an emergency phone on a post at the top of this run. “Shot” is another word for a run.', // snowbird.com/blog/snowbird-trail-names
+    'Junior\'s Powder Paradise': 'Junior Bounous was Snowbird’s first ski school director. He’s in the U.S. Ski Hall of Fame.', // snowbird.com/blog/snowbird-trail-names
+    'Glen\'s': 'Glen Doherty worked at Snowbird before he became a Navy SEAL, and he loved this run. He was killed in the 2012 attack in Benghazi, Libya. The run was named for him a year later.', // lifted.ikonpass.com/destination-signature-trails
+    'Wilbere Bowl': 'Wilma Johnson helped start Snowbird with her husband, Ted. Wilbere was her nickname, from a chef at a lodge in Alta where she worked.', // snowbird.com/blog/from-wilma-to-wilbere
+    'Barry Barry Steep': 'A charity once held an auction where you could buy the right to name a run. That’s how this one and Rothman Way got their names.', // skiutah.com, Snowbird trail names: Funky, historic, intimate
+  },
 };

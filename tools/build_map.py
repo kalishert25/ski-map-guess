@@ -265,7 +265,9 @@ class Build:
     def bend_picture(self, to_crest=False):
         cfg, allr, allf, s, step, F, H = self.cfg, self.allr, self.allf, self.s, self.step, self.F, self.H
         over, under = cfg.get("room", (170, 150))              # metres of sky above the ground, and of ground below the trails
-        self.vtop = vtop = self.up(F, H).max() + over
+        self.own_crest = self.part == "inset" and "crest" in self.cfg["inset"]       # an inset that ends at its ridge, as a layout does
+        high = self.up(F, H)[F < self.crest()] if self.own_crest else self.up(F, H)
+        self.vtop = vtop = high.max() + over
         vbot = self.up(allf, self.height(allr, allf)).min() - (1500 if cfg.get("layout") else under)      # a bend needs some to spare
         self.HEIGHT = int((vtop - vbot) * s)
         self.bent = self.unbent = lambda x, y: (x, y)
@@ -734,7 +736,7 @@ class Build:
         xs = np.arange(width); cj = np.clip((xs / s / step), 0, H.shape[1] - 1.01)
         b = cj.astype(int); v = cj - b
         deep = (20 if cfg.get("relief") else 8) * fine       # pixels painted for each row, to reach the next one; steep faces need more
-        end = self.crest()[b] if layout else np.full(width, np.inf)      # a layout puts the top trails at the skyline
+        end = self.crest()[b] if layout or self.own_crest else np.full(width, np.inf)      # a layout puts the top trails at the skyline
         none = H.shape[0]; row = np.full((deep + tall, width), none)       # the nearest row of ground in each pixel, starting above the picture
         for i in range(none - 1, -1, -1):
             away = f0 + i * step
@@ -1050,6 +1052,7 @@ class Build:
         for name, kind, la, lo in self.beyond:
             if kind == "magic_carpet": continue
             r, f = map(np.asarray, finer(*self.ground(la, lo), 20)); on, last = self.sees(r, f), len(r) - 1
+            top_only = self.part == "inset" and name in self.cfg["inset"].get("tops", ())
             edge, far = np.flatnonzero(np.diff(np.concatenate([[0], on, [0]]))), np.array(self.screen(r, f)).T
             for a, b in zip(edge[::2], edge[1::2] - 1):
                 ends = a == 0, b == last
@@ -1067,7 +1070,9 @@ class Build:
                     if self.part == "inset":     # aimed as the lift really runs: extra height in the view would turn it
                         level = far + np.c_[0 * r, self.height(r, f) * (self.rise - math.sqrt(1 - self.forward ** 2)) * self.s]
                         way = level[to] - level[i]; way *= (seen + over) / (math.hypot(*way) or 1); seen = 0
-                    line = self.over_ridge(far[i], way, seen, f[i], over)[::1 if ends[0] else -1]
+                    line = self.over_ridge(far[i], way, seen, f[i], over)
+                    if top_only: line = np.array([far[i], far[i] + way * k / (math.hypot(*way) or 1)])      # just its end
+                    line = line[::1 if ends[0] else -1]
                     x, y = line.T
                 else: x, y = line[straight(*line.T, off)].T
                 u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))]); v = np.linspace(over * before * .3, u[-1] - over * after * .3, 60)       # to where it has almost faded
@@ -1086,6 +1091,7 @@ class Build:
                         size, style = self.terminal(name, kind); end = name, x[i], y[i], (x[n] - x[i], y[n] - y[i]), size, style, f[i]
                         if not any(e[5] == "hall" and self.shares(e, end) for e in self.ends): self.stand_terminal(*end[1:])
                         self.clear(np.array([r[i] - 14, r[i] + 14]), np.array([f[i], f[i]]), 24, draw=draw)
+                if top_only: x, y = (x[0] + [0, k], y[[0, 0]]) if ends[0] else (x[-1] - [k, 0], y[[-1, -1]])        # level, and so is its name
                 guests.append((name, [0 if e else 1 if o else fade for e, o in zip(ends, out)], list(zip(x, y)), [(la[i], lo[i]) for i, e in zip((0, -1), ends) if e]))
         self.cut = np.asarray(cut); self.props.sort(key=lambda p: -p[0])
         return guests
