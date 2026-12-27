@@ -450,8 +450,8 @@
   function insets() {
     const W = innerWidth, H = innerHeight;
     const small = matchMedia('(max-width: 720px)').matches, on = document.body.dataset.screen;
-    if (['steep', 'guessr'].includes(on) && !small) return { l: $(on).offsetWidth, t: 0, w: W - $(on).offsetWidth, h: H };
-    const bar = { play: 'hud', daily: 'daily', mystery: 'daily', steep: 'steep', guessr: 'guessr', photo: 'guessBar', pin: 'guessBar' }[on], t = bar && $(bar).offsetHeight;
+    if (['steep', 'guessr', 'profile'].includes(on) && !small) return { l: $(on).offsetWidth, t: 0, w: W - $(on).offsetWidth, h: H };
+    const bar = { play: 'hud', daily: 'daily', mystery: 'daily', steep: 'steep', guessr: 'guessr', profile: 'profile', photo: 'guessBar', pin: 'guessBar' }[on], t = bar && $(bar).offsetHeight;
     if (bar) return { l: 0, t, w: W, h: H - t };
     const l = W > 900 ? $('panel').offsetWidth : 0;
     return { l, t: 0, w: W - l, h: H };
@@ -477,7 +477,7 @@
     const b = insets();
     fitK = view.k = Math.min(b.w / map.width, b.h / map.height);
     busy = Math.max(.5, Math.min(1, Math.sqrt(60 / map.trails.filter(t => t.name).length)) * Math.min(1, Math.sqrt(map.width * fitK / 900)));
-    if (!['play', 'daily', 'mystery', 'steep', 'guessr', 'photo', 'pin'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
+    if (!['play', 'daily', 'mystery', 'steep', 'guessr', 'profile', 'photo', 'pin'].includes(document.body.dataset.screen)) view.k = Math.max(b.w / map.width, b.h / map.height);
     view.x = b.l + (b.w - map.width * view.k) / 2; view.y = b.t;
     draw();
   }
@@ -547,7 +547,7 @@
     const [a, b] = [...pointers.values()];
     return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   };
-  const playing = () => game || study || daily || steep || guessr;
+  const playing = () => game || study || daily || steep || guessr || profile;
   svg.addEventListener('pointerdown', e => {
     if (!playing() || e.button) return;
     stopGlide();
@@ -560,7 +560,7 @@
     const tag = $('tag'), opens = !pointers.size && previewAt(e.clientX, e.clientY);
     svg.classList.toggle('opens', opens);
     if (opens) { hover(null); tag.classList.remove('on'); return; }
-    if ((study || steep) && !pointers.size) { // set the tag's text before it is placed
+    if ((study || steep || profile) && !pointers.size) { // set the tag's text before it is placed
       hover(pick(e.clientX, e.clientY));
       tag.innerHTML = describeAt(e.clientX, e.clientY);
     }
@@ -587,6 +587,7 @@
     if (previewAt(origin.x, origin.y)) return openInset();
     if (game) guess(pick(origin.x, origin.y));
     else if (guessr) dropPin(origin.x, origin.y);
+    else if (profile) chooseRun(pick(origin.x, origin.y), (origin.x - view.x) / view.k, (origin.y - view.y) / view.k);
     else if (steep) steepGuess(pick(origin.x, origin.y), e.pointerType !== 'mouse');
     else if (study && pick(origin.x, origin.y)) { toast('', 'good'); $('toast').innerHTML = describeAt(origin.x, origin.y); }
   };
@@ -626,7 +627,7 @@
   addEventListener('blur', () => held.clear());
 
   /* ---------- the round ---------- */
-  let game = null, study = false, daily = null, steep = null, guessr = null, last = null, toastTimer;
+  let game = null, study = false, daily = null, steep = null, guessr = null, profile = null, last = null, toastTimer;
   const options = () => mode === 'lifts' ? { len: 'all', glades: false } : ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
   const thing = n => `${mode === 'lifts' ? 'lift' : 'trail'}${n === 1 ? '' : 's'}`;
   const pool = () => mode === 'lifts' ? trails : trails.filter(t => t.name && ($('glades').checked || !t.glade));
@@ -945,6 +946,142 @@
   $('steepEnd').onclick = () => { if (steep.over) openSteep(); else endSteep(); };
   $('steepMap').onchange = e => { chooseMap(e.target.value); openSteep(); };
 
+  /* ---------- trail profiles ---------- */
+  // Click a run to see its heights. They come from heights/<id>.js, made by tools/profiles.py, which says how they're stored.
+  const FEET = 3.28084; // feet in a metre
+  const feet = n => Math.round(n * FEET).toLocaleString('en-US') + ' ft';
+  const fetched = {};
+  const heightsOf = id => fetched[id] ||= new Promise((done, failed) => {
+    const s = document.createElement('script');
+    s.onload = () => done(window.TRAIL_HEIGHTS[id]);
+    s.onerror = () => { delete fetched[id]; s.remove(); failed(); };
+    s.src = `heights/${id}.js`; document.head.append(s);
+  });
+  function openProfile() {
+    if (map.id !== $('mapSelect').value) loadMap(maps.find(m => m.id === $('mapSelect').value));
+    trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off'));
+    clearNames(); nameAll(trails.filter(t => t.name)); setPins([]);
+    profile = { trail: null, lines: [], at: 0 };
+    $('profileMap').value = map.id;
+    const named = trails.filter(t => t.name).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    $('profileRun').replaceChildren(new Option('Choose a run', ''), ...named.map(t => new Option(t.name, trails.indexOf(t))));
+    heightsOf(map.id).catch(() => {}); // ready for the first click
+    showProfile(); screen('profile');
+  }
+  function closeProfile() {
+    profile.trail?.g.classList.remove('aim'); profile = null; setPins([]); clearNames();
+  }
+  function lineOf(t, { p, d, h, s }) { // one line down a run: its distances, heights and places on the map
+    const parts = map.trails[trails.indexOf(t)].parts, spots = [], joins = new Set();
+    for (const i of p) {
+      if (spots.length) joins.add(spots.length - 1);
+      const { pts } = parts[i < 0 ? ~i : i]; spots.push(...(i < 0 ? [...pts].reverse() : pts));
+    }
+    const each = (h.length - 1) / d.length, ways = [0], ups = []; let up = 0;
+    for (const v of h) ups.push((up += v) / 10);
+    for (const v of d) for (let i = 0; i < each; i++) ways.push(ways.at(-1) + v / each);
+    const long = ways.at(-1);
+    const find = x => { // where that distance falls, as a place in `ways`
+      let a = 0, b = ways.length - 1;
+      while (b - a > 1) { const m = (a + b) >> 1; if (ways[m] <= x) a = m; else b = m; }
+      return a + Math.min(1, Math.max(0, (x - ways[a]) / (ways[b] - ways[a] || 1)));
+    };
+    const height = x => { const i = find(x), a = Math.floor(i), b = Math.min(a + 1, ups.length - 1); return ups[a] + (ups[b] - ups[a]) * (i - a); };
+    const place = x => {
+      const i = find(x) / each, a = Math.min(Math.floor(i), spots.length - 1), b = Math.min(a + 1, spots.length - 1);
+      const u = joins.has(a) ? Math.round(i - a) : i - a; // nothing is drawn between two pieces
+      return [0, 1].map(n => spots[a][n] + (spots[b][n] - spots[a][n]) * u);
+    };
+    const slope = x => { // over the 50 m around it
+      const a = Math.max(0, Math.min(x - 25, long - 50)), b = Math.min(long, a + 50);
+      return Math.atan(Math.abs(height(a) - height(b)) / (b - a)) * 180 / Math.PI;
+    };
+    return { ways, ups, long, height, place, slope, steep: s[0], from: s[1], to: Math.min(long, s[1] + 50),
+      snow: ways.reduce((n, w, i) => i ? n + Math.hypot(w - ways[i - 1], ups[i] - ups[i - 1]) : 0, 0) };
+  }
+  async function chooseRun(t, x, y) { // x, y: where it was clicked, for a run with several lines
+    if (!t) return;
+    const mine = profile, id = map.id;
+    mine.trail?.g.classList.remove('aim'); mine.trail = t; t.g.classList.add('aim');
+    $('profileRun').value = trails.indexOf(t);
+    let heights;
+    try { heights = await heightsOf(id); } catch { /* said below */ }
+    if (profile !== mine || mine.trail !== t) return; // moved on while it loaded
+    mine.failed = !heights;
+    mine.lines = (heights?.[t.name] || []).map(l => lineOf(t, l)); mine.at = 0;
+    if (x !== undefined && mine.lines.length > 1) {
+      const near = l => l.ways.reduce((n, w) => Math.min(n, gap(l.place(w), [x, y])), Infinity);
+      mine.at = mine.lines.reduce((best, l, i) => near(l) < near(mine.lines[best]) - 1 ? i : best, 0);
+    }
+    showProfile();
+    if (matchMedia('(max-width: 720px)').matches || x === undefined) { draw(); bringIntoView(longest(t).pts); }
+  }
+  function showProfile() {
+    const { trail: t, lines, at } = profile, l = lines[at];
+    $('profileAsk').hidden = !!t; $('profileName').hidden = !t; $('profileMore').hidden = !l; $('profileNext').hidden = lines.length < 2;
+    $('profileNone').textContent = !t || l ? '' : profile.failed ? 'The heights didn\u2019t load. Check your connection, then click the run again.'
+      : t.spot ? 'This one is only marked by a point on the map, so there\u2019s no line to follow down it.'
+      : 'This is an open area with no set way down, so it has no profile.';
+    $('profileName').innerHTML = t ? describe(t) : '';
+    if (!l) { setPins([]); return; }
+    const drop = l.ups[0] - l.ups.at(-1);
+    $('profileStats').innerHTML = [['Drop', feet(drop)], ['Length', l.snow * FEET < 5280 ? feet(l.snow) : `${(l.snow * FEET / 5280).toFixed(1)} mi`],
+      ['Average', `${(Math.atan(drop / l.long) * 180 / Math.PI).toFixed(0)}\u00b0`], ['Steepest', `${l.steep.toFixed(0)}\u00b0`]]
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    $('profileNext').textContent = `Line ${at + 1} of ${lines.length}: show the next one`;
+    drawProfile(l);
+  }
+  function drawProfile(l) {
+    const chart = $('profileChart'); chart.style.height = ''; // back to the most it may take
+    const W = chart.clientWidth, L = 46, R = 10, T = 12, B = 24, w = W - L - R, most = chart.clientHeight - T - B;
+    const low = Math.min(...l.ups), high = Math.max(...l.ups), k = Math.min(w / l.long, most / (high - low || 1)); // pixels in a metre, the same both ways, so slopes look as steep as they are
+    const h = Math.max(58, (high - low) * k), H = T + h + B; chart.style.height = `${H}px`;
+    const X = v => L + v * k, Y = v => T + h - (v - low) * k;
+    const ticks = (from, to, most) => { // round numbers
+      const raw = (to - from) / most, ten = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(n => n * ten >= raw) * ten, out = [];
+      for (let v = Math.ceil(from / step) * step; v <= to + step * .001; v += step) out.push(+v.toFixed(6));
+      return out;
+    };
+    chart.replaceChildren(); chart.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const text = (x, y, words, cls) => { el('text', { x, y, class: cls }, chart).textContent = words; };
+    let levels = [];
+    for (let n = Math.max(1, h / 45); levels.length < 2; n++) levels = ticks(low * FEET, (low + h / k) * FEET, n);
+    for (const v of levels) {
+      const y = Y(v / FEET); el('line', { x1: L, x2: W - R, y1: y, y2: y, class: 'rule' }, chart); text(L - 6, y + 4, v.toLocaleString('en-US'), 'up');
+    }
+    text(W - R, T + 14, 'Elevation in feet', 'up');
+    const miles = l.long * FEET > 5280, unit = FEET / (miles ? 5280 : 1), marks = ticks(0, l.long * unit, Math.max(1, Math.min(4, l.long * k / 75)));
+    marks.forEach((v, i) => text(Math.min(X(v / unit), W - 26), H - 6, v.toLocaleString('en-US') + (i === marks.length - 1 ? miles ? ' mi' : ' ft' : ''), 'along'));
+    const line = (a, b) => 'M' + [[a, l.height(a)], ...l.ways.map((v, i) => [v, l.ups[i]]).filter(([v]) => v > a && v < b), [b, l.height(b)]].map(([v, u]) => `${X(v).toFixed(1)} ${Y(u).toFixed(1)}`).join('L');
+    el('path', { d: `${line(0, l.long)}V${T + h}H${L}Z`, class: 'ground' }, chart);
+    el('path', { d: line(0, l.long), class: 'slope' }, chart);
+    el('path', { d: line(l.from, l.to), class: 'steepest' }, chart);
+    const cross = el('line', { y1: T, y2: T + h, class: 'cross' }, chart), dot = el('circle', { r: 5, class: 'dot' }, chart);
+    const point = (v, touched) => { // the same spot on the chart and the map
+      l.now = v; const y = Y(l.height(v));
+      cross.setAttribute('x1', X(v)); cross.setAttribute('x2', X(v)); cross.style.display = touched ? '' : 'none';
+      dot.setAttribute('cx', X(v)); dot.setAttribute('cy', y);
+      const words = touched ? `${feet(v)} along, at ${feet(l.height(v))}, ${l.slope(v).toFixed(0)}\u00b0` : `The steepest part, ${feet(l.from)} along: ${l.steep.toFixed(0)}\u00b0`;
+      $('profileHere').textContent = words;
+      chart.setAttribute('aria-valuenow', Math.round(v * FEET)); chart.setAttribute('aria-valuetext', words);
+      setPins([{ here: l.place(v) }]);
+    };
+    const rest = () => point((l.from + l.to) / 2);
+    const follow = e => point(Math.max(0, Math.min(l.long, (e.clientX - chart.getBoundingClientRect().left - L) / k)), true);
+    chart.onpointermove = chart.onpointerdown = follow;
+    chart.onpointerleave = e => { if (e.pointerType === 'mouse') rest(); }; // a finger leaves the dot where it was
+    chart.onkeydown = e => {
+      const to = { ArrowLeft: l.now - l.long / 50, ArrowRight: l.now + l.long / 50, Home: 0, End: l.long }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); point(Math.max(0, Math.min(l.long, to)), true);
+    };
+    chart.setAttribute('aria-valuemin', 0); chart.setAttribute('aria-valuemax', Math.round(l.long * FEET));
+    rest();
+  }
+  $('profileNext').onclick = () => { profile.at = (profile.at + 1) % profile.lines.length; showProfile(); };
+  $('profileMap').onchange = e => { closeProfile(); chooseMap(e.target.value); openProfile(); };
+  $('profileRun').onchange = e => { if (e.target.value) chooseRun(trails[e.target.value]); };
+
   /* ---------- Ski-o-Guessr ---------- */
   // Street View photos from the runs, to find on the map. The builder puts the photo spots (m.views) in the map files, with a
   // grid of the real ground (m.ground), in metres, so a guess is scored on true distance however the picture is bent.
@@ -1033,7 +1170,8 @@
   let pins = [];
   function setPins(list, numbered) {
     $('pins').replaceChildren(); pins = [];
-    list.forEach(({ mine, real }, i) => {
+    list.forEach(({ mine, real, here }, i) => {
+      if (here) { const g = el('g', {}, $('pins')); el('circle', { r: 7, class: 'here' }, g); pins.push({ g, at: here }); }
       if (mine && real) pins.push({ line: el('line', {}, $('pins')), from: mine, to: real });
       for (const [at, cls] of [[mine, 'mine'], [real, 'real']]) if (at) {
         const g = el('g', {}, $('pins')); el('path', { class: cls, d: 'M0 0C-3-9-13-15-13-26a13 13 0 0 1 26 0C13-15 3-9 0 0z' }, g);
@@ -1121,6 +1259,10 @@
       note: () => `${maps.length} mountains`, open: openSteep,
       art: '<rect width="320" height="150" fill="#dbe7ee"/><path d="M0 150V22l54 4 150 112 116 4v8z" fill="#234a51"/><path d="M0 22l54 4 150 112 116 4v-10l-112-4L58 14 0 10z" fill="#fff"/>'
         + '<path d="M112 138h92M146 138a58 58 0 0 1 11.6-34.7" fill="none" stroke="#ffd34d" stroke-width="4" stroke-linecap="round"/><text x="92" y="136" text-anchor="middle" font-size="30" font-weight="700" fill="#ffd34d">37\u00b0</text>' },
+    { id: 'profiles', name: 'Trail profiles', about: 'Click any run to see how it drops from top to bottom, how steep it gets, and where.',
+      note: () => `${maps.length} mountains`, open: openProfile,
+      art: '<rect width="320" height="150" fill="#dbe7ee"/><g stroke="#b9cbd5"><path d="M0 40H320M0 75H320M0 110H320"/></g><path d="M0 150V24C40 30 58 40 84 48L132 98C168 112 196 106 226 118S290 132 320 134V150Z" fill="#9dbac9"/>'
+        + '<path d="M0 24C40 30 58 40 84 48L132 98C168 112 196 106 226 118S290 132 320 134" fill="none" stroke="#17343a" stroke-width="5"/><path d="M84 48L132 98" stroke="#d6402b" stroke-width="7" stroke-linecap="round"/><circle cx="108" cy="73" r="9" fill="#ffd34d" stroke="#17343a" stroke-width="3"/>' },
     { id: 'guessr', name: 'Ski-o-Guessr', about: 'You\u2019re dropped somewhere on the slopes in Street View. Look around, then mark the spot on the map. Closer is better.',
       note: () => `${guessable.length} mountains`, open: openGuessr,
       art: scene('#a9cbe0', '#2f5d50', '<path d="M160 134c-5-16-24-27-24-47a24 24 0 0 1 48 0c0 20-19 31-24 47z" fill="#d6402b" stroke="#fff" stroke-width="4"/><circle cx="160" cy="87" r="9" fill="#fff"/>') },
@@ -1134,6 +1276,7 @@
     if (study) clearNames();
     if (steep) closeSteep();
     if (guessr) closeGuessr();
+    if (profile) closeProfile();
     leave();
     if (daily) { closeDaily(); daily = null; loadMap(maps.find(m => m.id === $('mapSelect').value)); }
     setMode(next?.id === 'lifts' ? 'lifts' : 'trails');
@@ -1148,7 +1291,7 @@
   $('toMenu').onclick = $('quit').onclick = menu;
   $('skip').onclick = () => { penalise(SKIP); giveUp(); };
   $('lengths').onchange = $('glades').onchange = () => board();
-  $('mapSelect').items = $('steepMap').items = inOrder(maps);
+  $('mapSelect').items = $('steepMap').items = $('profileMap').items = inOrder(maps);
   $('guessrMap').items = inOrder(guessable, coverage); $('guessrMap').badge = badge; // the most Street View first
   $('mapSelect').hidden = maps.length < 2;
   function chooseMap(id) { saved.map = $('mapSelect').value = id; persist(); loadMap(maps.find(m => m.id === id)); board(); }
@@ -1158,6 +1301,7 @@
     const keyboard = innerWidth === wide && document.activeElement.matches('[role=combobox]'); // a phone's, opening: keep the zoom
     wide = innerWidth;
     if (keyboard) draw(); else fit();
+    if (profile) showProfile();
     underBar();
   });
   loadMap(maps.find(m => m.id === saved.map) || maps[0]);

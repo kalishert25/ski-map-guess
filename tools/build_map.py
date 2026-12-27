@@ -24,6 +24,7 @@ from art import (BARE, CARS, GREEN, PAINTED, ROADS, ROAD_LIKE, STROKES, TERMINAL
                  draw_tram_tower, overlap, terminal_place, tree_sprites)
 from bend import fit_bend, level_ridge
 from mountains import MOUNTAINS
+import profiles
 from sources import CACHE, FINE, ROOT, Dem, Laser, load_osm, load_scene, missing_links, split_ways
 from terrain import bands, blur, patches, sculpt, steepness
 
@@ -1126,6 +1127,7 @@ class Build:
         (ROOT / "maps" / f"{self.mid}.js").write_text(js, "utf8")
         named = [t for t in out["trails"] if t["name"]]
         print(self.mid, self.width, self.tall, "named", len(named), "glades", sum(t["glade"] for t in named), "js", len(js))
+        profiles.save(self.mid, [self, self.inset] if self.inset else [self], out["trails"])       # the heights along each trail
 
 
 if __name__ == "__main__":

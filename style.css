@@ -49,7 +49,7 @@ button, input, select { font: inherit; color: inherit; }
 #insetFlip { position: fixed; left: 0; top: 0; display: none; padding: 6px 11px; border: 0; border-radius: 4px; background: var(--spruce); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 #insetFlip.small { padding: 5px; } #insetFlip svg { display: block; }
 #insetFlip:hover { background: var(--spruce-2); }
-:is([data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=pin], [data-screen=guessr]) #insetFlip { display: block; }
+:is([data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=profile], [data-screen=pin], [data-screen=guessr]) #insetFlip { display: block; }
 #map.opens { cursor: zoom-in; }
 .names { position: fixed; left: -240px; top: -240px; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 
@@ -105,11 +105,11 @@ button, input, select { font: inherit; color: inherit; }
 
 #tag { position: fixed; left: 0; top: 0; display: none; padding: 5px 11px; background: #ffd34d; color: var(--ink);
   font-weight: 600; border-radius: 3px; box-shadow: 0 2px 6px rgba(20,40,45,.35); pointer-events: none; white-space: nowrap; }
-:is([data-screen=play], [data-screen=steep], [data-screen=pin], [data-screen=guessr]) #tag.on { display: block; }
+:is([data-screen=play], [data-screen=steep], [data-screen=profile], [data-screen=pin], [data-screen=guessr]) #tag.on { display: block; }
 #tag[data-under]::after { content: 'On ' attr(data-under); display: block; font-size: 13px; font-weight: 400; } /* a line whose name has no room */
 
 #zoom { position: fixed; right: 16px; bottom: 34px; display: none; flex-direction: column; gap: 6px; }
-:is([data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=pin], [data-screen=guessr]) #zoom { display: flex; }
+:is([data-screen=play], [data-screen=daily], [data-screen=steep], [data-screen=profile], [data-screen=pin], [data-screen=guessr]) #zoom { display: flex; }
 #zoom button { width: 44px; height: 44px; border: 0; border-radius: 4px; background: var(--spruce); color: #fff; font-size: 18px; cursor: pointer; }
 #zoom button:hover { background: var(--spruce-2); }
 #credit { position: fixed; right: 0; bottom: 0; margin: 0; padding: 3px 8px; font-size: 12px; background: rgba(255,255,255,.8); }
@@ -153,9 +153,9 @@ button, input, select { font: inherit; color: inherit; }
 .game p { flex: 1; }
 .game .note { font-weight: 600; color: #a92c1b; }
 
-#panel, #steep, #guessr { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
+#panel, #steep, #profile, #guessr { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
   background: var(--snow); box-shadow: 0 0 30px rgba(20,40,45,.35); }
-:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=mystery], [data-screen=steep], [data-screen=guessr], [data-screen=photo], [data-screen=pin]) #panel, body:not([data-screen=steep]) #steep, body:not([data-screen=guessr]) #guessr { display: none; }
+:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=mystery], [data-screen=steep], [data-screen=profile], [data-screen=guessr], [data-screen=photo], [data-screen=pin]) #panel, body:not([data-screen=profile]) #profile, body:not([data-screen=steep]) #steep, body:not([data-screen=guessr]) #guessr { display: none; }
 .back { display: inline-block; margin: -10px 0 18px; padding: 6px 0; color: var(--soft); }
 .back:hover { color: var(--ink); }
 #result, [data-screen=result] #menu { display: none; }
@@ -175,7 +175,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
 .seg input:focus-visible + span { outline: 3px solid #f2b632; }
 .check { display: flex; gap: 9px; align-items: center; margin-bottom: 18px; cursor: pointer; }
 .check input { width: 19px; height: 19px; accent-color: var(--spruce); }
-:is(#panel, #steep, #guessr) button { padding: 11px 16px; border-radius: 4px; border: 0; background: var(--frost); cursor: pointer; }
+:is(#panel, #steep, #profile, #guessr) button { padding: 11px 16px; border-radius: 4px; border: 0; background: var(--frost); cursor: pointer; }
 .field > button { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 6px; padding-inline: 10px !important; border: 1.5px solid var(--soft) !important; background: #fff !important; text-align: left; }
 .field > button::after { content: ""; flex: none; width: 9px; height: 9px; margin: -5px 3px 0 auto; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .picker { position: fixed; margin: 0; padding: 0; width: min(690px, 100vw - 24px); max-width: none; max-height: calc(100dvh - 24px); overflow: hidden;
@@ -226,7 +226,28 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
 #steepEnd.primary { background: var(--flag); color: #fff; font-weight: 600; } #steepEnd.primary:hover { background: #b93421; }
 [data-screen=steep] #toast { top: 20px; left: calc(50% + min(205px, 50%)); }
 
+/* trail profiles: a run's heights, beside the map */
+#pins .here { fill: #ffd34d; stroke: var(--ink); stroke-width: 2.5; }
+#profile { padding: 26px 24px; }
+#profile h1 { font-size: 36px; margin-bottom: 12px; } #profile .field { margin-bottom: 8px; }
+#profileRun { width: 100%; margin-bottom: 18px; padding: 10px; border: 1.5px solid var(--soft); border-radius: 4px; background: #fff; }
+#profileName { font-size: 24px; margin-bottom: 12px; } #profileName .about { font-weight: 700; color: var(--ink); }
+#profileNone:empty { display: none; }
+#profileStats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 10px; margin: 0 0 12px; }
+#profileStats dt { color: var(--soft); font-size: 14.5px; } #profileStats dd { margin: 0; font-size: 21px; font-weight: 700; }
+#profileChart { display: block; width: 100%; height: 280px; touch-action: none; cursor: crosshair; }
+#profileChart text { font-size: 12.5px; fill: var(--soft); font-variant-numeric: tabular-nums; } #profileChart .up { text-anchor: end; } #profileChart .along { text-anchor: middle; }
+#profileChart .rule { stroke: var(--frost); } #profileChart .cross { stroke: var(--soft); }
+#profileChart .ground { fill: #cfdee7; } #profileChart .slope { fill: none; stroke: var(--spruce); stroke-width: 2; stroke-linejoin: round; }
+#profileChart .steepest { fill: none; stroke: var(--flag); stroke-width: 4; stroke-linecap: round; }
+#profileChart .dot { fill: #ffd34d; stroke: var(--ink); stroke-width: 2; }
+#profileHere { margin: 8px 0 12px; font-weight: 600; font-variant-numeric: tabular-nums; } #profileNext { width: 100%; }
+
 @media (max-width: 720px) {
+  #profile { bottom: auto; width: 100%; max-height: 58vh; padding: 8px 12px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-items: center; }
+  #profile > * { grid-column: 1 / -1; margin: 0; } #profile > h1 { grid-area: 1 / 1; font-size: 22px; } #profile > .back { grid-area: 1 / 2; justify-self: end; padding: 4px 0; } #profile .rules { display: none; }
+  #profile > .field { grid-area: 2 / 1; min-width: 0; } #profile .field > span { display: none; } #profile .field > button { margin: 0; padding: 8px 10px; } #profile > #profileRun { grid-area: 2 / 2; min-width: 0; padding: 8px; }
+  #profileName { font-size: 19px; } #profileStats { margin-bottom: 4px; } #profileStats dt { font-size: 13px; } #profileStats dd { font-size: 17px; } #profileChart { height: 135px; } #profileHere { margin: 4px 0; font-size: 14.5px; } #profile #profileNext { padding: 8px; }
   #steep { bottom: auto; width: 100%; max-height: 52vh; padding: 8px 12px 10px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
   #steep :is(.lede, .rules) { display: none; } #steep h1 { grid-area: 1 / 1; font-size: 22px; margin: 0; } #steep .back { grid-area: 1 / 2; margin: 0; padding: 4px 0; }
   #steep .field { margin: 0; } #steep .field > span { display: none; } #steep .field > button { margin: 0; padding: 8px 10px; } #steep #steepEnd { grid-area: 2 / 2; width: auto; padding: 8px 12px; }

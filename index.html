@@ -64,6 +64,23 @@
   <p class="rules">Each trail is ranked by the angle of its steepest 50-meter stretch, not the whole run. Upper and Lower trails count separately, and so do glades. Three wrong guesses end the round, but a trail within half a degree of making the list doesn't cost you one.</p>
 </main>
 
+<main id="profile">
+  <a class="back" href="#">&larr; All games</a>
+  <h1>Trail profiles</h1>
+  <mountain-picker id="profileMap" class="field"></mountain-picker>
+  <select id="profileRun" aria-label="Run"></select>
+  <p class="lede" id="profileAsk">Click any run on the map to see how it drops from top to bottom.</p>
+  <h2 id="profileName" aria-live="polite" hidden></h2>
+  <p id="profileNone" role="status"></p>
+  <div id="profileMore" hidden>
+    <dl id="profileStats"></dl>
+    <svg id="profileChart" tabindex="0" role="slider" aria-label="Place along the run"></svg>
+    <p id="profileHere"></p>
+    <button id="profileNext" type="button"></button>
+    <p class="rules">Drawn to scale, so slopes look as steep as they really are. The red stretch is the steepest 50 meters (about 165 feet). Length is measured along the snow, and the bottom of the chart along the flat, so a steep run is longer than its chart.</p>
+  </div>
+</main>
+
 <main id="guessr">
   <a class="back" href="#">&larr; All games</a>
   <h1 id="guessrTitle">Ski-o-Guessr</h1>

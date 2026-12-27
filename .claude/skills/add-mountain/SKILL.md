@@ -16,6 +16,9 @@ service is often busy, so a first build can take several minutes, or ten with `r
 what it has. The OSM server is busy too: after a 429 or 502, wait a little and try again.
 Compare the top ten with what the resort's map and reviews call steep, and look into anything surprising.
 
+It also writes `heights/<id>.js`, the heights along every named trail, for the Trail profiles game. `python tools/profiles.py <id>`
+does only that part.
+
 Read `references/settings.md` before editing an entry: it lists every setting and when to use it.
 
 The helper is `python .claude/skills/add-mountain/scripts/maptool.py <command>`, run from the project folder
@@ -242,5 +245,5 @@ Mountains already in the game without buildings stay that way unless the user as
 
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
 what you couldn't settle. Say how many photos it has and which photo games it's in. Say which steps you skipped, and why.
-Don't commit unless asked; when you do, include `tools/mountains.py`, both map files (and an inset's picture), its files in `tools/layouts`,
+Don't commit unless asked; when you do, include `tools/mountains.py`, both map files (and an inset's picture), `heights/<id>.js`, its files in `tools/layouts`,
 `tools/widths` and `tools/views`, `famous.js`, `lifts.js`, `coverage.js` and `index.html`.
