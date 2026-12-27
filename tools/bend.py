@@ -51,6 +51,39 @@ def fit_bend(src, dst, size, slack=.004):
     return there, back
 
 
+def nudge(here, there, much, most, size):
+    """A small bend for a picture that's already close: moves the points `here` part of the way `there`, and none by more than `most` pixels."""
+    move = (there - here) * much; far = np.maximum(np.hypot(*move.T), 1e-9)
+    move *= (most * np.tanh(far / most) / far)[:, None]
+    print(f"nudged: {np.hypot(*move.T).mean():.0f} px on average, {np.hypot(*move.T).max():.0f} at most")
+    edge = np.array([(u * size[0], v * size[1]) for u in (-.1, .25, .5, .75, 1.1) for v in (-.1, .5, 1.1) if v != .5 or u in (-.1, 1.1)])     # held still
+    return fit_bend(np.r_[here, edge], np.r_[here + move, edge], size, .05)
+
+
+def widen(start, end, reach, times, ridge=None):
+    """Spreads out runs crowded along a line, such as a lift, from `start` to `end`: `times` wider next to it, easing off to nothing `reach`
+    pixels to each side and past its end; it grows from the start, where the runs meet. The line itself stays straight. `times` must be under 2.2, or the picture folds. `ridge`: x and y of the
+    skyline, which keeps its height: above the line, the widening ends there if that's nearer."""
+    start, way = np.asarray(start, float), np.subtract(end, start); size = np.hypot(*way); (a, b) = way / size
+    if ridge is not None:                    # how far off the line it is, all along
+        x, y = np.asarray(ridge[0], float) - start[0], np.asarray(ridge[1], float) - start[1]; along = x * a + y * b; order = np.argsort(along)
+        off = np.clip(abs(y * a - x * b)[order], 20, reach); n = 41; top = along[order], np.convolve(np.pad(off, n // 2, "edge"), np.ones(n) / n, "valid")
+    def split(x, y):                         # along the line, across it, and how much of the widening applies there
+        x, y = np.asarray(x, float) - start[0], np.asarray(y, float) - start[1]; along = x * a + y * b
+        k = np.clip(np.minimum((along + reach / 6) / (reach * .7), (size + reach - along) / reach), 0, 1)       # runs meet at the start: hardly any there
+        t = y * a - x * b; far = np.where((t < 0) == (a > 0), np.interp(along, *top), reach) if ridge is not None else reach      # `t` < 0 is up when the line runs right
+        return along, t, (times - 1) * k * k * (3 - 2 * k), far
+    spot = lambda along, t: (start[0] + along * a - t * b, start[1] + along * b + t * a)
+    wider = lambda t, k, far: t * (1 + k * np.clip(1 - (t / far) ** 2, 0, None) ** 2)
+    def there(x, y): along, t, k, far = split(x, y); return spot(along, wider(t, k, far))
+    def back(x, y):
+        along, t, k, far = split(x, y); low, high = np.minimum(t, 0), np.maximum(t, 0)
+        for _ in range(36):                  # halving in on the spot that goes there: it's never farther out than where it went
+            mid = (low + high) / 2; past = wider(mid, k, far) > t; low, high = np.where(past, low, mid), np.where(past, mid, high)
+        return spot(along, (low + high) / 2)
+    return there, back
+
+
 def level_ridge(there, back, crest, aim, size):
     """Adds to a bend: moves the ridge line `crest` (points on the plain picture) to a chosen height by squeezing or
     stretching only what's above the trails. `aim` lists x, the ridge's height there (null: as it is), and where the trails begin."""

@@ -886,7 +886,7 @@ MOUNTAINS = {
         "fast_lifts": {"Collins", "Sugarloaf", "Supreme", "Sunnyside"},          # by Lift Blog
         "trees": (9, 1.05), "evergreens": (.75, 1), "forest": (.92, .9),
         "relief": True, "stone": ((46, 38, 36), (172, 146, 120)),       # brown, as in the Street View photos
-        "crest": 350, "heights": 2, "village": (40.566, -111.6506, 40.600, -111.598), "widths": True, "layout": True, "margin": 700,
+        "crest": 350, "heights": 2, "village": (40.566, -111.6506, 40.600, -111.598), "widths": True, "camera": True, "margin": 700,
         # the far side of the canyon rises toward the viewer and would hide the road and lodges
         "near_side": (.3, [(40.5833, -111.6568), (40.5854, -111.6538), (40.5875, -111.6517), (40.5881, -111.6495), (40.5889, -111.6472),
                            (40.5890, -111.6451), (40.5893, -111.6417), (40.5896, -111.6404), (40.5904, -111.6360), (40.5917, -111.6319),
@@ -1187,6 +1187,7 @@ MOUNTAINS = {
         "bbox": (40.425, -106.825, 40.495, -106.715),
         "bearing": 91, "parks": True,
         # checked against the resort's map
+        "begin": {902039607: [(40.45587, -106.73876)]},         # East Face, from the ridge: OSM's line first crosses the summit and doubles back
         "rename": {"Alarm CLock": "Alarm Clock", "BC Liftline": "BC Lift Line", "Buddy's Run Lower": "Buddy's Run", "Buddy's Run Upper": "Buddy's Run",
                    "Bug's Run": "Bugs' Run", "Eagle's Nest": "Eagles Nest", "Fool's Gold": "Fools Gold", "Four Points Lift Line": "Four Points Liftline",
                    "Headwall": "Head Wall", "High Line": "Highline", "Jess' Cut Off": "Jess' Cut-Off", "Legend's Trees": "Legends Trees",
@@ -1219,7 +1220,7 @@ MOUNTAINS = {
         },
         "fast_lifts": {"Storm Peak Express", "Thunderhead Express", "Sundown Express", "Christie Peak Express", "Elkhead Express", "Pony Express",
                        "Sunshine Express", "Mahogany Ridge Express", "Greenhorn Ranch Express"},
-        "village": (40.4505, -106.8085, 40.4685, -106.720), "widths": True, "heights": 2, "layout": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "village": (40.4505, -106.8085, 40.4685, -106.720), "widths": True, "heights": 2, "camera": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "skip_roads": {17136875, 17137705, 238398865, 238398866, 238398868, 376743441, 519115030, 519115031, 795409411, 795410662, 1282357296, 1282359225,
                        1282359226, 1282359227, 1282359234, 1282359235, 1282583881, 1282583891, 1286152058, 1303207268, 1303207568, 1303324903, 1303324904,
                        1549162044, 1557420750},                            # work roads on the mountain, which show only in loose bits

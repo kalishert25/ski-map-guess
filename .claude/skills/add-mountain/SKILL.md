@@ -89,12 +89,14 @@ Resort maps are paintings: distances and angles are distorted. Trust them for na
 connects to what; trust OSM for the shape of each trail. Step 3 then matches the overall arrangement. When the two
 can't be reconciled, or the picture is unreadable, leave it and tell the user rather than guessing quietly.
 
-## 3. Match the layout
+## 3. Find the camera
 
-Do this for every new mountain whose resort map you have. Players know a mountain from that map, and the artist
-moved things to make it readable, so a plain view of the terrain can look unfamiliar. The build pins landmarks where
-the resort's map has them and bends the ground, trails and lifts smoothly in between. Only positions are taken from
-the map, never artwork. Finish step 2 first: a trail with the wrong name gives wrong landmarks.
+Do this for every new mountain. The picture is a true view of the ground from one spot, with only a hint of perspective, so slopes keep their
+real shape. `tools/camera.py` searches for that spot: where the camera stands, which way it's turned, and its lens, seven numbers in all. It weighs how much
+of the trails is in sight, how far apart they are, and how close landmarks are to where the resort's map has them, since players know the
+mountain from that map. Only positions are taken from the map, never artwork. Finish step 2 first: a trail with the wrong name gives wrong landmarks.
+
+Without a resort map, or when the resort has no single picture (separate photos of each face, as at Silverton), skip 1 and 2: the search then goes by the trails alone.
 
 1. `maptool landmarks <id> <points.txt>` lists lift ends, the outermost points and trail junctions with their
    coordinates.
@@ -104,14 +106,42 @@ the map, never artwork. Finish step 2 first: a trail with the wrong name gives w
    simplify junctions, and one wrong point drags everything near it. Many points share almost the same latitude, so
    match the name too. If a lift turns partway on their map, delete its `| first end` and `| last end` text, or the
    next command assumes it is straight.
-3. `maptool layout <id> <points.txt>` writes `tools/layouts/<id>.json`. In the entry, set `"layout": True` and
+3. `maptool layout <id> <points.txt>` writes `tools/layouts/<id>.json`. In the entry, set `"camera": True` and start with
+   `"margin": 500, "foreground": 1900, "backdrop": 700`. If a hill on the viewer's side of the valley would hide the base, add `near_side`; if a far peak shows up, `crest`.
+4. `python tools/camera.py <id> <out.png> --save` takes about a minute. It searches from four directions, prints the best views that really differ with
+   how each part of the score came out, draws them, and saves the first (`--save 2` for the second). Look at the drawing, and check:
+   - *seen* should be 1, or nearly. Below .95, some run is behind a ridge.
+   - *off* is how far landmarks are from the resort's map, as a share of its width. .03 is close; above .08, look for misread landmarks first.
+   - *clear space*: change `size` in the layout file, and search again, until there are about 130 px over the ridge and under the trails.
+   - Not happy with the view? Say what counts more: `seen=8 resort=1` on the command line tries it, and `"camera": {"seen": 8, "resort": 1}` in the entry keeps it.
+     `Search.TASTE` in `camera.py` lists every part, with the limits on perspective and slope. Keep perspective slight: the user wants a view that's nearly flat.
+5. Build, and compare with `maptool compare <id> <image> <out.png>`: the trails should be arranged alike, with clear space on every side.
+
+**Small nudges.** If a few runs still lie on top of each other, or a landmark everyone knows is clearly off, add `"nudge": [.5, 25]` to the layout file: it moves
+landmarks half the way to the resort's places, and none by more than 25 px. It needs landmarks. Leave it out when the view is good without, as at Alta, and don't go past 40 px.
+
+**One crowded spot.** Runs that fan out from one lift on a gentle slope can pile up whatever the camera does. Add `"widen": [[[lat, lon], [lat, lon], 300, 1.8]]` to the
+layout file: along the line between those two spots, usually the lift's ends, it draws the ground 1.8 times wider, easing off to nothing 300 px to each side. Give the end
+where the runs meet first, usually the lift's top: the widening grows from there. The ridge keeps its true height. The lift stays
+straight and the rest of the picture doesn't move. Keep it under 2.2, or the picture folds, and use it on one or two spots at most.
+
+**Runs drawn on top of each other.** Runs that follow a ridge, seen edge-on, can share one line, and widening can't part them. Add `"aside": {"No Names": 20}` to the layout file to draw
+a run that many pixels lower between its ends, with its clearing. Its real place still counts for steepness and height profiles. Up to about 20 px, and only for runs that overlap.
+
+### The old way: bending the picture
+
+Most mountains made before this bend the ground to the resort map's arrangement, with `"layout": True`. That stretches slopes, so use it for a new mountain only if the
+user asks, or if the artist moved whole areas and no camera shows the runs apart. For a mountain already in the game, ask before moving it to a camera:
+players have learned the old picture. After steps 1 and 2 above:
+
+1. `maptool layout <id> <points.txt>` writes `tools/layouts/<id>.json`. In the entry, set `"layout": True` and
    start with `"margin": 500, "foreground": 1900, "backdrop": 700`, because the bend needs spare terrain on all sides.
    Then run `maptool angle <id>`: it finds the `bearing` from which the real ground looks most like the resort's map. Unless yours is
    within a point or so of the best, change it before going on. The bend can hide a bad angle: at 38° off, Sugarloaf's landmarks still
    fitted, but only by dragging the whole mountain sideways. A new angle can bring a far-off peak into view, so check the skyline.
-4. Build, then read what it prints:
+2. Build, then read what it prints:
    - *landmarks off*: about 20 px on average is normal. Recheck the worst ones on the resort's map and fix or blank
-     the misread ones, then repeat from 3. A correct point can still be off where the artist squeezed an area.
+     the misread ones, then repeat from 1. A correct point can still be off where the artist squeezed an area.
    - *folded over*: must be 0.0%. If it isn't, two landmarks near each other are probably swapped or misread.
      If they're all read correctly, the artist really did swap two areas (Gore's Burnt Ridge): shift the landmarks
      there a little at a time, sharing the change between them, until the fold is gone.
@@ -119,7 +149,7 @@ the map, never artwork. Finish step 2 first: a trail with the wrong name gives w
      back under it. Above about 80 px the runs beside it get squeezed. Check the landmarks along that lift, and if the
      resort's map draws it with a bend, list its name in `"turns": [...]` in the layout file.
    - *trails that run off the picture*: add a landmark at their far end, or give more room (below).
-5. `maptool compare <id> <image> <out.png>` puts the resort's map above ours. Check that the trails sit alike, the
+3. `maptool compare <id> <image> <out.png>` puts the resort's map above ours. Check that the trails sit alike, the
    ridge runs a little above the lift tops, there is clear space on every side, and no ground looks smeared.
 
 Tune in the JSON file; `layout` keeps these when you run it again. `size` is the picture, `shift` moves everything
@@ -136,12 +166,6 @@ shows one, list the lift in `"over": [...]` in the layout file.
 If the resort's map has an inset for a side that faces away, give ours one too, with `inset`. Leave room for it: move the mountain down with
 `shift`, raise `size` to match, and check that the inset covers no trail. Then check `lifts in both views` in the build's output: at least two
 lift tops should link the views. Open the inset in the game and check that it's sharp and its runs can be clicked.
-
-Skip this step when the resort has no single picture to match, such as separate photos of each face, as at Silverton. Choose a
-`bearing` that shows every face, often along the ridge, and still use the photos to check names and where rock shows.
-
-Skip this step without a resort map, and tell the user so. For a mountain already in the game, ask before bending it:
-players have learned the old picture.
 
 ## 4. Match the look
 

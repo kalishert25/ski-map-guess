@@ -1,10 +1,10 @@
 {
-  "about": "Where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y. ridge: x, height of the ridge line, and where the trails begin below it, in our picture.",
+  "about": "camera: where the picture is seen from, found by tools/camera.py. widen: a crowded spot spread out, along the Sunshine Express. aside: pixels a run is drawn below its real place, to part it from others. points: where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y.",
   "size": [2800, 1930],
-  "scale": [1.307, 1.307],
-  "shift": [54, 80],
   "over": ["Wild Blue Gondola", "Steamboat Gondola", "Thunderhead Express"],
-  "ridge": [[0, 578, 633], [350, 545, 600], [700, 485, 540], [1050, 414, 469], [1400, 463, 518], [1750, 427, 482], [2100, 458, 513], [2450, 545, 600], [2800, 617, 672]],
+  "camera": {"lat": 40.60984, "lon": -108.2304, "height": 53337, "bearing": 97.859, "pitch": 21.96, "roll": 0.0, "lens": 21.5569},
+  "widen": [[[40.44857, -106.74822], [40.43486, -106.75572], 300, 1.8]],
+  "aside": {"North St. Pats": 12, "No Names": 20},
   "points": [
     [40.461, -106.77001, 715, 700],
     [40.45182, -106.7687, 1062, 586],

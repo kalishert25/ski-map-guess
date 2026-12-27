@@ -1,9 +1,7 @@
 {
-  "about": "Where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y. ridge: x, height of the ridge line, and where the trails begin below it, in our picture.",
-  "size": [2800, 1860],
-  "scale": [0.339, 0.388],
-  "shift": [215, 93],
-  "ridge": [[0, 184, 364], [350, 121, 301], [700, 121, 301], [1050, 120, 292], [1400, 120, 290], [1750, 120, 290], [2100, 120, 290], [2450, 120, 290], [2800, 305, 485]],
+  "about": "camera: where the picture is seen from, found by tools/camera.py. points: where trail junctions and lift ends sit on the resort's map: latitude, longitude, x, y.",
+  "size": [2800, 1700],
+  "camera": {"lat": 40.87393, "lon": -111.67067, "height": 25071, "bearing": 173.141, "pitch": 33.611, "roll": 0.0, "lens": 9.2467},
   "points": [
     [40.58745, -111.63847, 5617, 3560],
     [40.57746, -111.64196, 6004, 1514],

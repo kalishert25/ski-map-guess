@@ -40,7 +40,7 @@ def runs(b):   # points every few metres along each run: across, away, and the w
             i = np.arange(len(a)); up, down = np.maximum(i - 6, 0), np.minimum(i + 6, len(a) - 1)
             turn = np.where(h[down] <= h[up], 1, -1)
             r.append(a); f.append(c)
-            way.append((np.degrees(np.arctan2(turn * (a[down] - a[up]), turn * (c[down] - c[up]))) + b.cfg["bearing"]) % 360)
+            way.append((np.degrees(np.arctan2(turn * (a[down] - a[up]), turn * (c[down] - c[up]))) + (math.degrees(b.th) if b.camera else b.cfg["bearing"])) % 360)
     return np.concatenate(r), np.concatenate(f), np.concatenate(way)
 
 

@@ -196,7 +196,7 @@ def layout(mid, path):
 def angle(mid):
     d = json.loads((ROOT / "tools" / "layouts" / f"{mid}.json").read_text("utf8"))
     la, lo, x, y = np.array(d["points"]).T
-    there = np.c_[x, y] * d["scale"]; there -= there.mean(0); wide = np.ptp(there[:, 0])
+    there = np.c_[x, y] * d.get("scale", (1, 1)); there -= there.mean(0); wide = np.ptp(there[:, 0])
     b = bm.Build(mid); h = bm.Dem().at(la, lo); off = {}
     for bearing in range(360):                       # how far the landmarks are from the resort's places, before any bending
         b.th = math.radians(bearing); r, f = b.ground(la, lo)
