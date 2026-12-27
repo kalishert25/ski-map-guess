@@ -236,6 +236,19 @@ window.FAMOUS_TRAILS = {
     'Silver Knife': 'It’s named after a Comanche chief. He was also called White Knife.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort
     'Mad Wolf': 'Mad Wolf was a leader of the Blackfeet. A double chair with the same name used to run here, starting in 1978.', // explorebigsky.com, Historian documents Indigenous names of Big Sky Resort; bigskyresort.com/2025/historic-timeline
   },
+  bachelor: {
+    'Ed\'s Garden': 'Ed was a Forest Service landscape architect. In 1976 he said a run could be cut here only if every tree stump stayed. They stood about waist-high until the mid-1980s. Nobody remembers Ed’s last name.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Cliffhanger': 'Named for Cliff Blann, who ran the mountain for years. He told a local race coach, “You need a run that’s all yours,” and this became the team’s speed course.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'DSQ': 'DSQ is short for “disqualified.” This was the mountain’s first downhill race course.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Atkeson\'s Zoom': 'Named for Ray Atkeson, a photographer known for his black-and-white pictures of early skiers. That’s why the run next to it is called Snapshot Alley.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Healy Heights': 'Named for Bill Healy, who started the ski area in 1958. The run beside it, Beverly Hills, is named for his wife, Beverly.', // bendbulletin.com/2006/03/05/whats-in-a-name-3; en.wikipedia.org/wiki/Mount_Bachelor_ski_area
+    'Avalanche': 'The first clearing here was made by a real avalanche, which knocked down the trees in its path.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Dilly Dally Alley': 'Kids gave this run its name. Around Christmas it has been called Candy Cane Lane, with painted candy canes along the way.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Grotto': 'The story goes that Bill Healy put a statue of the Virgin Mary in a lone tree here in 1958, to bless the mountain with snow.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Wanoga Way': 'From this run you look across at Wanoga Butte, which gave it its name.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Cow\'s Face': 'There are two stories about this name: that it’s as steep as a cow’s face, or that it looks like one. A longtime employee said he never could see the cow.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Tippy Toe': 'This name was already on the first trail map, from 1958, when the mountain was still called Bachelor Butte.', // bendbulletin.com/2006/03/05/whats-in-a-name-3
+  },
   targhee: {
     'Pierre\'s Hole': 'Pierre’s Hole is the old name for the valley below the resort. It comes from Pierre Tivanitagon, a trader for the Hudson’s Bay Company who was killed in 1827.', // en.wikipedia.org/wiki/Pierre's_Hole
     'Rendezvous': 'A rendezvous was a big summer meet-up for fur trappers. One of the largest was in the valley below here in July 1832, with about 400 mountain men. It ended in a battle.', // en.wikipedia.org/wiki/Pierre's_Hole

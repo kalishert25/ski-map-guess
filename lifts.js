@@ -264,6 +264,20 @@ window.LIFTS = {
     'Tweener Poma': ['Platter lift', 2005, null, 748, null, null, null],
     'Pull-Up Tow': ['Surface lift', null, null, null, null, null, null],
   },
+  bachelor: { // lengths, climbs and ride times: the resort's trail map of 2014, or worked out from USGS ground heights for lifts built or shortened since; makers and years: skiresort.com, mtbachelor.com/culture/history
+    'Summit Express': ['High-speed quad', 1997, 'Doppelmayr', 4783, 1725, 5, 'The first lift to the summit was a high-speed triple from the early 1980s. This quad replaced it.'], // en.wikipedia.org/wiki/Mount_Bachelor_ski_area
+    'Pine Marten Express': ['High-speed quad', 1986, 'Doppelmayr', 4779, 1360, 5, 'It replaced the mountain’s first chairlift, called Black. The early lifts were named for colors, until the resort ran out of them.'], // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Skyliner Express': ['High-speed six-pack', 2023, 'Doppelmayr', 5768, 1296, null, 'This was the mountain’s first six-seat chair. It replaced a quad from 1989.'], // mtbachelor.com/culture/history
+    'Sunrise Express': ['High-speed quad', 1993, 'Doppelmayr', 3732, 808, 4, 'There has been a Sunrise chair here since 1982. It became a high-speed lift in 1993.'], // snowbrains.com/history-mt-bachelor
+    'Outback Express': ['High-speed quad', 1987, 'Doppelmayr', 6991, 1780, 7, 'It replaced a double chair from the 1970s. The runs around it got Australian names, like Boomerang and Kangaroo.'], // bendbulletin.com/2006/03/05/whats-in-a-name-3
+    'Northwest Express': ['High-speed quad', 1996, 'Doppelmayr', 8377, 2365, 8, 'It’s the longest lift on the mountain, and it opened together with 10 new runs.'], // mtbachelor.com/culture/history
+    'Cloudchaser': ['High-speed quad', 2016, 'Doppelmayr', 6885, 1449, null, 'It opened up 635 more acres. A plan from 1981 already had a lift near here, called Shangrila.'], // mtbachelor.com/culture/history; the plan: a comment on liftblog.com/mt-bachelor-or
+    'Red Chair': ['Triple', 1983, 'Yan', 4020, 1158, 9, 'The first Red chair opened in 1964, when the lifts here were named for colors.'], // snowbrains.com/history-mt-bachelor
+    'Rainbow Chair': ['Triple', 1981, 'Yan', 3310, 592, null, 'It was first called Flycreek. It was made shorter after Cloudchaser opened in 2016.'], // snowbrains.com/history-mt-bachelor; liftblog.com/2016/12
+    'Little Pine': ['High-speed quad', 1993, 'Doppelmayr', 1888, 257, 3, 'It used to be called the Sunshine Accelerator.'], // the resort's trail map of 2014
+    'Alpenglow': ['Triple', 1993, 'Yan', 1194, 171, 5, 'It used to be called Carrousel.'], // the resort's trail map of 2014
+    'Early Riser': ['Quad', 2019, 'Doppelmayr', 662, 65, null, null],
+  },
   targhee: { // lengths: skiresort.com; climbs: worked out from USGS ground heights, and Blackfoot's from Lift Blog; years: grandtarghee.com/the-history-of-grand-targhee
     'Dreamcatcher': ['High-speed quad', 1997, 'Garaventa CTEC', 6280, 1868, null, 'It replaced a lift called Bannock, one of the two that were here when the resort opened on December 26, 1969.'], // maker: skiresort.com; liftblog.com/2016/08/16
     'Shoshone': ['Quad', 1997, 'Garaventa CTEC', 1880, 407, null, 'There’s been a Shoshone lift here since the resort’s first day in 1969. A ticket cost $3.75 that season. This one replaced the original double.'], // snowbrains.com/history-of-grand-targhee-through-the-years; maker as above

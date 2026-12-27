@@ -774,12 +774,34 @@ class Build:
             bands(bend if fine == 1 else bend_fine, tall)
             sky = np.clip(np.arange(tall) / tall * 1.8, 0, 1)[:, None, None]
             if fine == 1: img = np.where(np.isnan(seen)[..., None], np.array([126, 172, 208.]) + np.array([100, 66, 37.]) * sky, img)
+        if cfg.get("haze"): img = self.haze(img, seen, cfg["haze"])
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
         if fine == 1: im = im.filter(ImageFilter.GaussianBlur(1))
         crisp = round(min(110, (.75 - s) * 453)) if cfg.get("relief") else 0
         if crisp > 0: im = im.filter(ImageFilter.UnsharpMask(2.2 if fine == 1 else 1.2, crisp, 0))         # small ribs get lost on a big mountain
         if self.part == "inset": self.across = np.repeat((r0 + np.arange(width) / s)[None], tall, 0)
         self.im, self.seen, self.width, self.tall = im, seen, width, tall
+
+    def haze(self, img, seen, much):   # blue air over ground that rises from behind a nearer ridge, so the two don't run together
+        tall, width = seen.shape; size = self.detail if self.part == "inset" else 1; rows = np.arange(tall)[:, None]
+        away = np.where(np.isnan(seen), -np.inf, seen)
+        near = np.maximum.accumulate(away[::-1], 0)[::-1]                     # the farthest ground at or below each pixel
+        jump = np.zeros(seen.shape); jump[:-1] = np.where(np.isfinite(away[:-1]) & np.isfinite(near[1:]), away[:-1] - near[1:], 0)
+        below = np.cumsum(np.where(jump > 90, jump, 0)[::-1], 0)[::-1]; below[:-1] = below[1:]
+        jump = np.clip(jump, 0, 200) * np.exp(-below / 150)      # metres of ground hidden there; of two ridges, rather the nearer
+        best, came = jump[:, 0], []                       # the ridge: the line across that hides the most
+        for x in range(1, width):
+            ways = np.stack([np.pad(best, 1, constant_values=-1e9)[1 + k:1 + k + tall] - 45 * abs(k) for k in range(-1, 2)])
+            came.append(ways.argmax(0) - 1); best = ways.max(0) + jump[:, x]
+        at = [int(best.argmax())]
+        for k in came[::-1]: at.append(at[-1] + int(k[at[-1]]))
+        ridge = np.array(at[::-1])
+        n = round(11 * size); even = lambda v, n: np.convolve(np.pad(v, n, "edge"), np.hanning(2 * n + 3)[1:-1] / np.hanning(2 * n + 3).sum(), "valid")
+        breaks = np.flatnonzero(even((jump[ridge, np.arange(width)] < 30).astype(float), 5) > .7)      # where the line hops to another ridge, or none is there
+        gone = np.abs(np.arange(width)[:, None] - np.r_[breaks, -9999][None]).min(1)
+        hides = even(np.clip((gone - n * .3) / n, 0, 1), n // 2)             # it thins out on the way there
+        thick = np.where(rows <= ridge, hides * (.5 + .5 * np.exp((rows - ridge) / (9 * size))), 0)[..., None] * much      # thickest just above the ridge
+        return np.where(np.isnan(seen)[..., None], img, img * (1 - thick) + np.array([104, 146, 190.]) * thick)
 
     def paint_roads(self):   # what lies on the ground: roads, parking, ponds
         cfg, flat, s, seen, width, tall = self.cfg, self.flat, self.s, self.seen, self.width, self.tall

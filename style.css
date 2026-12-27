@@ -23,7 +23,14 @@ button, input, select { font: inherit; color: inherit; }
 .none .line { stroke: #66757b; }
 .line.easy { stroke: var(--easy); } .line.mid, .line.mid2 { stroke: var(--mid); } .line.hard, .line.expert, .line.triple { stroke: var(--hard); } /* a stretch rated differently */
 .glade .line { stroke-dasharray: 1 5; stroke-width: 3.2; }
-#map .area .casing { fill: rgba(28,31,38,.4); }
+/* a region shows only its name or symbol, until it's pointed at: then a soft glow shows how far it reaches */
+#map .area .line { stroke: none; }
+#map .area .casing { stroke: none; }
+#map :is(.hover, .lit, .aim, .found) .area .casing { fill: rgba(255,205,60,.2); stroke: rgba(255,205,60,.85); stroke-width: 2.5; }
+#map .right .area .casing { fill: rgba(80,205,120,.28); stroke: #6fdc8c; stroke-width: 4; }
+#map :is(.wrong, .lost) .area .casing { fill: rgba(214,64,43,.2); stroke: var(--flag); stroke-width: 3; }
+#map .reveal .area .casing { fill: rgba(214,64,43,.22); stroke: var(--flag); stroke-width: 4; animation: glow .5s 4 alternate; }
+@keyframes glow { to { stroke-width: 9; } }
 :is(.trail.hover, .trail.aim) .casing { stroke: #ffd34d; stroke-width: 12; opacity: 1; }
 .spot .line { stroke-dasharray: none; stroke-width: 8; } .spot .casing { stroke-width: 11; } /* a glade shown as a point */
 .spot:is(.hover, .aim, .wrong, .right, .found, .lost) .casing { stroke-width: 18; }

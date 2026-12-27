@@ -4,6 +4,7 @@ window.COVERAGE = {
   "plattekill": 91,
   "okemo": 74,
   "stowe": 64,
+  "bachelor": 49,
   "loveland": 39,
   "steamboat": 36,
   "sugarloaf": 34,

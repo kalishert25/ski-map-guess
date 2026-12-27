@@ -116,6 +116,61 @@
     return trails.map(t => ({ ...t, parts: t.parts.map(p => ({ ...p, pts: p.pts.length > 1 ? curve(p.pts, p.area) : dot(p.pts[0]) })), spot: t.parts.every(p => p.pts.length < 2) }));
   }
 
+  // A region (a bowl, an open slope, a patch of glades) has no line of its own: like on a printed trail map, only its name
+  // or its symbol lies on the slope. This finds the spot: inside, near the middle, slanted, and clear of the lines that cross it.
+  function placeRegions(m, trails) {
+    const regions = trails.flatMap(t => t.name ? t.parts.filter(p => p.area).map(p => ({ t, p })) : []);
+    if (!regions.length) return;
+    const size = pts => { const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    const box = m.inset?.box, within = ([x, y]) => box && x > box[0] && x < box[0] + box[2] && y > box[1] && y < box[1] + box[3];
+    const lines = [...trails.flatMap(t => t.parts.filter(p => !p.area).map(p => p.pts)), ...m.lifts.map(l => l.pts)];
+    pen.font = `900 100px ${family}`;
+    for (const { t, p } of regions.sort((a, b) => b.p.pts.length - a.p.pts.length)) {
+      const { pts } = p, em = (within(pts[0]) ? box[2] : m.width) / 150, [l, u, r, b] = size(pts);
+      const busy = new Set(), cell = (x, y) => Math.floor(x / em) * 1e4 + Math.floor(y / em); // squares with a line in them
+      const occupy = line => {
+        for (let i = 1; i < line.length; i++) {
+          const [a, c] = [line[i - 1], line[i]], n = Math.ceil(gap(a, c) / em * 2) || 1;
+          if (Math.max(a[0], c[0]) < l || Math.min(a[0], c[0]) > r || Math.max(a[1], c[1]) < u || Math.min(a[1], c[1]) > b) continue;
+          for (let j = 0; j <= n; j++) busy.add(cell(a[0] + (c[0] - a[0]) * j / n, a[1] + (c[1] - a[1]) * j / n));
+        }
+      };
+      lines.forEach(occupy);
+      const inside = ([x, y]) => {
+        let is = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++)
+          if ((pts[i][1] > y) !== (pts[j][1] > y) && x < pts[i][0] + (y - pts[i][1]) * (pts[j][0] - pts[i][0]) / (pts[j][1] - pts[i][1])) is = !is;
+        return is;
+      };
+      const spots = [];
+      for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const q = [l + (r - l) * i / 12, u + (b - u) * j / 12]; if (inside(q)) spots.push(q); }
+      if (!spots.length) spots.push([(l + r) / 2, (u + b) / 2]);
+      const mid = [0, 1].map(k => spots.reduce((n, q) => n + q[k], 0) / spots.length);
+      let xx = 0, yy = 0, xy = 0; for (const q of spots) { const dx = q[0] - mid[0], dy = q[1] - mid[1]; xx += dx * dx; yy += dy * dy; xy += dx * dy; }
+      const long = Math.atan2(2 * xy, xx - yy) / 2, stretch = Math.hypot(xx - yy, 2 * xy) / (xx + yy || 1); // which way it runs, and how long and thin it is
+      const half = (pen.measureText(t.name.toUpperCase()).width / 100 + t.name.length * .03 + 1.4) * em / 2, wide = Math.hypot(r - l, b - u) / 2 || 1;
+      spots.sort((a, b) => gap(a, mid) - gap(b, mid)); // the likeliest first, so the rest are soon ruled out
+      let best = null;
+      for (const c of spots) for (const turn of [0, -15, 15, -30, 30, -45, 45, -60, 60]) {
+        const a = turn * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), n = Math.ceil(half / em);
+        let cost = gap(c, mid) / wide * 3 + (1 - Math.abs(Math.cos(a - long))) * stretch * 4 + Math.abs(turn) / 60;
+        for (let i = -n; i <= n && (!best || cost < best.cost); i++) {
+          const x = c[0] + dx * half * i / n, y = c[1] + dy * half * i / n;
+          for (const side of [-.45, .45]) if (busy.has(cell(x - dy * em * side, y + dx * em * side))) cost += 6 / n;
+          if ((!best || cost < best.cost) && !inside([x, y])) cost += 5 / n;
+          if (!i) for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (busy.has(cell(x + u * em, y + v * em))) cost += u || v ? 2 : 6; // the symbol may stand here alone
+        }
+        if (!best || cost < best.cost) best = { cost, c, dx, dy };
+      }
+      const { c: at, dx, dy } = best;
+      m.trails[trails.indexOf(t)].parts[t.parts.indexOf(p)].spot = at; // the round test clicks here
+      let reach = half * .6; // as long as the region is there, the same both ways
+      while (reach < wide && inside([at[0] + dx * reach, at[1] + dy * reach]) && inside([at[0] - dx * reach, at[1] - dy * reach])) reach += em / 2;
+      p.label = [[at[0] - dx * reach, at[1] - dy * reach], [at[0] + dx * reach, at[1] + dy * reach]];
+      const text = Math.min(reach, half); lines.push([[at[0] - dx * text, at[1] - dy * text], [at[0] + dx * text, at[1] + dy * text]]); // the next one keeps clear of it
+    }
+  }
+
   let queue; // the other mountains' pictures, a few at a time once the first mountain shown has its own, so they don't slow it down
   function loadOthers() {
     if (queue) return;
@@ -151,9 +206,11 @@
       for (const c of ['casing', 'line'])
         for (const p of t.parts)
           el('path', { d: path(p.pts, p.area), class: c === 'line' && p.level ? `line ${p.level}` : c }, p.area ? el('g', { class: 'area' }, g) : g);
-      return { ...t, g };
+      const trail = { ...t, g };
+      for (const p of t.parts) if (p.label) p.label.region = trail;
+      return trail;
     });
-    if (!smoothed.has(m)) smoothed.set(m, smooth(m.trails));
+    if (!smoothed.has(m)) { smoothed.set(m, smooth(m.trails)); placeRegions(m, smoothed.get(m)); }
     scenery = add(smoothed.get(m)); trails = lifts.length ? add(lifts) : scenery;
     if (lifts.length) scenery.forEach(t => t.g.classList.add('scenery'));
     if (lines) lines.set(lifts.length ? [...scenery, ...trails] : trails, over);
@@ -198,7 +255,7 @@
   // that matter most go first: the one placed last, then the longest trails, then the lifts. A trail whose name has no room
   // yet gets its rating symbol instead. All the way in, every name shows.
   let dotted = false, newest = null; // whether the symbols are down; the name placed last, which always shows
-  const rank = n => n === newest ? 0 : n.lift ? 2 : 1;
+  const rank = n => n === newest ? 0 : n.mark ? .3 : n.region ? .6 : n.lift ? 2 : 1;
   const byRank = (a, b) => rank(a) - rank(b) || b.ends.at(-1) - a.ends.at(-1);
   const clash = (line, box, em) => taken.reduce((n, o) => n + (box[0] < o.box[2] && o.box[0] < box[2] && box[1] < o.box[3] && o.box[1] < box[3] ? touching(line, o, em) : 0), 0);
   function blocked(line, [l, t, r, b], room) { // whether another name is this close; every other point is enough to tell
@@ -210,7 +267,7 @@
       }
     return false;
   }
-  function addName(text, pts, kind, level = kind) { // level: whose symbol stands in for the name
+  function addName(text, pts, kind, level = kind) { // level: whose symbol stands in for the name. A region's pts are its label
     const ends = [0], lift = kind === 'lift', weight = 900, mark = SYMBOLS[kind], MARK = .9, name = text; // its rating symbol comes first, this tall
     for (let i = 1; i < pts.length; i++) ends.push(ends[i - 1] + gap(pts[i - 1], pts[i]));
     pen.font = `${weight} 100px ${family}`;
@@ -220,8 +277,24 @@
     if (mark) { text = `\n ${text}`; upTo.unshift(from); } // the line break stands for the symbol
     const shapeOf = l => SYMBOLS[l] && { level: l, wide: SYMBOLS[l][0], d: SYMBOLS[l][1], tall: MARK }, mine = shapeOf(kind);
     sized = 0; // the others may have to make room
-    names.push({ name, text, shape: mine, mine, dot: lift ? null : shapeOf(level) || shapeOf('easy'), always: kind === 'cable', pts, ends, lift, gap: kind === 'cable' ? 7.2 : 5, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .92 : 1, placed: 0 });
+    names.push({ name, text, shape: mine, mine, dot: lift ? null : shapeOf(level) || shapeOf('easy'), always: kind === 'cable', pts, ends, lift, region: pts.region, gap: kind === 'cable' ? 7.2 : 5, weight, color: ink(kind), upTo, ems: upTo.at(-1), size: lift ? .92 : 1, placed: 0 });
     return names.at(-1);
+  }
+  // While a region's name isn't on the map, its symbol is: that's what there is to find and click
+  function markRegions() {
+    const named = new Set(names.filter(n => !n.mark).map(n => n.name)), now = names.filter(n => n.mark);
+    const want = trails === scenery ? trails.filter(t => t.name && !named.has(t.name) && !['done', 'off', 'ruled-out'].some(c => t.g.classList.contains(c))).flatMap(t => t.parts.filter(p => p.label)) : [];
+    if (want.length === now.length && want.every((p, i) => now[i].pts === p.label)) return;
+    names = names.filter(n => !n.mark);
+    for (const { label: pts, level = pts.region.level } of want) {
+      const [wide, d] = SYMBOLS[level] || SYMBOLS.easy, shape = { level: SYMBOLS[level] ? level : 'easy', wide, d, tall: .9 }, w = wide / 20 * .9;
+      names.push({ name: pts.region.name, mark: true, region: pts.region, text: '\n', shape, mine: shape, dot: null, always: true, pts, ends: [0, gap(...pts)], gap: 0, weight: 900, color: ink(level), upTo: [w], ems: w, size: 1.5, placed: 0 });
+    }
+    sized = 0; stale = true;
+  }
+  function regionAt(cx, cy) { // the region whose name or symbol is under the pointer
+    const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
+    return names.find(n => n.region && n.letters?.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < Math.max(n.em * .75, (n.mark ? 13 : 0) / view.k)))?.region;
   }
   function along({ pts, ends }, d) { // the point this far down the line, carrying straight on past either end
     let lo = 1, hi = pts.length - 1;
@@ -237,10 +310,10 @@
   }
   function setLabel(label, em, stay) { // stay: only refit it at the spot it has, without looking for a better one
     const total = label.ends.at(-1), wide = label.ems * em, step = em / 2, n = Math.ceil(wide / step / 2) + 1;
-    const spare = (total - wide) / 2 - em, inline = spare > 0;
+    const spare = label.region ? 0 : (total - wide) / 2 - em, inline = label.region ? true : spare > 0; // a region's name stays where it was put
     let best = null;
     const { spot } = label;
-    for (const slide of stay ? [inline && spot ? spot.slide : 0] : inline ? [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8, .95, -.95] : [0]) {
+    for (const slide of label.region ? [0] : stay ? [inline && spot ? spot.slide : 0] : inline ? [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8, .95, -.95] : [0]) {
       if (best && best.cost <= Math.abs(slide) * 1.5) break; // going further out can't beat this
       const mid = total / 2 + slide * spare;
       const raw = [], middle = []; // middle: evened out, so letters don't jostle on small kinks
@@ -251,7 +324,7 @@
       }
       const across = middle.at(-1)[0] - middle[0][0], down = middle.at(-1)[1] - middle[0][1];
       if (across + down * .2 < 0) middle.reverse(); // read left to right, and down the steepest ones
-      for (const side of stay ? [spot?.side || (inline ? 0 : -1)] : !inline ? [-1, 1] : slide ? [0] : [0, -1, 1]) {
+      for (const side of stay ? [spot?.side || (inline ? 0 : -1)] : label.region ? [0] : !inline ? [-1, 1] : slide ? [0] : [0, -1, 1]) {
         let line = middle;
         if (side) { // straight, just off the middle of the line
           const c = line[n], q = line[Math.max(0, n - 4)], r = line[Math.min(2 * n, n + 4)], len = gap(q, r) || 1;
@@ -276,10 +349,10 @@
     if (!stay) label.spot = { side: best.side, slide: best.slide };
     label.em = em; label.shape = label.mine; label.tried = view.k;
     const close = view.k / fitK, room = em * (!stay ? 1.05 : label.hidden ? 1.25 : .85); // while zooming, slow to change, so names don't flicker
-    label.hidden = !(label.always || label === newest || close > 8) && (!inline && wide > total * 1.4 && close < 5 || blocked(best.line, best.box, room));
+    label.hidden = !(label.always || label === newest || close > 8) && ((!inline || label.region) && wide > total * 1.4 && close < 5 || blocked(best.line, best.box, room));
     if (label.hidden) { label.cut = null; label.letters = []; return; }
     taken.push(best);
-    label.cut = best.side ? null : Array.from({ length: 2 * n + 1 }, (_, i) => along(label, best.mid + (i / n - 1) * (wide / 2 + em * .3)));
+    label.cut = best.side || label.region ? null : Array.from({ length: 2 * n + 1 }, (_, i) => along(label, best.mid + (i / n - 1) * (wide / 2 + em * .3)));
     const rail = { pts: best.line, ends: [0] }; // each letter stands on the line at its own angle
     for (let i = 1; i < best.line.length; i++) rail.ends.push(rail.ends[i - 1] + gap(best.line[i - 1], best.line[i]));
     const from = (rail.ends.at(-1) - wide) / 2;
@@ -292,9 +365,9 @@
     for (const label of list) if (label.hidden && label.dot) {
       const total = label.ends.at(-1), { em } = label;
       label.letters = [];
-      for (const slide of stay ? [label.dotAt ?? 0] : [0, .25, -.25, .5, -.5, .75, -.75]) {
+      for (const slide of label.region ? [0] : stay ? [label.dotAt ?? 0] : [0, .25, -.25, .5, -.5, .75, -.75]) {
         const p = along(label, total / 2 * (1 + slide)), box = [p[0] - em, p[1] - em, p[0] + em, p[1] + em];
-        if (blocked([p], box, em * 1.1)) continue;
+        if (!label.region && blocked([p], box, em * 1.1)) continue; // nothing else shows where a region is
         label.dotAt = slide; label.shape = label.dot; label.letters = [{ ch: '\n', at: p, turn: 0 }]; taken.push({ line: [p], box });
         break;
       }
@@ -341,7 +414,7 @@
     card.set(near, view.k, slim()); shown = px; sized = 0; stale = true;
   }
   function* redraw() { // gives the number of letters drawn in each step
-    const px = textSize();
+    const px = textSize(); markRegions();
     if (px !== sized) { sized = px; taken = []; names.sort(byRank); for (const name of names) name.placed = 0; dotted = false; }
     for (const name of names) if (name.placed !== px) { setLabel(name, px * name.size); name.placed = px; stale = true; yield 0; }
     if (!dotted) { setDots(names); dotted = stale = true; }
@@ -500,23 +573,24 @@
   function distance(t, x, y) {
     let best = Infinity;
     for (const { pts, area } of t.parts) {
-      let inside = false;
+      let inside = false, near = Infinity;
       for (let i = 1; i < pts.length; i++) {
         const [ax, ay] = pts[i - 1], [bx, by] = pts[i], dx = bx - ax, dy = by - ay;
         const u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-        best = Math.min(best, Math.hypot(ax + u * dx - x, ay + u * dy - y));
+        near = Math.min(near, Math.hypot(ax + u * dx - x, ay + u * dy - y));
         if (area && (ay > y) !== (by > y) && x < ax + (y - ay) * dx / dy) inside = !inside;
       }
-      if (inside) best = Math.min(best, 8 / view.k); // a run crossing the area still wins
+      best = Math.min(best, area ? (inside ? 0 : near) + 8 / view.k : near); // a run crossing an area wins, as its edge isn't drawn
     }
     return best * view.k;
   }
   function pick(cx, cy) {
-    const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
+    const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k, region = regionAt(cx, cy);
+    if (region && game && pieces(game.now).includes(region)) return region; // even where a run is squeezed in beside it
     let hit = null, near = REACH;
     for (const t of trails) {
       if ((!t.name && !study) || ['done', 'off', 'ruled-out'].some(c => t.g.classList.contains(c))) continue;
-      const d = distance(t, x, y);
+      const d = t === region ? Math.min(4, distance(t, x, y)) : distance(t, x, y); // its symbol counts, unless a line runs right there
       if (d < near) { near = d; hit = t; }
     }
     // where two trails overlap, a click on both counts for the one being asked
@@ -532,7 +606,12 @@
     }
     return name;
   }
-  let hovered = null;
+  let hovered = null, lit = null; // lit: the region whose name or symbol is under the pointer, which shows how far it reaches
+  function light(t) {
+    if (t === lit) return;
+    lit?.g.classList.remove('lit');
+    lit = t; t?.g.classList.add('lit');
+  }
   function hover(t) {
     if (t === hovered) return;
     hovered?.g.classList.remove('hover');
@@ -559,6 +638,7 @@
     if (!playing()) return;
     const tag = $('tag'), opens = !pointers.size && previewAt(e.clientX, e.clientY);
     svg.classList.toggle('opens', opens);
+    light(opens || pointers.size ? null : regionAt(e.clientX, e.clientY));
     if (opens) { hover(null); tag.classList.remove('on'); return; }
     if ((study || steep || profile) && !pointers.size) { // set the tag's text before it is placed
       hover(pick(e.clientX, e.clientY));
@@ -593,7 +673,7 @@
   };
   svg.addEventListener('pointerup', lift);
   svg.addEventListener('pointercancel', lift);
-  svg.addEventListener('pointerleave', () => { hover(null); $('tag').classList.remove('on'); });
+  svg.addEventListener('pointerleave', () => { hover(null); light(null); $('tag').classList.remove('on'); });
   svg.addEventListener('wheel', e => {
     e.preventDefault();
     if (playing()) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY);
@@ -619,7 +699,7 @@
     if (e.target.closest?.('input, select, textarea, dialog')) return; // they use the arrows themselves
     e.preventDefault();
     if (e.repeat) return;
-    stopGlide(); hover(null); $('tag').classList.remove('on'); held.add(e.key);
+    stopGlide(); hover(null); light(null); $('tag').classList.remove('on'); held.add(e.key);
     view.x += ways[e.key][0] * 20; view.y += ways[e.key][1] * 20; draw(true); // even the quickest tap moves it a little
     if (!panning) pan(performance.now());
   });
@@ -702,11 +782,11 @@
   };
   function describeAt(cx, cy) { // every trail here, since some share a stretch
     const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k;
-    const near = trails.map(t => [t, distance(t, x, y)]).filter(([, d]) => d < REACH);
+    const region = regionAt(cx, cy), near = trails.map(t => [t, t === region ? Math.min(4, distance(t, x, y)) : distance(t, x, y)]).filter(([, d]) => d < REACH);
     const best = Math.min(...near.map(([, d]) => d));
     return near.filter(([, d]) => d <= best + 1).map(([t]) => describe(t)).join(' + ');
   }
-  const ruleOut = test => trails.forEach(t => t.g.classList.toggle('ruled-out', test(t)));
+  const ruleOut = test => { if (trails.filter(t => t.g.classList.contains('ruled-out') !== t.g.classList.toggle('ruled-out', test(t))).length) paintNames(); };
   function hint() {
     $('marker').innerHTML = levels(game.now).map(symbol).join('') + rating(game.now);
     $('tag').innerHTML = describe({ ...game.now, estimated: false }); // the name at the pointer gets the symbols too
@@ -733,7 +813,7 @@
     const t = game.now;
     const p = longest(t);
     for (const o of t.parts) if (o.fade) addName(t.name, o.pts, ok ? t.level : 'miss', t.level); // and on the part of a lift that an inset shows
-    newest = addName(t.name, p.pts, ok ? p.level || t.level : 'miss', p.level || t.level); paintNames(); // in the color of the line it sits on
+    newest = addName(t.name, p.label || p.pts, ok ? p.level || t.level : 'miss', p.level || t.level); paintNames(); // in the color of the line it sits on
     pieces(t).forEach(({ g }) => g.classList.add('done')); hover(null); ruleOut(() => false);
     if (t.fact) showFact(t); else next();
   }
@@ -759,7 +839,7 @@
   }
   function leave() {
     closeFact(); game = null; study = false; document.body.classList.remove('study'); $('quit').textContent = 'Quit';
-    pointers.clear(); hover(null); ruleOut(() => false); svg.classList.remove('drag');
+    pointers.clear(); hover(null); light(null); ruleOut(() => false); svg.classList.remove('drag');
     $('tag').classList.remove('on'); $('penalty').textContent = '';
   }
   function setMode(to) { // the same menu and round serve both games
@@ -775,7 +855,7 @@
   /* ---------- every name on the map, for checking the data ---------- */
   function nameAll(list) { // the longest piece of a trail gets the name, and so do pieces away from it, so strays show up, or rated differently
     for (const { name, parts, level } of list) {
-      const lines = parts.map(p => ({ pts: p.pts, level: p.level || level, ends: p.pts.map((n => (q, i) => n += i && gap(p.pts[i - 1], q))(0)) }));
+      const lines = parts.map(p => [p, p.label || p.pts]).map(([p, pts]) => ({ pts, level: p.level || level, ends: pts.map((n => (q, i) => n += i && gap(pts[i - 1], q))(0)) }));
       const named = [];
       for (const line of lines.sort((a, b) => b.ends.at(-1) - a.ends.at(-1))) {
         if (named.some(o => o.level === line.level && distance({ parts: [o] }, ...along(line, line.ends.at(-1) / 2)) < BESIDE * view.k)) continue;
@@ -917,7 +997,7 @@
     steep.aim?.g.classList.remove('aim'); steep.aim = t; t?.g.classList.add('aim');
   }
   function mark(t, cls, kind) { // on the map, with its name
-    t.g.classList.add(cls); const p = longest(t); newest = addName(t.name, p.pts, kind || p.level || t.level, p.level || t.level);
+    t.g.classList.add(cls); const p = longest(t); newest = addName(t.name, p.label || p.pts, kind || p.level || t.level, p.level || t.level);
   }
   function steepGuess(t, touch) {
     if (!t) return aim(null);
@@ -1203,6 +1283,7 @@
     const o = options(), lifts = mode === 'lifts', rows = saved.scores[boardKey()] || [];
     const best = o.len === 'famous' ? famous() : [], shown = new Set(best.flatMap(t => t.of));
     trails.forEach(t => t.g.classList.toggle('off', t.glade && !(best.length ? shown.has(t) : o.glades)));
+    paintNames(); // the regions to mark may have changed
     $('gladesField').hidden = lifts || best.length > 0 || !trails.some(t => t.name && t.glade); // a famous round has its own list
     $('study').textContent = best.length ? 'Show famous names' : 'Show all names';
     $('allLabel').textContent = `All ${pool().length}`;
