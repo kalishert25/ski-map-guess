@@ -1165,7 +1165,7 @@
   /* ---------- Ski-o-Guessr ---------- */
   // Street View photos from the runs, to find on the map. The builder puts the photo spots (m.views) in the map files, with a
   // grid of the real ground (m.ground), in metres, so a guess is scored on true distance however the picture is bent.
-  const PHOTOS = 5, FULL = 5000, CLOSE = 25; // photos in a round, points for the right spot, metres that count as right on it
+  const PHOTOS = 5, FULL = 5000, SLACK = 15, CLOSE = 10; // photos in a round, points for the right spot, metres its pin can be off (OFF in find_views.py), and metres beyond that which still count as right on it
   const key = () => window.STREET_VIEW_KEY || '', guessable = maps.filter(m => m.views?.length >= PHOTOS);
   function groundAt([x, y]) { // the real spot there, across and away in metres; null in the sky
     const box = map.inset?.box, inside = box && x >= box[0] && y >= box[1] && x < box[0] + box[2] && y < box[1] + box[3];
@@ -1236,7 +1236,7 @@
   }
   const runAt = at => trails.filter(t => t.name).reduce((best, t) => { const d = distance(t, ...at); return !best || d < best.d ? { t, d } : best; }, null).t; // the nearest
   function lockIn() {
-    const v = guessr.queue[guessr.done.length], [a, b] = groundAt(guessr.spot), off = Math.hypot(a - v.ground[0], b - v.ground[1]);
+    const v = guessr.queue[guessr.done.length], [a, b] = groundAt(guessr.spot), off = Math.max(0, Math.hypot(a - v.ground[0], b - v.ground[1]) - SLACK);
     guessr.done.push({ mine: guessr.spot, real: v.at, off, points: points(off), where: runAt(v.at).name }); guessr.held = true;
     setPins([guessr.done.at(-1)]); flip('pin');
   }
