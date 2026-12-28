@@ -11,7 +11,7 @@ files in `tools` are the builder: change them only when no setting does the job.
 the easy part. Most of the work is finding where OSM disagrees with the resort's map, because a wrong name or
 rating makes the game unfair and players who know the mountain notice at once.
 
-The build also ranks the trails for the Steepest trails game, by the steepest 50 m of each one, from USGS laser heights. The
+The build also ranks the trails (all but the glades) for the Steepest trails game, by the steepest 50 m of each one, from USGS laser heights. The
 service is often busy, so a first build can take several minutes, or ten with `relief`. If it gives up, run it again: it keeps
 what it has. The OSM server is busy too: after a 429 or 502, wait a little and try again.
 Compare the top ten with what the resort's map and reviews call steep, and look into anything surprising.

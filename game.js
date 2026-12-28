@@ -962,13 +962,15 @@
 
   /* ---------- steepest trails ---------- */
   // Find the ten steepest, in any order. t.steep, from the map builder, is the angle of a trail's steepest 50 m.
+  // Glades sit out: people ski all over them, so the angle under a mapped line says little. Slides are open ground and stay in.
+  const ranks = t => t.name && !t.spot && (!t.glade || t.slide);
   const angle = t => `${t.steep.toFixed(1)}\u00b0`;
   function openSteep() {
     if (map.id !== $('mapSelect').value) loadMap(maps.find(m => m.id === $('mapSelect').value));
-    const ranked = trails.filter(t => t.name && !t.spot).sort((a, b) => b.steep - a.steep);
+    const ranked = trails.filter(ranks).sort((a, b) => b.steep - a.steep);
     steep = { ranked, top: ranked.slice(0, ranked.length < 20 ? 5 : 10), found: [], wrong: [], close: [], aim: null, over: false };
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off', 'found', 'lost', 'tried', 'aim'));
-    trails.forEach(t => t.g.classList.toggle('off', t.spot)); // a point has no slope to rank
+    trails.forEach(t => t.g.classList.toggle('off', t.name && !ranks(t))); // a point has no slope to rank
     clearNames();
     $('steepMap').value = map.id;
     showSteep(); screen('steep');
