@@ -91,5 +91,5 @@ if __name__ == "__main__":
         text = (ROOT / "maps" / f"{mid}.js").read_text("utf8"); drawn = json.loads(text[text.index("push(") + 5:text.rindex(")")])["trails"]
         views = [build_map.Build(mid)]
         if "inset" in views[0].cfg: views[0].part = "main"; views.append(build_map.Build(mid, "inset"))
-        for v in views: v.read_trails()
+        for v in views: v.place_trails()
         print(mid, end=" "); save(mid, views, drawn)

@@ -61,7 +61,7 @@ class Build:
     viewer, or in pixels, `x` and `y`. The steps in `run` go in order, and each leaves what the later ones need on `self`."""
 
     def __init__(self, mid, part=None):          # `part`: "main" or "inset", for a mountain with an inset; otherwise all of its trails
-        self.mid, self.cfg, self.part, self.inset, self.detail = mid, MOUNTAINS[mid], part, None, 1
+        self.mid, self.cfg, self.part, self.inset, self.detail, self.others = mid, MOUNTAINS[mid], part, None, 1, {}       # others: the other view's trails
         self.fast_lifts = set(self.cfg.get("fast_lifts", ()))       # high-speed chairs; names like "Flyer" can mislead
         self.file, self.wide = mid, WIDTH        # the name of its own files, and how wide the picture is before it's bent
         if part == "inset":
@@ -86,6 +86,7 @@ class Build:
         self.paint()
         if self.part == "main":                  # the far side, seen from there: a picture of its own, which the game sets into this one's sky
             self.inset = Build(self.mid, "inset"); self.inset.paint()
+            self.others, self.inset.others = self.inset.trails, self.trails
             (x, y), w, h = self.cfg["inset"]["at"], self.cfg["inset"]["across"], round(self.inset.tall / self.inset.detail)
             self.inset.box = [x, y, w, h]
             self.inset.im.save(ROOT / "maps" / f"{self.inset.file}.webp", quality=84, method=6)
@@ -99,6 +100,7 @@ class Build:
         if self.cfg.get("relief") and self.squeeze() > 3:            # cliffs would be smeared flat under the ridge
             print("ground behind the crest left out of the bend: it squeezed the cliffs")
             self.bend_picture(to_crest=True)
+        if self.onward: self.run_on()
         self.keep_runs_under_lifts()
         self.clear_trees()
         if self.cfg.get("village"): self.village()
@@ -108,7 +110,8 @@ class Build:
         self.guests = self.lifts_from_beyond()
         if self.guests: self.paint_ground(self.color_ground())       # again, with their lines cut
         self.paint_roads()
-        self.plant_trees()
+        before = np.asarray(self.im).copy(); self.plant_trees()
+        self.wooded = (np.asarray(self.im) != before).any(2)          # the pixels that trees cover
 
     # --- places
 
@@ -200,6 +203,7 @@ class Build:
     def read_trails(self):
         mid, cfg, kx, ky = self.mid, self.cfg, self.kx, self.ky
         trails, lifts, beyond = OrderedDict(), [], []        # beyond: the lifts of the other view
+        self.onward = []                         # runs that carry on past what an inset is framed around
         added = [{"id": f"added {name}", "geometry": [{"lat": la, "lon": lo} for la, lo in pts],
                   "tags": {"name": name, "piste:type": "downhill", "piste:difficulty": level}}
                  for name, level, pts in cfg.get("add", [])]
@@ -223,13 +227,15 @@ class Build:
                 pts = first + pts[np.hypot(*(a + k[:, None] * d - end).T).argmin() + 1:]
             lat, lon = np.array(pts).T
             edge = both and "aerialway" not in t and cfg["inset"].get("within" if self.part == "inset" else "beyond")
-            if edge:                                 # one drawn in both views stops where the inset ends, and on the main one where the inset takes over
+            whole = None
+            if edge:                                 # an inset is framed around the part of these inside its box; on the main view they stop where the inset takes over
                 lat, lon = finer(lat * ky, lon * kx, 10); lat, lon = lat / ky, lon / kx
                 (south, west, north, east) = edge; inside = (lat > south) & (lat < north) & (lon > west) & (lon < east)
                 if self.part == "main": inside = ~inside
                 ends = np.flatnonzero(np.diff(np.concatenate([[0], inside, [0]]))); a, b = max([*zip(ends[::2], ends[1::2]), (0, 0)], key=lambda p: p[1] - p[0])
-                if b - a < 5: continue
-                lat, lon = lat[a:b], lon[a:b]
+                if self.part == "inset": whole = lat, lon, a, b if b - a >= 5 else a
+                elif b - a < 5: continue
+                if b - a >= 5: lat, lon = lat[a:b], lon[a:b]
             if "aerialway" in t:
                 if t["aerialway"] not in ("station", "pylon"):
                     (beyond if other else lifts).append((names[0], t["aerialway"], lat, lon))
@@ -250,6 +256,9 @@ class Build:
                 if slide: level = "expert"
                 if level:
                     rec["levels"][level] = rec["levels"].get(level, 0) + length
+                if whole:
+                    self.onward.append((rec, len(rec["parts"]), level, str(w["id"]) + (f"/{w['half']}" if "half" in w else ""), *whole))
+                    if whole[2] == whole[3]: continue                  # all of it is past the box: `run_on` adds it if it's in sight
                 rec["length"] += length / 2 if area else length      # an outline runs down and back up
                 rec["parts"].append((area, lat, lon)); rec["part_levels"].append(level)
                 rec["part_keys"].append(f"{w['id']}/{w['half']}" if "half" in w else str(w["id"]))
@@ -257,6 +266,49 @@ class Build:
             t["level"] = cfg.get("levels", {}).get(t["name"]) or (
                 max(t["levels"], key=t["levels"].get) if t["levels"] else "none")
         self.trails, self.lifts, self.beyond = trails, lifts, beyond
+
+    def run_on(self):                            # runs an inset is framed around carry on to its border, or to where a ridge hides them
+        inside = lambda x, y: (x >= 0) & (x <= self.wide) & (y >= 0) & (y <= self.HEIGHT)
+        def follow(r, f, i, way):                # on from point i, and the last point just at the border
+            to = []
+            while 0 <= i + way < len(r):
+                a, b = np.array([r[i], f[i]]), np.array([r[i + way], f[i + way]]); i += way
+                if self.hidden(*b): break
+                if not inside(*self.screen(*b)):
+                    lo, hi = 0., 1.
+                    for _ in range(12): mid = (lo + hi) / 2; lo, hi = (mid, hi) if inside(*self.screen(*(a + (b - a) * mid))) else (lo, mid)
+                    to.append(a + (b - a) * lo); break
+                to.append(b)
+            return to
+        def metres(p): return float(np.hypot(*np.diff(p, axis=0).T).sum())
+        ends, later = [], []
+        for rec, k, level, key, lat, lon, a, b in self.onward:
+            r, f = self.ground(lat, lon)
+            if a == b: later.append((rec, level, key, r, f)); continue
+            before, after = follow(r, f, a, -1)[::-1], follow(r, f, b - 1, 1)
+            p = np.array([*before, *np.c_[r, f][a:b], *after]); ends += [p[0], p[-1]]
+            rec["length"] += metres(p) - metres(np.c_[r, f][a:b]); rec["parts"][k] = (rec["parts"][k][0], *self.unground(*p.T))
+        while True:                              # and pieces past the box that go on from one of those
+            for one in later:
+                rec, level, key, r, f = one; tips = [min([np.hypot(*(e - (r[i], f[i]))) for e in ends], default=99) < 15 for i in (0, -1)]
+                if not any(tips): continue
+                i, way = (0, 1) if tips[0] else (len(r) - 1, -1); p = np.array([(r[i], f[i]), *follow(r, f, i, way)])[::way]
+                later.remove(one)
+                if len(p) > 4 and inside(*self.screen(r[i], f[i])) and not self.hidden(r[i], f[i]):
+                    rec["parts"].append((False, *self.unground(*p.T))); rec["part_levels"].append(level); rec["part_keys"].append(key)
+                    rec["length"] += metres(p); ends += [p[0], p[-1]]
+                break
+            else: break
+        for name in [n for n, t in self.trails.items() if not t["parts"]]: del self.trails[name]
+
+    def hidden(self, r, f):                      # whether nearer ground hides this spot, by more than a few metres, or it's past the ground that's drawn
+        if not (self.f0 < f < self.f0 + (len(self.H) - 1) * self.step): return True
+        near = np.arange(self.f0, f - 20, 10.); at = self.height(np.full(len(near), r), near)
+        return len(near) > 0 and (self.up(near, at)).max() > self.up(f, self.height(r, f)) + 4
+
+    def place_trails(self):                      # the trails as they're drawn, without painting anything
+        self.read_trails()
+        if self.onward: self.shape_ground(); self.bend_picture(); self.run_on()
 
     def shape_ground(self):                      # a grid of heights, as far as the picture reaches
         cfg, dem = self.cfg, Dem()
@@ -1193,12 +1245,67 @@ class Build:
                "lifts": [{"name": n, "pts": [[round(float(a), 1), round(float(c), 1)] for a, c in zip(*self.cable(*self.ground(la, lo), n))]
                           if layout or self.part == "inset" else turned(la, lo, cfg["lift_turns"][n]) if n in cfg.get("lift_turns", {}) else poly(la, lo)}
                          for n, kind, la, lo in lifts if kind != "magic_carpet"]}
-        lost = {t["name"] or "(no name)" for t in out["trails"] for p in t["parts"] for x, y in p["pts"]
+        going = {rec["name"] for rec, *_ in self.onward}
+        lost = {t["name"] or "(no name)" for t in out["trails"] if t["name"] not in going for p in t["parts"] for x, y in p["pts"]
                 if not (20 < x < width - 20 and 20 < y < tall - 20)}
         if lost: print("trails that run off the picture:", ", ".join(sorted(lost)))
+        self.check_ends(out)
         if self.part == "inset":
             for p in [p for t in out["trails"] for p in t["parts"]] + out["lifts"]: p["pts"] = [self.boxed(*q) for q in p["pts"]]
         return out
+
+    def check_ends(self, out):   # every trail should lead to the border, the skyline, a lift, open snow, a glade or another trail that does, with no woods in the way
+        k, tall, width = self.detail, self.tall, self.width; close, reach = 8 * k, 150 * k
+        lines, ends = [], []
+        for t, own in zip(out["trails"], self.trails.values()):
+            for p, (area, la, lo) in zip(t["parts"], own["parts"]):
+                q = np.array(p["pts"], float)
+                if len(q) < 2: continue
+                n = len(lines); lines.append((q, t["name"], p["area"]))
+                if not p["area"]: ends += [(n, q[i], (float(la[i]), float(lo[i]))) for i in (0, -1)]
+        trails = len(lines)
+        # only where a lift can be boarded or left: one passing overhead leads nowhere
+        stops = [l["pts"][i] for l in out["lifts"] for i in (0, -1)] + [g[2][i] for g in self.guests for i in (0, -1) if g[1][i] == 0]
+        lines += [(np.array([p, p], float), "", False) for p in stops]
+        def nearest(at, q):
+            a, v = q[:-1], np.diff(q, axis=0); t = np.clip(((at - a) * v).sum(1) / np.maximum((v * v).sum(1), 1e-9), 0, 1)
+            spots = a + t[:, None] * v; far = np.hypot(*(spots - at).T); i = far.argmin(); return far[i], spots[i]
+        def woods(a, b):                         # how much of the way between two spots trees cover
+            u = np.linspace(0, 1, max(8, int(math.hypot(*(b - a))))); x, y = (a + (b - a) * u[:, None]).T
+            return self.wooded[y.astype(int).clip(0, tall - 1), x.astype(int).clip(0, width - 1)].mean()
+        def way_out(at):                         # the border or the skyline
+            x, y = at
+            if min(x, y, width - x, tall - y) < 12 * k: return True
+            j = int(min(x, width - 1)); column = self.seen[max(0, int(y - 14 * k)):int(y) + 1, j]
+            return bool(np.isnan(column).any() or (-np.diff(column) > 100).any())       # sky, or ground far behind a ridge
+        def open_snow(at):                       # hardly any trees around it
+            x, y = map(int, at); r = int(18 * k); return self.wooded[max(0, y - r):y + r, max(0, x - r):x + r].mean() < .35
+        def in_glade(n, spot):                   # a glade's own end, or one inside another
+            (i, j), = self.on_mask(*(np.atleast_1d(v) for v in self.ground(*spot))); high, wide = self.thin.shape
+            return lines[n][1] in glades or 0 <= i < wide and 0 <= j < high and self.thin[int(j), int(i)] > 0
+        glades = {t["name"] for t in out["trails"] if t["glade"] and t["name"]}
+        links, good, stuck = [[] for _ in lines], set(range(trails, len(lines))), []
+        for n, at, spot in ends:
+            near = sorted((nearest(at, q)[0], m) for m, (q, _, area) in enumerate(lines) if m != n and not area)       # an area's edge isn't drawn
+            to = [m for far, m in near if far < (close if m < trails else 4 * close) or far < reach and woods(at, nearest(at, lines[m][0])[1]) < .4]
+            for m in to: links[n].append(m); links[m].append(n)
+            if way_out(at) or open_snow(at) or in_glade(n, spot): good.add(n)
+            elif not to: stuck.append((n, spot))
+        todo = list(good)
+        while todo:
+            for m in links[todo.pop()]:
+                if m not in good: good.add(m); todo.append(m)
+        allowed, said = self.cfg.get("stops", ()), {}
+        for n, spot in stuck: said.setdefault(lines[n][1], []).append(("stops in the woods", spot))
+        for n, at, spot in ends:
+            if n not in good and (n, spot) not in stuck: said.setdefault(lines[n][1], []).append(("leads nowhere", spot))
+        for name, what in said.items():
+            if name in allowed: continue
+            for why, (la, lo) in what:
+                here = np.array([la * self.ky, lo * self.kx]); shown = {t["name"] for t in self.trails.values()}
+                joins = {t["name"] for t in self.others.values() if t["name"] and t["name"] not in shown
+                         for _, a, o in t["parts"] if len(a) > 1 and nearest(here, np.c_[a * self.ky, o * self.kx])[0] < 15}
+                print(f"check: {name or '(no name)'} {why} at {la:.5f}, {lo:.5f}" + (f"; joins {', '.join(sorted(joins))}, only in the other view" if joins else ""))
 
     def save_trails(self):
         cfg, fine = self.cfg, Laser(Dem(FINE))

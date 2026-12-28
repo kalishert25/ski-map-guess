@@ -167,6 +167,11 @@ If the resort's map has an inset for a side that faces away, give ours one too, 
 `shift`, raise `size` to match, and check that the inset covers no trail. Then check `lifts in both views` in the build's output: at least two
 lift tops should link the views. Open the inset in the game and check that it's sharp and its runs can be clicked.
 
+After every build, read the lines that start with `check:`. Each names a trail end that looks wrong: it stops in the woods, or leads only to
+trails that do. Every trail should lead to the border, the skyline, the top or bottom of a lift, open snow, a glade, or another trail that
+does. Look each one up in OSM and on the resort's map, then `extend` it, clear the trees between, or, in an inset, add the trail it goes on as to
+`both` (the line names the ones it joins). Never invent a connection: list a run that really ends there in `stops`.
+
 ## 4. Match the look
 
 The user wants every new mountain painted like its resort's own map, trees and rock both, without having to ask. Mountains already
