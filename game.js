@@ -29,6 +29,7 @@
     Midwest: ['Michigan', 'Minnesota', 'Wisconsin'],
     Rockies: ['Colorado', 'Idaho', 'Montana', 'New Mexico', 'Utah', 'Wyoming'],
     'West Coast': ['Alaska', 'California', 'Oregon', 'Washington'],
+    Canada: ['Alberta', 'British Columbia', 'Ontario', 'Quebec'],
   };
   for (const m of maps) {
     m.state = m.place.split(', ').at(-1);
@@ -225,8 +226,9 @@
   }
 
   // The lifts to ask for, as trails. Stage 1 and 2 of a gondola, or its Upper and Lower halves, are one lift.
+  const STAGE = / (Upper|Lower|Stage \d)$/;
   const liftsOf = m => Object.entries(window.LIFTS?.[m.id] || {}).map(([key, [type, year, maker, long, up, ride, fact]]) => {
-    const parts = m.lifts.filter(l => l.name?.replace(/ (Upper|Lower|Stage \d)$/, '').replace(/'/g, '\u2019') === key).map(l => ({ area: false, pts: l.pts, fade: l.fade }));
+    const parts = m.lifts.filter(l => l.name?.replace(STAGE, '').replace(/'/g, '\u2019') === key).map(l => ({ area: false, pts: l.pts, fade: l.fade }));
     const feet = n => `${n.toLocaleString('en-US')} ft`, mins = ride < 1 ? 'under a minute' : `${ride} min`;
     const stats = [type, year && `${year}`, maker, long && `${feet(long)} long`, up && `climbs ${feet(up)}`, ride && `${mins} ride`].filter(Boolean);
     return { name: key, level: 'cable', type: `${type}${year ? `, ${/^\d/.test(year) ? year : year.toLowerCase()}` : ''}`, group: type, stats, fact, glade: false, parts };
@@ -707,7 +709,7 @@
   addEventListener('blur', () => held.clear());
 
   /* ---------- the round ---------- */
-  let game = null, study = false, daily = null, steep = null, guessr = null, profile = null, last = null, toastTimer;
+  let game = null, study = false, daily = null, steep = null, guessr = null, profile = null, versus = null, last = null, toastTimer;
   const options = () => mode === 'lifts' ? { len: 'all', glades: false } : ({ len: document.querySelector('[name=len]:checked').value, glades: $('glades').checked });
   const thing = n => `${mode === 'lifts' ? 'lift' : 'trail'}${n === 1 ? '' : 's'}`;
   const pool = () => mode === 'lifts' ? trails : trails.filter(t => t.name && ($('glades').checked || !t.glade));
@@ -1280,6 +1282,74 @@
     else endGuessr();
   };
 
+  /* ---------- head to head ---------- */
+  // Two mountains that are close in one figure: click the one with more of it. The third miss ends the round.
+  // stats.js, from tools/stats.py, has the figures that aren't on the maps, and says where they come from.
+  const WITHIN = .15, APART = .02; // how far below the higher figure the lower one can be, and must be, so no answer rests on rounding
+  const steepestOf = m => m.trails.filter(t => t.name && t.steep && (!t.glade || t.slide) && t.parts.some(p => p.pts.length > 1)).reduce((a, t) => t.steep > a.steep ? t : a, { steep: 0 });
+  const countNames = list => new Set(list.map(t => t.name)).size, unit = word => n => `${comma(n)} ${word}`;
+  // of: the figure, from the map m and its row s in stats.js. more: what it belongs to, shown with the answer. within: where few mountains are close
+  const FIGURES = [
+    { ask: 'Which has more skiable acres?', of: (m, s) => s.acres, say: unit('acres'), within: .2, note: 'Skiable acres are as published. Resorts don\u2019t all count the woods between trails the same way.' },
+    { ask: 'Which has the higher summit?', of: (m, s) => s.top, say: unit('ft'), note: 'This is the highest point of any trail on our map, measured by laser. A peak you can\u2019t ski from doesn\u2019t count.' },
+    { ask: 'Which has the bigger vertical drop?', of: (m, s) => s.top - s.foot, say: unit('ft'), note: 'This is from the highest point of any trail on our map to the lowest, measured by laser, so it can differ from what the resort says.' },
+    { ask: 'Which has more lifts?', of: m => new Set(m.lifts.map((l, i) => l.name?.replace(STAGE, '') ?? i)).size, say: unit('lifts'), within: .2, note: 'These are the lifts on our map. Beginner carpets aren\u2019t counted.' },
+    { ask: 'Which has more trails?', of: m => countNames(m.trails.filter(t => t.name)), say: unit('trails'), note: 'These are the named trails and glades on our map. Upper and Lower count separately, so a resort may give another number.' },
+    { ask: 'Which has more black diamond trails?', of: m => countNames(m.trails.filter(t => t.name && ['hard', 'expert', 'triple'].includes(t.level))), say: unit('trails'), note: 'These are the named trails and glades on our map with one diamond or more.' },
+    { ask: 'Which one\u2019s steepest trail is steeper?', of: m => steepestOf(m).steep, say: n => `${n.toFixed(1)}\u00b0`, more: m => steepestOf(m).name, note: 'A trail\u2019s angle is that of its steepest 50 meters. Glades are left out.' },
+    { ask: 'Which one\u2019s longest trail is longer?', of: (m, s) => s.long?.[1], say: n => `${(n / 5280).toFixed(2)} mi`, more: (m, s) => s.long[0], note: 'This is one trail by itself, under one name. Resorts often add several together for their longest run.' },
+  ].map(f => ({ ...f, on: new Map(maps.map(m => [m, f.of(m, window.MOUNTAIN_STATS?.[m.id] || {})]).filter(([, n]) => n)) }));
+  const PAIRS = FIGURES.flatMap(f => [...f.on].flatMap(([a, x], i, all) => all.slice(i + 1).map(([b, y]) => ({ f, sides: [a, b], short: 1 - Math.min(x, y) / Math.max(x, y) }))))
+    .filter(({ f, short }) => short >= APART && short <= (f.within || WITHIN));
+  function openVersus() { versus = { used: versus?.used || new Set(), now: versus?.now, right: 0, wrong: 0, picked: null }; askVersus(); screen('versus'); }
+  function askVersus() {
+    const { used, now } = versus;
+    if (used.size === PAIRS.length) used.clear();
+    const left = PAIRS.filter(p => !used.has(p)), fresh = left.filter(p => p.f !== now?.f && !p.sides.some(m => now?.sides.includes(m))); // something new each time
+    const pool = fresh.length ? fresh : left, kinds = [...new Set(pool.map(p => p.f))], f = shuffle(kinds)[0]; // every figure as often, however many pairs it has
+    const pair = shuffle(pool.filter(p => p.f === f))[0];
+    used.add(pair); versus.now = { f, sides: shuffle([...pair.sides]) }; versus.picked = null;
+    $('versusSides').replaceChildren(...versus.now.sides.map(m => {
+      const side = document.createElement('button'); side.type = 'button'; side.className = 'side';
+      side.innerHTML = `${portrait(m)}<span class="words"><b>${m.name}</b><small>${m.place}</small><span class="value"></span></span>`;
+      side.onclick = () => pickSide(m); return side;
+    }));
+    showVersus();
+  }
+  function portrait(m) { // the map, small, with its runs drawn on. A tall one is shown whole, or it would lose its summit
+    const ink = { easy: '--easy', mid: '--mid', mid2: '--mid', hard: '--hard', expert: '--hard', triple: '--hard', park: '--park' }, runs = {};
+    for (const t of m.trails) for (const p of t.parts) if (!p.area && p.pts.length > 1) (runs[p.level || t.level] ||= []).push(path(p.pts));
+    const [x, y, w, h] = m.inset?.box || [];
+    return `<svg viewBox="0 0 ${m.width} ${m.height}" preserveAspectRatio="xMidYMid ${m.height > m.width * .8 ? 'meet' : 'slice'}" aria-hidden="true"><image href="${m.image}" width="${m.width}" height="${m.height}"/>`
+      + (m.inset ? `<rect x="${x - 8}" y="${y - 8}" width="${w + 16}" height="${h + 16}" fill="#fff"/><image href="${m.inset.image}" x="${x}" y="${y}" width="${w}" height="${h}"/>` : '')
+      + Object.entries(runs).map(([level, d]) => `<path d="${d.join('')}" style="stroke:${ink[level] ? `var(${ink[level]})` : '#66757b'}"/>`).join('') + '</svg>';
+  }
+  function pickSide(m) {
+    if (versus.picked) return;
+    const { f, sides } = versus.now; versus.picked = m;
+    if (sides.every(o => f.on.get(m) >= f.on.get(o))) versus.right++; else versus.wrong++;
+    versus.record = versus.right > (saved.versus || 0);
+    if (versus.record) { saved.versus = versus.right; persist(); }
+    showVersus(); $('versusNext').focus();
+  }
+  function showVersus() {
+    const { now: { f, sides }, picked, right, wrong, record } = versus, left = TRIES - wrong, best = sides.reduce((a, b) => f.on.get(b) > f.on.get(a) ? b : a);
+    $('versusAsk').textContent = f.ask;
+    [...$('versusSides').children].forEach((side, i) => {
+      const m = sides[i]; side.setAttribute('aria-disabled', !!picked);
+      if (!picked) return;
+      side.classList.toggle('right', m === best); side.classList.toggle('wrong', m === picked && m !== best);
+      const value = side.querySelector('.value'); value.textContent = f.say(f.on.get(m));
+      if (f.more) { const what = document.createElement('small'); what.textContent = f.more(m, window.MOUNTAIN_STATS?.[m.id]); value.append(what); }
+    });
+    const tally = `${right} right, ${left} ${left === 1 ? 'miss' : 'misses'} left`;
+    $('versusStatus').textContent = !picked ? tally : `${picked === best ? 'Yes' : 'No'}, it\u2019s ${best.name}. `
+      + (left ? `${tally}.` : `That\u2019s three misses. You got ${right} right${record || right && right === saved.versus ? ', your best yet!' : `. Your best is ${saved.versus || 0}.`}`);
+    $('versusNext').hidden = !picked; $('versusNext').textContent = left ? 'Next' : 'Play again';
+    $('versusNote').textContent = f.note;
+  }
+  $('versusNext').onclick = () => { if (versus.wrong < TRIES) askVersus(); else openVersus(); $('versusSides').firstChild.focus({ preventScroll: true }); };
+
   /* ---------- leaderboard ---------- */
   function board(fresh) {
     const o = options(), lifts = mode === 'lifts', rows = saved.scores[boardKey()] || [];
@@ -1338,6 +1408,10 @@
     { id: 'lifts', name: 'Name the lifts', about: 'Match every chairlift, gondola and tram to its name, and get a fun fact about each one.',
       note: () => `${maps.reduce((n, m) => n + liftsOf(m).length, 0)} lifts`, open: menu,
       art: scene('#c9dbe6', '#2c5560', '<path d="M0 118L320 14" stroke="#14282d" stroke-width="3"/><path d="M160 66v26" stroke="#14282d" stroke-width="4"/><rect x="126" y="90" width="68" height="48" rx="11" fill="#b3261e"/><path d="M134 98h25v18h-25zM161 98h25v18h-25z" fill="#f6fafc"/>') },
+    { id: 'versus', name: 'Head to head', about: 'Two mountains, one question: which has more acres, more lifts, a steeper trail? The answers are always close. Three misses and the round is over.',
+      note: () => saved.versus ? `Your best: ${saved.versus} right` : `${maps.length} mountains`, open: openVersus,
+      art: '<rect width="320" height="150" fill="#b7d2e3"/><path d="M0 150V112L74 34l86 92v24z" fill="#17343a"/><path d="M74 34l30 32-16 8-14-11-13 13-17-10z" fill="#f6fafc"/><path d="M160 150v-20l88-104 72 82v42z" fill="#3f6b57"/><path d="M248 26l29 33-15 9-14-12-15 14-15-10z" fill="#f6fafc"/>'
+        + '<circle cx="160" cy="84" r="30" fill="#d6402b" stroke="#fff" stroke-width="4"/><text x="160" y="95" text-anchor="middle" font-size="31" font-weight="700" fill="#fff">vs</text>' },
     { id: 'steepest', name: 'Steepest trails', about: 'Find the ten steepest trails on a mountain. Three wrong guesses and the round is over.',
       note: () => `${maps.length} mountains`, open: openSteep,
       art: '<rect width="320" height="150" fill="#dbe7ee"/><path d="M0 150V22l54 4 150 112 116 4v8z" fill="#234a51"/><path d="M0 22l54 4 150 112 116 4v-10l-112-4L58 14 0 10z" fill="#fff"/>'
@@ -1360,6 +1434,7 @@
     if (steep) closeSteep();
     if (guessr) closeGuessr();
     if (profile) closeProfile();
+    versus = null;
     leave();
     if (daily) { closeDaily(); daily = null; loadMap(maps.find(m => m.id === $('mapSelect').value)); }
     setMode(next?.id === 'lifts' ? 'lifts' : 'trails');

@@ -304,4 +304,21 @@ window.LIFTS = {
     'T-Bar': ['T-bar', 2017, 'Leitner-Poma', 3273, 1096, 6.5, 'It took the place of a Poma, a lift that pulls you up on a little disk. Burke’s first Poma opened in January 1956, one day after its first rope tow.'], // time: from its length and speed
     'J-Bar': ['J-bar', 1980, 'Hall', null, null, null, 'It was probably rebuilt from an old T-bar. A T-bar pulls two people at a time, and a J-bar pulls one.'],
   },
+  revelstoke: {
+    'Revelation Gondola': ['Gondola for 8', 2007, 'Leitner-Poma', 11207, 3871, 9.3, 'It was built from the top down. The upper half opened with the resort in 2007, and the lower half, from the village, a year later. You get out in the middle and change cabins.'], // both halves added up, without the change
+    'Stoke': ['High-speed quad', 2007, 'Leitner-Poma', 6240, 2077, 6.2, 'This was the resort’s first chairlift. It opened with the resort on December 21, 2007.'], // Wikipedia
+    'Ripper': ['High-speed quad', 2008, 'Leitner-Poma', 6168, 1732, 6.2, 'It opened up the north side of the mountain in the resort’s second season. It got 20 more chairs in 2019.'],
+    'Stellar': ['Quad', 2019, 'Leitner-Poma', 1463, 427, 3.3, 'It’s the only chairlift here that isn’t high-speed. It came with six new runs, three green and three blue.'], // runs: kelownacapnews.com, Sept 2019
+  },
+  nubsnob: { // years: nubsnob.com/history. Lengths and climbs: lift-world.info for Red, Brown, Black and Gray, skiresort.com for the rest
+    'Red Lift': ['Quad', 1993, 'Riblet', 1621, 276, 3.8, 'It took the place of a blue double chair called Dories. That lift is thought to live on as the Purple Lift, at the bottom of the hill.'], // Purple: comments on liftblog.com/purple-nubs-nob-mi
+    'Green Lift': ['Quad', 2023, 'Skytrac', 1732, null, null, 'A helicopter set two of its towers in place. The resort chose not to buy a high-speed lift, because it would have saved only two minutes a ride.'], // liftblog.com, green-nubs-nob-mi-2 and Sept 2022
+    'Yellow Lift': ['Triple', 1989, 'Riblet', 1280, null, null, 'The double chair it replaced is said to be still running at Mt. Holiday, a small ski area in Traverse City.'], // liftblog.com/yellow-nubs-nob-mi, a comment
+    'Purple Lift': ['Double', 1994, 'Poma', 984, null, null, 'It’s free to ride. It serves the beginner area, and Riblet, another lift company, rebuilt parts of it.'], // liftblog.com/purple-nubs-nob-mi
+    'Orange Lift': ['Quad', 2026, 'Skytrac', 2165, null, null, 'The first Orange Lift, a triple, opened this side of the mountain in 1979, with five runs. This new one replaced it in 2026.'], // nubsnob.com, home page and history; maker and triple: liftblog.com/orange-nubs-nob-mi
+    'Brown Lift': ['Triple', 1991, 'Riblet', 1744, 295, 4.1, 'It was added to help out the Orange Lift next to it, and it runs only at busy times.'], // liftblog.com/brown-nubs-nob-mi
+    'Black Lift': ['Quad', 1997, 'Riblet', 1460, 282, 3.7, 'This was the first lift on Pintail Peak. The peak opened in 1997 with 12 runs.'],
+    'Gray Lift': ['Triple', 2008, null, 1542, 279, null, 'It looks like a Riblet, but it was built after that company had closed.'], // liftblog.com/gray-nubs-nob-mi
+    'JB Arena Rope Tow': ['Rope tow', null, null, 722, null, null, 'The race arena took the place of a Super Pipe, a giant halfpipe made of snow. The pipe was retired in 2010.'], // nubsnob.com/history
+  },
 };

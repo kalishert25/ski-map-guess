@@ -93,7 +93,8 @@ class Search:
         "apart": 2,            # how much of them is far enough from other trails to click the right one
         "long": 1.5,           # how much of their real length shows
         "down": 1.5,           # how much of what's downhill goes down the picture
-        "resort": 2.5,         # how close landmarks are to where the resort's map has them; left out without a layout file
+        "lifts": 1.5,          # how much the lifts seem to climb, for those that really do
+        "resort": 1,           # how close landmarks are to where the resort's map has them: only a nudge. Left out without a layout file
         "perspective": 1.1,    # the most times larger the nearest trails may be drawn than the farthest; 1 would be none
         "angle": (22, 34),     # how steeply it may look down, in degrees
     }
@@ -116,10 +117,10 @@ class Search:
         # rough ground all around, as the builder will have it: what may stand in the way, and the ridge above the runs
         (r0, f0), (r1, f1) = p.min(0), p.max(0); self.gap = 20.0
         side = 2500; front, back = b.cfg.get("foreground", 1900), b.cfg.get("backdrop", 1500)
-        R, F = np.meshgrid(np.arange(r0 - side, r1 + side, self.gap), np.arange(f0 - front, f1 + back, self.gap)); H = Dem().at(*b.unground(R, F))
+        R, F = np.meshgrid(np.arange(r0 - side, r1 + side, self.gap), np.arange(f0 - front, f1 + back, self.gap)); H = b.drawn_heights(Dem()).at(*b.unground(R, F))
         if b.cfg.get("near_side"): H = b.lower_near_side(R, F, H)
         self.at0, self.H = (R[0, 0], F[0, 0]), H
-        self.h = self.height(*p.T); self.mid_ = (p.min(0) + p.max(0)) / 2; self.mid_h = (self.h.min() + self.h.max()) / 2
+        self.h = self.height(*p.T); self.climbs = self.climbing(); self.mid_ = (p.min(0) + p.max(0)) / 2; self.mid_h = (self.h.min() + self.h.max()) / 2
         self.wide = np.hypot(*np.ptp(p, 0))
         b.H, b.step, b.r0, b.f0, b.allr, b.allf = H, self.gap, R[0, 0], F[0, 0], *p.T
         self.shown = F < b.crest()               # the builder leaves out what's behind the ridge
@@ -131,7 +132,7 @@ class Search:
             made = re.search(r'"box":\s*\[([^\]]*)\]', file.read_text("utf8")) if file.exists() else None
             tall = float(made[1].split(",")[3]) if made else wide * .6         # not known until it's built
             self.box = x, y, x + wide, y + tall
-            hills = self.shown[::4, ::4]; self.hills = np.c_[R[::4, ::4][hills], F[::4, ::4][hills], H[::4, ::4][hills] + 15]      # with their trees
+            hills = self.shown[::4, ::4] & (not b.cfg["inset"].get("low")); self.hills = np.c_[R[::4, ::4][hills], F[::4, ::4][hills], H[::4, ::4][hills] + 15]      # with their trees
         pick = np.arange(len(p))[::max(1, len(p) // 600)]; self.some = pick
         far = np.hypot(p[pick, None, 0] - p[None, pick, 0], p[pick, None, 1] - p[None, pick, 1]); self.other = far > 70
         pts = np.array(self.layout.get("points", [])); self.marks = None
@@ -143,6 +144,16 @@ class Search:
         a, b = np.clip(i.astype(int), 0, H.shape[0] - 2), np.clip(j.astype(int), 0, H.shape[1] - 2); u, v = np.clip(i - a, 0, 1), np.clip(j - b, 0, 1)
         h = H[a, b]*(1-u)*(1-v) + H[a+1, b]*u*(1-v) + H[a, b+1]*(1-u)*v + H[a+1, b+1]*u*v
         return h if out is None else np.where((i < 0) | (j < 0) | (i > H.shape[0]) | (j > H.shape[1]), out, h)
+
+    def climbing(self):                          # for each lift that climbs: its foot and top, how much it counts, and the angle it should show
+        out, taller = [], (self.b.cfg.get("taller") or (1,))[0]
+        for l in self.lifts:
+            ends = l[[0, -1]]; h = self.height(*ends.T); up = np.argsort(h); rise = abs(h[1] - h[0]) / taller; real = math.degrees(math.atan2(rise, math.hypot(*(ends[1] - ends[0]))))
+            (dr, df) = ends[up[1]] - ends[up[0]]
+            if abs(math.degrees(math.atan2(dr, df))) > 120: continue            # up the far side, toward the viewer: no view from the front can show it climbing
+            much = min(1, max(0, (real - 4) / 4), max(0, (rise - 20) / 30))      # none for a flat transfer tow or a tiny beginner lift
+            if much > 0: out.append((ends[up], h[up], much, min(15, 1.5 * real)))       # a gentle one isn't asked to look steep
+        return out
 
     # the seven numbers, each scaled so that one step matters about as much as another: the direction, slope and distance the
     # camera stands from the middle of the mountain; how far off the middle it's aimed, across and up; its roll; its lens
@@ -170,6 +181,12 @@ class Search:
             drop = -np.diff(self.h[a:b]); steep = abs(drop) > 8          # clearly downhill should be down the picture
             if steep.any(): down.append((np.sign(drop[steep]) * dy[steep] > 0).mean())
         out["long"], out["down"] = np.mean(long), np.mean(down)
+        if self.climbs:
+            good, count = [], []
+            for ends, h, much, want in self.climbs:
+                x, y = c.see(*ends.T, h); good.append(min(1, max(0, math.degrees(math.atan2(y[0] - y[1], abs(x[1] - x[0]))) / want))); count.append(much)
+            good, count = np.array(good), np.array(count)       # half for the worst, so many good ones can't hide it; half for all, in case one can't be helped
+            out["lifts"] = ((1 - count * (1 - good)).min() + (good * count).sum() / count.sum()) / 2
         if self.marks:
             r, f, h, there = self.marks; here = np.c_[c.see(r, f, h)]; here = here - here.mean(0); there = there - there.mean(0)
             size = max(0, (here * there).sum() / (here ** 2).sum())
@@ -179,14 +196,14 @@ class Search:
         out["outside"] = sum(map(over, ((70 - X) / w, (X - w + 70) / w, (Y - t * .93) / t, (t * .08 - ry) / t)))
         if self.box:
             x0, y0, x1, y1 = self.box; into = lambda x, y, gap: np.clip(np.minimum(np.minimum(x1 + gap - x, x - x0 + gap), np.minimum(y1 + gap - y, y - y0 + gap)), 0, None).max() / w
-            out["covered"] = into(X, Y, 40) * 4 + into(*c.see(*self.hills.T), 0)       # how far trails, and the ridge, reach in behind it
+            out["covered"] = into(X, Y, 40) * 4 + (into(*c.see(*self.hills.T), 0) if len(self.hills) else 0)       # how far trails, and the ridge, reach in behind it
         out["perspective"] = d.max() / d.min()          # how much larger the nearest runs are drawn than the farthest
         out["angle"] = math.degrees(math.atan2(c.h - self.mid_h, math.hypot(*(self.mid_ - (c.r, c.f)))))
         return out
 
     def cost(self, x):
         q, much = self.parts(x), self.taste; low, high = much["angle"]
-        worth = sum(much[k] * q.get(k, 0) for k in ("seen", "apart", "long", "down", "resort"))
+        worth = sum(much[k] * q.get(k, 0) for k in ("seen", "apart", "long", "down", "lifts", "resort"))
         odd = 40 * max(0, q["perspective"] - much["perspective"]) + .15 * max(0, q["angle"] - high) + .15 * max(0, low - q["angle"]) + .12 * abs(x[5]) + .05 * (x[3] ** 2 + x[4] ** 2) ** .5
         return -worth + 12 * q["outside"] + 12 * q.get("covered", 0) + odd
 
@@ -237,7 +254,7 @@ def main(mid, out, keep, taste):
     for c, x in got:                             # the best few that really differ
         if all(abs(x[0] - y[0]) > .3 or abs(x[1] - y[1]) > .4 for _, y in best): best.append((c, x))
     for k, (c, x) in enumerate(best[:4]):
-        q = s.parts(x); print(f"{k + 1}: score {-c:.2f}  " + "  ".join(f"{n} {q[n]:.3f}" for n in ("seen", "apart", "long", "down", "off", "outside", "covered", "perspective", "angle") if n in q)); print("  ", s.saved(x))
+        q = s.parts(x); print(f"{k + 1}: score {-c:.2f}  " + "  ".join(f"{n} {q[n]:.3f}" for n in ("seen", "apart", "long", "down", "lifts", "off", "outside", "covered", "perspective", "angle") if n in q)); print("  ", s.saved(x))
         c = s.camera(x); print(f"   clear space: {c.see(*s.ridge.T)[1].min():.0f} px over the ridge, {s.size[1] - c.see(*s.p.T, s.h)[1].max():.0f} under the trails; `size` in the layout file sets the shape")
     if out: draw(s, [x for _, x in best[:4]], out)
     if keep:

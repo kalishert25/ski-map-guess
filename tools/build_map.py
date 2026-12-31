@@ -27,7 +27,8 @@ from bend import fit_bend, level_ridge, nudge, widen
 from camera import Camera
 from mountains import MOUNTAINS
 import profiles
-from sources import CACHE, FINE, ROOT, Dem, Laser, load_osm, load_scene, missing_links, split_ways
+import stats
+from sources import CACHE, FINE, ROOT, Dem, Laser, Taller, load_osm, load_scene, missing_links, split_ways
 from terrain import bands, blur, patches, sculpt, steepness
 
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
@@ -35,6 +36,7 @@ WIDTH, MARGIN = 2800, 330
 MS = 1 / 3.0                   # tree masks: pixels to a metre
 VERGE = 3                      # pixels beside a road where no tree stands; the tops of those beyond may lean over it
 BEHIND = 35                    # metres of ground shown past the crest
+HAZE = 148, 184, 216           # the air in front of what lies past a ridge, with `behind`
 LEVEL = {"novice": "easy", "easy": "easy", "intermediate": "mid", "advanced": "hard",
          "expert": "expert", "freeride": "park"}
 
@@ -218,7 +220,7 @@ class Build:
             names = names if isinstance(names, tuple) else (names,)
             both = self.part and self.listed("both", w["id"], names)       # drawn in both views; otherwise in the inset or on the main one
             other = self.part and not both and self.listed("only", w["id"], names) != (self.part == "inset")
-            if other and "aerialway" not in t: continue
+            if other and "aerialway" not in t and not (self.part == "main" and self.listed("also", w["id"], names)): continue
             pts = [(p["lat"], p["lon"]) for p in w["geometry"]] + cfg.get("extend", {}).get(w["id"], [])
             if w["id"] in cfg.get("begin", {}):          # a different start, up to where it meets the way
                 first = cfg["begin"][w["id"]]; end = np.array(first[-1])
@@ -310,8 +312,10 @@ class Build:
         self.read_trails()
         if self.onward: self.shape_ground(); self.bend_picture(); self.run_on()
 
+    def drawn_heights(self, dem): return Taller(dem, *self.cfg["taller"]) if self.cfg.get("taller") else dem
+
     def shape_ground(self):                      # a grid of heights, as far as the picture reaches
-        cfg, dem = self.cfg, Dem()
+        cfg, dem = self.cfg, self.drawn_heights(Dem())
         allr, allf = zip(*[self.ground(la, lo) for t in self.trails.values() for _, la, lo in t["parts"]])
         allr, allf = np.concatenate(allr), np.concatenate(allf)
         margin = cfg.get("margin", MARGIN)
@@ -320,7 +324,7 @@ class Build:
         if self.camera: r0, r1, f0, f1 = self.frame(dem, allr, allf, f0, f1)
         s = self.camera.scale if self.camera else self.wide / (r1 - r0)
         step = 6.0 if s < 1.15 else 3.0          # finer ground for smaller mountains
-        if cfg.get("relief"): dem, step = Laser(dem), 2.0            # fine enough that chutes and ribs are really there
+        if cfg.get("relief"): dem, step = self.drawn_heights(Laser(Dem())), 2.0            # fine enough that chutes and ribs are really there
         R, F = np.meshgrid(np.arange(r0, r1, step), np.arange(f0, f1, step))
         H = blur(dem.at(*self.unground(R, F)), 1 if cfg.get("relief") else int(12 / step))
         if cfg.get("near_side"): H = self.lower_near_side(R, F, H)
@@ -395,6 +399,12 @@ class Build:
                 sky = np.min([np.roll(sky, q) for q in (-1, 0, 1)], 0); ridge = edge[np.isfinite(sky)] + 4, sky[np.isfinite(sky)]
             (x0, x1), (y0, y1) = self.screen(*self.ground(*np.array([a, b]).T)); there, back = widen((x0, y0), (x1, y1), reach, times, ridge)
             self.bent = lambda x, y, old=self.bent, to=there: to(*old(x, y)); self.unbent = lambda x, y, old=self.unbent, to=back: old(*to(x, y))
+        if layout.get("pull"):                   # the ridge toward the resort's map: the runs and lifts stay where they are
+            x, y = self.screen(np.r_[self.allr, *[self.ground(la, lo)[0] for _, _, la, lo in self.lifts]], np.r_[self.allf, *[self.ground(la, lo)[1] for _, _, la, lo in self.lifts]])
+            _, i = np.unique(np.c_[x // 60, y // 60], axis=0, return_index=True); runs = np.c_[x, y][i]; pull = np.array(layout["pull"], float)
+            edge = np.array([(u * c.size[0], v * c.size[1]) for u, v in ((-.1, .3), (-.1, 1.1), (.5, 1.1), (1.1, 1.1), (1.1, .4), (-.1, -.1), (1.1, -.1))])
+            bent, unbent = fit_bend(np.r_[runs, edge, pull[:, :2]], np.r_[runs, edge, pull[:, 2:]], c.size, .0002)
+            old, was = self.bent, self.unbent; self.bent = lambda x, y: bent(*old(x, y)); self.unbent = lambda x, y: was(*unbent(x, y))
         if not layout.get("points"): return
         la, lo, x, y = np.array(layout["points"], float).T; here = np.c_[self.screen(*self.ground(la, lo))]
         a, b = here - here.mean(0), np.c_[x, y] - np.mean(np.c_[x, y], 0); there = b * (a * b).sum() / (b * b).sum() + here.mean(0)
@@ -812,6 +822,9 @@ class Build:
 
     def crest(self):   # how far away the mountain's top is in each column of the grid: past it the back side drops away, out of sight
         H, step = self.H, self.step; across = self.r0 + np.arange(H.shape[1]) * step
+        if self.cfg.get("skyline") and self.part != "inset":         # traced by hand
+            x, y = self.ground(*np.array(self.cfg["skyline"]).T)
+            if (np.diff(x) > 0).all(): return np.interp(across, x, y) + BEHIND             # else it's seen from another side, as when camera.py starts its search
         some, away = np.arange(across[0], across[-1], 20.), np.arange(self.f0, self.f0 + (H.shape[0] - 1) * step, 10.)
         runs = np.array([(self.allf - .8 * abs(self.allr - x)).max() for x in some])         # never in front of a trail
         high = H[((away - self.f0) / step).astype(int)][:, ((some - self.r0) / step).astype(int)].T
@@ -844,7 +857,7 @@ class Build:
             cj = np.clip((camera.across(x / fine, f0 + i * step) - r0) / step if camera else x / s / step, 0, H.shape[1] - 1.01)
             return cj.astype(int), cj - cj.astype(int)
         b, v = column(xs, 0)
-        deep = (20 if cfg.get("relief") else 8) * fine       # pixels painted for each row, to reach the next one; steep faces need more
+        deep = cfg.get("deep", 20 if cfg.get("relief") else 8) * fine       # pixels painted for each row, to reach the next one; steep faces need more
         tops = self.crest() if camera else None
         end = self.crest()[b] if layout or self.own_crest else np.full(width, np.inf)      # a layout puts the top trails at the skyline
         none = H.shape[0]; row = np.full((deep + tall, width), none)       # the nearest row of ground in each pixel, starting above the picture
@@ -893,6 +906,8 @@ class Build:
             sky = np.clip(np.arange(tall) / tall * 1.8, 0, 1)[:, None, None]
             if fine == 1: img = np.where(np.isnan(seen)[..., None], np.array([126, 172, 208.]) + np.array([100, 66, 37.]) * sky, img)
         if cfg.get("haze"): img = self.haze(img, seen, cfg["haze"])
+        if cfg.get("behind") and self.part != "inset":
+            thick = np.nan_to_num(self.past_ridge(self.across if layout else r0 + xs / s, seen))[..., None]; img = img * (1 - thick) + np.array(HAZE) * thick
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
         if fine == 1: im = im.filter(ImageFilter.GaussianBlur(1))
         crisp = round(min(110, (.75 - s) * 453)) if cfg.get("relief") else 0
@@ -900,6 +915,10 @@ class Build:
         if self.part == "inset": self.across = np.repeat((r0 + np.arange(width) / s)[None], tall, 0)
         self.im, self.seen, self.width, self.tall = im, seen, width, tall
         if camera and np.isnan(seen[-1]).any(): print(f"no ground along {np.isnan(seen[-1]).mean():.0%} of the bottom edge: raise foreground")
+
+    def past_ridge(self, r, f):                  # how hazy it is there: blue air over all that lies past a ridge traced by hand
+        much, line = self.cfg["behind"]; x, y = self.ground(*np.array(line).T)
+        return much * np.clip((f - np.interp(r, x, y)) / 40, 0, 1)
 
     def haze(self, img, seen, much):   # blue air over ground that rises from behind a nearer ridge, so the two don't run together
         tall, width = seen.shape; size = self.detail if self.part == "inset" else 1; rows = np.arange(tall)[:, None]
@@ -1051,6 +1070,7 @@ class Build:
                     fy -= (tree.height - keep) / k; tree = tree.crop((0, 0, tree.width, keep))
                 im.paste(tree, (round(u - fx * w_), round(v - fy * k)), tree)
 
+        hazy, dimmed = cfg.get("behind") and self.part != "inset", {}
         for a, c, x, y in spots():
             i, j = int((c - f0) * MS), int((a - r0) * MS)
             if alpine is not None and x is not None and 0 <= i < cut.shape[0] and 0 <= j < cut.shape[1] and alpine[i, j] > .25:
@@ -1080,11 +1100,15 @@ class Build:
                 else: kind = "rime" if white else "tan" if z + rnd.uniform(-.25, .25) < .52 else "slate" if rnd.random() < .5 else "umber"
             n = min(3, max(0, int(sh * 2.6 + rnd.uniform(0, 1.4))))
             sprite, fx, fy = rnd.choice(sprites[kind, n])
+            if hazy and (dim := round(float(self.past_ridge(a, c)) * 20) / 20):
+                if (id(sprite), dim) not in dimmed:
+                    air = Image.new("RGBA", sprite.size, (*HAZE, 255)); air.putalpha(sprite.getchannel("A")); dimmed[id(sprite), dim] = Image.blend(sprite, air, dim)
+                sprite = dimmed[id(sprite), dim]
             if not gone[i, j]: im.paste(sprite, (round(x) - fx, round(y) - fy), sprite)
 
     def off_runs(self, lat, lon):                # metres from there to the nearest of these runs
-        at = np.array(self.ground(lat, lon))
-        return min(np.hypot(*(np.c_[finer(*self.ground(la, lo), 5)] - at).T).min() for t in self.trails.values() for _, la, lo in t["parts"])
+        at = np.array(self.ground(lat, lon)); skip = self.cfg["inset"].get("also", ()) if self.part == "main" else ()       # photos of those go in the inset
+        return min(np.hypot(*(np.c_[finer(*self.ground(la, lo), 5)] - at).T).min() for t in self.trails.values() if t["name"] not in skip for _, la, lo in t["parts"])
 
     def guessing(self, photos=None, main=None):   # for Ski-o-Guessr: where its photos were taken, and the real place behind each spot on the map
         file = ROOT / "tools" / "views" / f"{self.mid}.json"
@@ -1320,7 +1344,7 @@ class Build:
                 has["length"], has["steep"] = max(has["length"], t["length"]), max(has["steep"], t["steep"], key=lambda s: s or 0)
             out["lifts"] += inner["lifts"]
             pieces, spots = self.shared_lifts(); out["lifts"] += pieces
-            out["inset"] = {"title": cfg["inset"]["title"], "image": f"maps/{self.inset.file}.webp", "box": self.inset.box, **({"ridge": spots} if spots else {}),
+            out["inset"] = {"title": cfg["inset"]["title"], "image": f"maps/{self.inset.file}.webp", "box": self.inset.box, **({"ridge": spots} if spots and cfg["inset"].get("beam", True) else {}),
                             **({"ground": self.inset.behind} if "views" in out else {})}
         if fine.missing: print("no laser heights for some trails: their steepness comes from the elevation tiles")
         js = "(window.TRAIL_MAPS = window.TRAIL_MAPS || []).push(" + json.dumps(out, separators=(",", ":")) + ");\n"
@@ -1331,4 +1355,4 @@ class Build:
 
 
 if __name__ == "__main__":
-    Build(sys.argv[1] if len(sys.argv) > 1 else "gore").run()
+    Build(sys.argv[1] if len(sys.argv) > 1 else "gore").run(); stats.save()

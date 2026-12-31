@@ -23,8 +23,9 @@ APART, SUMMER = 50, 150        # metres between photos, and how far a summer one
 WINTER = {"12", "01", "02", "03", "04"}
 FEWEST = 5                     # one round of the game
 COVERAGE = "// The share of each mountain's runs with a Street View photo beside them, in percent, for the menus. Written by tools/find_views.py.\n"
-SKIP = {"CAoSHENJQUJJaEFTRi1Gc3hibWNRVExuZXowV3cwSUU."}   # a hotel room at Smugglers' Notch
-LATE = {"alta": "Ken Draper", "bigsky": "Ken Draper"}  # his positions run about half a minute behind his pictures, so up to 400 m uphill. The rows marked
+SKIP = {"CAoSHENJQUJJaEFTRi1Gc3hibWNRVExuZXowV3cwSUU.",    # a hotel room at Smugglers' Notch
+        "CAoSF0NJSE0wb2dLRUlDQWdJQzQxNXVBMEFF"}   # inside a gondola cabin at Revelstoke
+LATE = {"alta": "Ken Draper", "bigsky": "Ken Draper", "revelstoke": "Ken Draper"}  # his positions run about half a minute behind his pictures, so up to 400 m uphill. The rows marked
                                # "moved" were put right by hand: they're kept, and no more of his photos are added
 
 

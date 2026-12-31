@@ -162,7 +162,7 @@ button, input, select { font: inherit; color: inherit; }
 
 #panel, #steep, #profile, #guessr { position: fixed; left: 0; top: 0; bottom: 0; width: min(410px, 100%); overflow: auto; padding: 34px 32px;
   background: var(--snow); box-shadow: 0 0 30px rgba(20,40,45,.35); }
-:is([data-screen=home], [data-screen=play], [data-screen=daily], [data-screen=mystery], [data-screen=steep], [data-screen=profile], [data-screen=guessr], [data-screen=photo], [data-screen=pin]) #panel, body:not([data-screen=profile]) #profile, body:not([data-screen=steep]) #steep, body:not([data-screen=guessr]) #guessr { display: none; }
+:is([data-screen=home], [data-screen=versus], [data-screen=play], [data-screen=daily], [data-screen=mystery], [data-screen=steep], [data-screen=profile], [data-screen=guessr], [data-screen=photo], [data-screen=pin]) #panel, body:not([data-screen=profile]) #profile, body:not([data-screen=steep]) #steep, body:not([data-screen=guessr]) #guessr { display: none; }
 .back { display: inline-block; margin: -10px 0 18px; padding: 6px 0; color: var(--soft); }
 .back:hover { color: var(--ink); }
 #result, [data-screen=result] #menu { display: none; }
@@ -233,6 +233,27 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
 #steepEnd.primary { background: var(--flag); color: #fff; font-weight: 600; } #steepEnd.primary:hover { background: #b93421; }
 [data-screen=steep] #toast { top: 20px; left: calc(50% + min(205px, 50%)); }
 
+/* head to head: two mountains side by side, over the map */
+#versus { position: fixed; inset: 0; overflow: auto; display: none; padding: 26px clamp(16px, 4vw, 56px) 40px; background: var(--snow); }
+[data-screen=versus] #versus { display: flex; flex-direction: column; }
+#versus .back { align-self: flex-start; margin-bottom: 8px; }
+#versus h1 { font-size: clamp(28px, 4vw, 44px); margin-bottom: 20px; text-align: center; }
+#versusSides { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 2vw, 24px); width: 100%; max-width: 1240px; margin: 0 auto; }
+.side { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: #fff; text-align: left; cursor: pointer;
+  box-shadow: 0 0 0 1.5px var(--frost), 0 4px 16px rgba(20,40,45,.2); transition: box-shadow .15s; }
+.side:not([aria-disabled=true]):hover { box-shadow: 0 0 0 4px #ffd34d, 0 8px 24px rgba(20,40,45,.3); } .side[aria-disabled=true] { cursor: default; }
+.side.right { box-shadow: 0 0 0 5px var(--easy); } .side.wrong { box-shadow: 0 0 0 5px var(--flag); }
+.side svg { display: block; width: 100%; height: min(50vh, 38vw); background: var(--frost); }
+.side path { fill: none; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.side .words { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: center; width: 100%; padding: 14px 18px 16px; }
+.side b { font-size: clamp(18px, 2.2vw, 26px); line-height: 1.1; } .side small { grid-column: 1; color: var(--soft); font-size: 15px; }
+.side .value { grid-area: 1 / 2 / 3; min-height: 50px; text-align: right; font-size: clamp(20px, 2.6vw, 32px); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.side .value small { display: block; font-weight: 400; }
+#versus .foot { display: flex; align-items: center; justify-content: center; gap: 10px 20px; min-height: 48px; margin: 20px 0 0; }
+#versusStatus { margin: 0; font-size: 18px; font-weight: 600; }
+#versusNext { flex: none; padding: 11px 20px; border: 0; border-radius: 4px; background: var(--flag); color: #fff; font-weight: 600; cursor: pointer; } #versusNext:hover { background: #b93421; }
+#versus .rules { max-width: 46em; margin: 10px auto 0; text-align: center; }
+
 /* trail profiles: a run's heights, beside the map */
 #pins .here { fill: #ffd34d; stroke: var(--ink); stroke-width: 2.5; }
 #profile { padding: 26px 24px; }
@@ -251,6 +272,9 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
 #profileHere { margin: 8px 0 12px; font-weight: 600; font-variant-numeric: tabular-nums; } #profileNext { width: 100%; }
 
 @media (max-width: 720px) {
+  #versus { padding: 12px 12px 34px; } #versus .back { margin: 0; padding: 4px 0; } #versus h1 { font-size: 24px; margin-bottom: 12px; }
+  #versusSides { grid-template-columns: 1fr; } .side svg { height: 23vh; } .side .words { padding: 8px 12px 10px; } .side .value { min-height: 44px; }
+  #versus .foot { flex-wrap: wrap; margin-top: 12px; } #versusStatus { font-size: 16px; }
   #profile { bottom: auto; width: 100%; max-height: 58vh; padding: 8px 12px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-items: center; }
   #profile > * { grid-column: 1 / -1; margin: 0; } #profile > h1 { grid-area: 1 / 1; font-size: 22px; } #profile > .back { grid-area: 1 / 2; justify-self: end; padding: 4px 0; } #profile .rules { display: none; }
   #profile > .field { grid-area: 2 / 1; min-width: 0; } #profile .field > span { display: none; } #profile .field > button { margin: 0; padding: 8px 10px; } #profile > #profileRun { grid-area: 2 / 2; min-width: 0; padding: 8px; }
@@ -275,4 +299,4 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; } legend { padding: 0; margi
   #fact { left: 12px; bottom: 34px; transform: none; width: calc(100% - 88px); padding: 12px 14px 14px; } #fact p { font-size: 16px; }
   .clock { flex: 1; } #toast { top: 112px; } #panel { padding: 24px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .trail.reveal .casing { animation: none; } #toast, .game { transition: none; } #steepList li.new { animation: none; } .game:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .trail.reveal .casing { animation: none; } #toast, .game, .side { transition: none; } #steepList li.new { animation: none; } .game:hover { transform: none; } }

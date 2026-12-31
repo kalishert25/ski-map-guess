@@ -117,9 +117,17 @@ class Dem:
                 + m[y0+1, x0] * (1-u) * v + m[y0+1, x0+1] * u * v)
 
 
+class Taller:
+    """Heights drawn larger than life, for a low hill whose shape hardly shows: `times` as far above or below `foot` metres as they
+    are. Only the picture uses it. Steepness, profiles and distances are read from the real ground."""
+    def __init__(self, dem, times, foot): self.dem, self.times, self.foot = dem, times, foot
+    def at(self, lat, lon): return self.foot + (self.dem.at(lat, lon) - self.foot) * self.times
+
+
 class Laser:
-    """Ground heights the USGS measured by laser, about every 2 m, for how steep the trails are. The elevation tiles smooth
-    short headwalls away. It covers most of the United States; anywhere else, the heights come from `other`."""
+    """Ground heights measured by laser, about every 2 m, for how steep the trails are. The elevation tiles smooth short headwalls
+    away. The USGS covers most of the United States, and north of 49 degrees Natural Resources Canada covers much of Canada
+    (HRDEM); anywhere else, the heights come from `other`."""
     SIDE, PX, EDGE = .01, 512, .0001             # degrees a side, pixels a side, overlap
 
     def __init__(self, other): self.tiles, self.other, self.missing = {}, other, False
@@ -134,6 +142,7 @@ class Laser:
             for again in range(5):               # the service is often busy
                 if p.exists(): break
                 try:
+                    if i * side >= 49: self.canada(i, j).save(p); break
                     req = urllib.request.Request("https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/"
                                                  f"exportImage?{q}", headers=UA)
                     data = urllib.request.urlopen(req, timeout=60).read()
@@ -145,6 +154,19 @@ class Laser:
             a = np.asarray(Image.open(p)).astype(float)
             self.tiles[i, j] = np.where((a > -100) & (a < 9000), a, np.nan)
         return self.tiles[i, j]
+
+    def canada(self, i, j):                      # a tile from Canada's laser heights, which come in blocks of big-endian numbers that Pillow misreads
+        side, edge = self.SIDE, self.EDGE
+        box = ",".join(f"{v:.5f}" for v in (i * side - edge, j * side - edge, (i+1) * side + edge, (j+1) * side + edge))
+        req = urllib.request.Request("https://datacube.services.geo.ca/wrapper/ogc/elevation-hrdem-mosaic?service=WCS&version=1.1.1&request=GetCoverage"
+                                     f"&identifier=dtm&format=image/geotiff&boundingbox={box},urn:ogc:def:crs:EPSG::4326", headers=UA)
+        data = urllib.request.urlopen(req, timeout=60).read(); im = Image.open(io.BytesIO(data)); t = im.tag_v2
+        kind, (w, h) = (">f4" if data[:2] == b"MM" else "<f4"), im.size; wide, tall = t.get(322, w), t.get(323, h); across = -(-w // wide)
+        a = np.full((-(-h // tall) * tall, across * wide), np.nan, "f4")
+        for k, (at, size) in enumerate(zip(t.get(324) or t[273], t.get(325) or t[279])):
+            y, x = k // across * tall, k % across * wide; block = np.frombuffer(data, kind, size // 4, at).reshape(-1, wide); a[y:y+len(block), x:x+wide] = block
+        a = a[:h, :w]; a[~(a > -1000)] = np.nan
+        return Image.fromarray(a).resize((self.PX, self.PX), Image.BILINEAR)
 
     def at(self, lat, lon):
         lat, lon = np.asarray(lat, float), np.asarray(lon, float)

@@ -2,11 +2,13 @@
 window.COVERAGE = {
   "butternut": 98,
   "plattekill": 91,
+  "nubsnob": 88,
   "okemo": 74,
   "stowe": 64,
   "burke": 55,
   "bachelor": 49,
   "snowbird": 43,
+  "revelstoke": 41,
   "loveland": 39,
   "steamboat": 36,
   "sugarloaf": 34,

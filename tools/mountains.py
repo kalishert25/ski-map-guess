@@ -1467,4 +1467,100 @@ MOUNTAINS = {
         "village": True, "true_lifts": True, "widths": True, "heights": 2, "camera": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "fast_lifts": {"Mid-Burke Express", "Sherburne Express"},
     },
+    "revelstoke": {
+        "name": "Revelstoke Mountain Resort",
+        "place": "Revelstoke, British Columbia",
+        "bbox": (50.918, -118.195, 50.985, -118.065),
+        "bearing": 115,
+        # checked against the resort's map, which writes "Devil's Club - Upper"
+        "rename": {"Blowdown": "Coursier Way", "Simmer Down": "Gunnarsen Trail", "Greely Trail": "Greely Bowl", "Jalapeno": "Jalapeño",
+                   "Kill The Banker": "Kill the Banker", "Separate Reality": "Separate Reality Bowl", "The Ripper Connector": "Ripper Connector",
+                   "Snow Rodeo (Lower)": "Lower Snow Rodeo", "The Last Spike (Lower)": "Lower Last Spike",
+                   "The Ripper": "Ripper", "The Stoke": "Stoke", "Revelation Gondola - Lower": "Revelation Gondola Lower", "Revelation Gondola - Upper": "Revelation Gondola Upper"},
+        "ways": {373396460: "Upper Last Spike", 373396461: "Upper Last Spike", 373396459: "Upper Last Spike", 373396458: "Middle Last Spike", 1284770130: "Lower Last Spike",
+                 373396437: "Upper Devil's Club", 373396436: "Middle Devil's Club", 373396438: "Lower Devil's Club",
+                 373396457: "Upper Snow Rodeo", 137286058: "Middle Snow Rodeo", 392716053: "3 Bears", 1221046154: "Cupcake"},
+        "split": {373396452: (50.9593, -118.1243, "Middle Pitch Black", "Upper Pitch Black"),              # at Last Spike, where the other runs change too
+                  373396442: (50.9550, -118.1169, "Fast Fred's"),                                          # at Devil's Club: black above, blue below
+                  373396434: [(50.96476, -118.10960, "Critical Path"), (50.96660, -118.12200, "Critical Path")],         # black down to Greenhorn, and again below Last Spike
+                  914279230: (50.96628, -118.10818, "Stay Hungry"),                                        # Pyromania ends where it meets Stay Hungry
+                  1317062106: (50.97020, -118.09928, "Sweet Spot"),                                        # on to the Ripper from 3 Bears
+                  392716048: (50.97615, -118.09765, "Big Woody"),                                          # from the end of Greely Bowl
+                  392716049: (50.97615, -118.09765, "")},
+        "extend": {914279229: [(50.96628, -118.10818)]},                   # OSM stops 60 m short of the rest of Stay Hungry
+        "levels": {"Downtowner": "easy", "Bread & Butter": "hard", "Denver Dollars": "hard", "Feller Buncher": "mid", "Metal Health": "hard",
+                   "Brake Check": "hard", "Parachute": "expert", "Drop In": "expert", "3 Bears": "expert"},
+        "mixed": {"Critical Path", "Fast Fred's"},
+        "way_levels": {373396434: ("hard", "mid", "hard"), 373396443: "hard", 373396442: ("hard", "mid")},
+        "add": [                                                           # on the resort's map only as a name: placed by eye
+            ("Tasty Glades", "advanced", [(50.96594, -118.1148)]), ("Critical Path Glades", "advanced", [(50.9625, -118.1330)]),
+            ("Conifers of Gnarnia Glades", "advanced", [(50.9635, -118.1420)]), ("Aspen Glades", "advanced", [(50.9533, -118.1405)]),
+            ("Glades of Glory", "advanced", [(50.98128, -118.1107)]), ("Powder Monkey Glades", "advanced", [(50.98222, -118.10478)]),
+            ("Top 40 Glades", "advanced", [(50.97942, -118.09835)]), ("Back 40 Glades", "advanced", [(50.98346, -118.09662)]),
+            ("Lower Back Glades", "advanced", [(50.98626, -118.10206)]),
+            ("Beauty Glades", "advanced", [(50.9763, -118.0932)]),         # OSM has its outline, but most of that is past the inset's border
+            ("Gnome Zone", "freeride", [(50.96482, -118.11955), (50.96532, -118.11855), (50.96594, -118.11846), (50.96635, -118.11927), (50.96629, -118.12014), (50.96629, -118.12105)]),
+        ],
+        "skip_ways": {1148726652, 1148726653, *range(1317761505, 1317761520), 1317761521, 1317761523},       # backcountry south of the boundary, and an outline that isn't on the resort's map
+        "glades": set(), "runs": {"Big Woody", "Jalapeño", "Vertigo Ridge", "Separate Reality Bowl"},
+        "fast_lifts": {"Stoke", "Ripper"},
+        "trees": (9, 1.15), "evergreens": (.5, 1), "forest": (1, 1), "bare": (.3, .8), "front": 8,
+        "paints": {                                                        # measured from the resort's painted map: lavender hardwoods and gray-green evergreens below, strong blue above
+            "pine": ((82, 106, 98), (136, 158, 142), (46, 66, 68)), "snowy": ((72, 120, 168), (142, 180, 212), (38, 72, 122)),
+            "tan": ((152, 156, 152), (200, 202, 184), (108, 114, 126)), "umber": ((134, 138, 126), (182, 184, 162), (92, 98, 98)),
+            "slate": ((146, 158, 186), (196, 205, 222), (106, 116, 148)), "rime": ((112, 152, 194), (178, 204, 228), (68, 102, 152)),
+        },
+        "stone": ((46, 58, 104), (152, 172, 206)),
+        "relief": True, "widths": True, "heights": 2, "camera": True, "margin": 500, "foreground": 1900, "backdrop": 700, "village": True, "true_lifts": True,
+        "skyline": [(51.0004, -118.1043), (50.9953, -118.1073), (50.9927, -118.1088), (50.9905, -118.1058), (50.9892, -118.0994), (50.9881, -118.0955), (50.9858, -118.0929),
+                    (50.9843, -118.0919), (50.9831, -118.0922), (50.9814, -118.0923), (50.9796, -118.0925), (50.9780, -118.0923), (50.9761, -118.0906), (50.9741, -118.0892),
+                    (50.9719, -118.0887), (50.9696, -118.0886), (50.9673, -118.0891), (50.9654, -118.0903), (50.9649, -118.0883), (50.9636, -118.0881), (50.9620, -118.0892),
+                    (50.9604, -118.0891), (50.9584, -118.0880), (50.9565, -118.0863), (50.9546, -118.0845), (50.9515, -118.0829), (50.9473, -118.0814)],       # where the ground ends: the resort's map shows no hill behind Big Woody, and nothing higher than Mt. Mackenzie
+        "behind": (.4, [(51.0005, -118.1038), (50.9954, -118.1068), (50.9928, -118.1083), (50.9906, -118.1053), (50.9893, -118.0989), (50.9882, -118.0951), (50.9859, -118.0924),
+                    (50.9844, -118.0914), (50.9832, -118.0917), (50.9812, -118.0931), (50.9795, -118.0942), (50.9776, -118.0956), (50.9763, -118.0961), (50.9746, -118.0986),
+                    (50.9731, -118.1002), (50.9716, -118.1010), (50.9701, -118.1024), (50.9687, -118.1036), (50.9679, -118.1023), (50.9660, -118.1004), (50.9645, -118.0990),
+                    (50.9646, -118.0962), (50.9651, -118.0918), (50.9653, -118.0890), (50.9651, -118.0878), (50.9637, -118.0876), (50.9610, -118.0864), (50.9592, -118.0841),
+                    (50.9573, -118.0799), (50.9565, -118.0756), (50.9552, -118.0708), (50.9538, -118.0693), (50.9503, -118.0673)]),       # the true ridge, behind Ripper's runs and along the top of North Bowl: the hill across the valley is hazy, so the ridge stands out
+        # the far side, which the resort's map also draws on its own, seen from the north
+        "inset": {"name": "north-bowl", "title": "North Bowl", "at": (40, 1270), "across": 1000, "low": True, "beam": False, "detail": 2.25, "bearing": 172, "view": (.32, 1.05),
+                  "margin": 130, "foreground": 500, "backdrop": 500, "room": (120, 45), "layout": False, "fast_lifts": set(),
+                  "only": {"Greely Bowl", "Gracias Ridge", "Powder Assault", "Discipline", "Mania", "Drop In", "Sweet Spot", "3 Bears", "Unlimited Assets",
+                           "Meet the Neighbours", "Brake Check", "Parachute", "Monkey Bars", "added Beauty Glades", 1317062106, 392716049},
+                  "both": {"Big Woody", "Downtowner", "Sally Alley", "Chopper", "Coursier Way"}, "within": (50.9620, -118.1065, 50.9785, -118.0885), "deep": 60,
+                  "also": {"Greely Bowl", "Gracias Ridge", "Powder Assault", "3 Bears", "Monkey Bars", "added Beauty Glades", 392716049}},       # not those right behind Vertigo Ridge
+    },
+    "nubsnob": {
+        "name": "Nub's Nob",
+        "place": "Harbor Springs, Michigan",
+        "bbox": (45.455, -84.918, 45.485, -84.880),
+        "bearing": 126,                                      # the saved camera was set by hand, not searched: from the resort's own angle, 92, the Red Lift looks flat
+        "taller": (1.6, 280),                                # a low hill: at its true height, The Ridge seemed to climb
+        # checked against the resort's two maps, of the front and of the south side with Pintail Peak
+        "rename": {"Foo-foo Land": "Foo-Foo Land", "Goosebumps": "Goose Bumps", "Jane O. Trail": "One Moore", "Outback Jack Glades": "Outback Jack Glade",
+                   "Powerline Glades": "Powerline Glade",
+                   "Both views": ("Pleasant View", "Panda Land")},      # one clearing, which the resort's map gives both names: counts as either
+        "ways": {778607652: "JB Arena", 778607651: "JB Arena Rope Tow"},
+        "split": {778607678: (45.46610, -84.90401, "Both views")},          # at the Orange Lift
+        "levels": {"Goose Bumps": "hard"},
+        "skip_ways": set(),
+        "glades": set(),
+        "trees": (7.6, 1.2), "evergreens": (.24, .3), "forest": (1, .9), "bare": (.95, 1.4), "front": 9,
+        "paints": {                                                        # measured from the resort's painted map: tan and olive-gray hardwoods, soft green evergreens
+            "pine": ((82, 107, 83), (118, 139, 117), (58, 80, 62)), "snowy": ((118, 139, 117), (163, 183, 161), (82, 107, 83)),
+            "tan": ((161, 156, 138), (190, 188, 172), (124, 121, 104)), "umber": ((142, 135, 119), (178, 172, 155), (108, 100, 86)),
+            "slate": ((146, 151, 130), (188, 192, 171), (105, 112, 92)), "rime": ((188, 192, 175), (217, 222, 212), (150, 156, 140))},
+        "clumps": [                                                        # the islands of trees on the front, traced from the tree heights
+            [(45.46962, -84.90099), (45.47011, -84.90067), (45.47048, -84.90062), (45.47071, -84.90051), (45.47101, -84.90073), (45.47122, -84.90147), (45.47127, -84.90190), (45.47137, -84.90179), (45.47132, -84.90115), (45.47104, -84.90041), (45.47078, -84.90017), (45.47041, -84.90035), (45.47011, -84.90051), (45.46974, -84.90078)],     # Birch Run and Smooth Sailing
+            [(45.47095, -84.90265), (45.47097, -84.90233), (45.47048, -84.90201), (45.47011, -84.90181), (45.46996, -84.90185), (45.47003, -84.90211), (45.47048, -84.90254)],     # Smooth Sailing and Valley
+            [(45.46982, -84.90331), (45.46985, -84.90307), (45.46944, -84.90275), (45.46921, -84.90275), (45.46921, -84.90297), (45.46959, -84.90329)],     # the Green Lift
+            [(45.46959, -84.90238), (45.46966, -84.90217), (45.46929, -84.90201), (45.46884, -84.90179), (45.46861, -84.90185), (45.46869, -84.90206), (45.46914, -84.90227)],     # Smokey and Valley
+            [(45.46884, -84.90297), (45.46887, -84.90281), (45.46854, -84.90259), (45.46843, -84.90270), (45.46854, -84.90291)],     # Scarface
+            [(45.46801, -84.90099), (45.46850, -84.90067), (45.46846, -84.90051), (45.46786, -84.90067), (45.46779, -84.90094)],     # the top of the Red Lift
+            [(45.46779, -84.90211), (45.46764, -84.90169), (45.46727, -84.90142), (45.46700, -84.90142), (45.46712, -84.90158), (45.46749, -84.90185)],     # Cat Track
+        ],
+        "parking": [[(45.47300, -84.90560), (45.47183, -84.90570), (45.47180, -84.90430), (45.47247, -84.90420), (45.47240, -84.90310), (45.47272, -84.90305), (45.47283, -84.90410), (45.47305, -84.90525)]],      # around the aisles in OSM
+        "skip_roads": {1311861429, 1311861430, 1311861432, 1311867493, 1311867496, 1311867497, 1351020862, 1351020863, 1351020864, 354082290, 354082291},      # snowcat tracks, and the walk by the lodge
+        "village": True, "true_lifts": True, "widths": True, "heights": 2, "camera": True, "margin": 500, "foreground": 1900, "backdrop": 700,
+        "fast_lifts": set(),
+    },
 }

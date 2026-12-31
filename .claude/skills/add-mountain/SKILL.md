@@ -93,10 +93,10 @@ can't be reconciled, or the picture is unreadable, leave it and tell the user ra
 
 Do this for every new mountain. The picture is a true view of the ground from one spot, with only a hint of perspective, so slopes keep their
 real shape. `tools/camera.py` searches for that spot: where the camera stands, which way it's turned, and its lens, seven numbers in all. It weighs how much
-of the trails is in sight, how far apart they are, and how close landmarks are to where the resort's map has them, since players know the
+of the trails is in sight, how far apart they are, whether lifts that really climb look like it, and, as a nudge, how close landmarks are to where the resort's map has them, since players know the
 mountain from that map. Only positions are taken from the map, never artwork. Finish step 2 first: a trail with the wrong name gives wrong landmarks.
 
-Without a resort map, or when the resort has no single picture (separate photos of each face, as at Silverton), skip 1 and 2: the search then goes by the trails alone.
+Landmarks are optional. If the user wants the map only for names, or as inspiration, use `resort=0`. Without a resort map, or when the resort has no single picture (separate photos of each face, as at Silverton), skip 1 and 2: the search then goes by the trails alone.
 
 1. `maptool landmarks <id> <points.txt>` lists lift ends, the outermost points and trail junctions with their
    coordinates.
@@ -111,9 +111,10 @@ Without a resort map, or when the resort has no single picture (separate photos 
 4. `python tools/camera.py <id> <out.png> --save` takes about a minute. It searches from four directions, prints the best views that really differ with
    how each part of the score came out, draws them, and saves the first (`--save 2` for the second). Look at the drawing, and check:
    - *seen* should be 1, or nearly. Below .95, some run is behind a ridge.
-   - *off* is how far landmarks are from the resort's map, as a share of its width. .03 is close; above .08, look for misread landmarks first.
+   - *lifts* is how much the lifts seem to climb: 1 is all of them. Flat transfer lifts, tiny beginner lifts and lifts up the far side don't count. Well below .8, look for one that seems flat.
+   - *off* is how far landmarks are from the resort's map, as a share of its width. .03 is close; above .08, look for misread landmarks first. If they're right, a larger number only means the view differs from the resort's, which is fine when it looks better.
    - *clear space*: change `size` in the layout file, and search again, until there are about 130 px over the ridge and under the trails.
-   - Not happy with the view? Say what counts more: `seen=8 resort=1` on the command line tries it, and `"camera": {"seen": 8, "resort": 1}` in the entry keeps it.
+   - Not happy with the view? Say what counts more: `seen=8 resort=2.5` on the command line tries it, and `"camera": {"seen": 8, "resort": 2.5}` in the entry keeps it.
      `Search.TASTE` in `camera.py` lists every part, with the limits on perspective and slope. Keep perspective slight: the user wants a view that's nearly flat.
 5. Build, and compare with `maptool compare <id> <image> <out.png>`: the trails should be arranged alike, with clear space on every side.
 
@@ -257,6 +258,8 @@ Mountains already in the game without buildings stay that way unless the user as
    Never print the key or commit it. With 5 photos the mountain joins **Ski-o-Guessr**, and with 5 whose labels can't name the place
    it joins **Mystery mountain**; both happen by themselves. With fewer it stays out of them, which is normal: most small mountains
    have none. See "Street View photos" in `references/settings.md` for how to check them.
+   For **Head to head**, add the mountain's published skiable acres, with the source, to `ACRES` in `tools/stats.py` and run it.
+   Use `None` when sources disagree by much. Its other figures come from the maps and heights.
 4. If you changed the builder itself, and not only `mountains.py`, run `maptool against HEAD`. It builds each mountain with the
    committed builder and with yours, from the same downloads, and confirms the pictures and trails are identical, which matters
    because they're already checked. `maptool regress <id>` compares with the maps in the game instead, so it also reports a
@@ -276,4 +279,4 @@ Mountains already in the game without buildings stay that way unless the user as
 Say how many trails there are, what you corrected, which positions are estimates, which trails you picked as famous, and
 what you couldn't settle. Say how many photos it has and which photo games it's in. Say which steps you skipped, and why.
 Don't commit unless asked; when you do, include `tools/mountains.py`, both map files (and an inset's picture), `heights/<id>.js`, its files in `tools/layouts`,
-`tools/widths` and `tools/views`, `famous.js`, `lifts.js`, `coverage.js` and `index.html`.
+`tools/widths` and `tools/views`, `famous.js`, `lifts.js`, `coverage.js`, `stats.js`, `tools/stats.py` and `index.html`.

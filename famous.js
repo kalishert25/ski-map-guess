@@ -287,4 +287,24 @@ window.FAMOUS_TRAILS = {
     'Dashney Mile': 'The terrain park here opened on December 26, 2005, in time for the holiday week.', // alpinezone.com, New terrain parks at Burke Mountain a major hit
     'The Gap': 'In the winter of 2005–06, this was a terrain park for experts.', // alpinezone.com, New terrain parks at Burke Mountain a major hit
   },
+  revelstoke: {
+    'Last Spike': 'It’s named after the spike that finished Canada’s first railway across the country in 1885, hammered in just west of here. The resort says this is its longest run, at 15.2 kilometres.', // name: the resort's 2025 brand book; spike: revelstokerailwaymuseum.org; length: revelstokemountainresort.com, Mountain Stats
+    'Kill the Banker': 'The story goes that the resort’s first investor was led down it in 2007, just before opening, and asked if they were trying to kill him. There’s now a running race up it, called the Bank Heist.', // huffpost.com, Revelstoke Promises a Jolt, 2015; revelstokereview.com, Sept 2017
+    'Pitch Black': 'Aksel Lund Svindal, an Olympic champion ski racer from Norway, skied it on a visit and said it could be a World Cup-class downhill course.', // huffpost.com, 2015
+    'Hickory Run': 'Skiers here used this name long before the resort. In 1947, a beginner slope on Mount Revelstoke, on the other side of town, was called Hickory Run too.', // seerevelstoke.com, The History of Skiing in Revelstoke
+    'Pyromania': 'Four runs side by side have names from 1980s heavy metal. Pyromania and Hysteria are both albums by Def Leppard.', // travel.destinationcanada.com, The soul of skiing, defined: Revelstoke
+    'Metal Health': 'It shares its name with a 1983 album by Quiet Riot. Stay Hungry, next to it, is also a Twisted Sister album.', // travel.destinationcanada.com, as above, for the heavy-metal names
+  },
+  nubsnob: {
+    'Sno Pro': 'It was called Northwest Passage until 1987, when bulldozers reshaped it. The new name honors Jim Dilworth.', // nubsnob.com/history
+    'Dories Bowl': 'Dorie Sarns took over running the ski area in 1958. Two years later, this bowl got a Poma, a lift that pulls you up on a little disk.', // nubsnob.com/history
+    'Smokey': 'This is one of the oldest runs here. It was added in 1959 as Old Smokey, along with Scarface, Chute and Valley.', // nubsnob.com/history
+    'S.C. Glade': 'S.C. is short for Southern Comfort. When it opened in 1995, the resort called it the first run through the trees in Michigan.', // nubsnob.com/history
+    'Powerline Glade': 'When it opened in 2000, it was the first double black diamond at Nub’s Nob.', // nubsnob.com/history
+    'Foo-Foo Land': 'Kids had secret runs in the woods here. In 1999 they let the trail crew open them to everyone, as Foo Land and Foo-Foo Land.', // nubsnob.com/history
+    'The Big 4-0': 'It was cut in 1998, for the ski area’s 40th birthday.', // nubsnob.com/history
+    'Big Time': 'This beginner area opened in 1992. The resort says it was the first in the country that was free to ski.', // nubsnob.com/history
+    'Valley': 'A chairlift called the Blue Lift was taken down after the 2020 season. The crew then moved a lot of earth to reshape this run.', // nubsnob.com/history
+    'Birch Run': 'It has a race course, with lights for racing at night, timing clocks and a hut at the start to keep racers warm.', // nubsnob.com/history, 2022
+  },
 };
