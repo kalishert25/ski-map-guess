@@ -24,6 +24,7 @@ window.MOUNTAIN_STATS = {
   "smuggs": {"acres": 311, "top": 3649, "foot": 1134, "long": ["Meadowlark", 6355]},
   "snowbird": {"acres": 2500, "top": 10949, "foot": 7762, "long": ["Lupine Loop", 8478]},
   "snowridge": {"top": 1766, "foot": 1302, "long": ["Von Allmen", 2680]},
+  "solitude": {"acres": 1200, "top": 10467, "foot": 7996, "long": ["Dynamite", 9242]},
   "steamboat": {"acres": 3741, "top": 10573, "foot": 6905, "long": ["Why Not", 14323]},
   "stowe": {"acres": 485, "top": 3648, "foot": 1267, "long": ["Toll Road", 11402]},
   "sugarloaf": {"acres": 1360, "top": 4213, "foot": 1383, "long": ["Golden Road", 14867]},

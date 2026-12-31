@@ -6,6 +6,7 @@ window.COVERAGE = {
   "okemo": 74,
   "stowe": 64,
   "burke": 55,
+  "solitude": 53,
   "bachelor": 49,
   "snowbird": 43,
   "revelstoke": 41,

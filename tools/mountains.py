@@ -1563,4 +1563,46 @@ MOUNTAINS = {
         "village": True, "true_lifts": True, "widths": True, "heights": 2, "camera": True, "margin": 500, "foreground": 1900, "backdrop": 700,
         "fast_lifts": set(),
     },
+    "solitude": {
+        "name": "Solitude Mountain Resort",
+        "place": "Solitude, Utah",
+        "bbox": (40.590, -111.625, 40.632, -111.575),
+        "bearing": 195,
+        # checked against the resort's 2026-27 map
+        "rename": {
+            "Altabird": "Alta Bird", "Boundry Chutes": "Boundary Chutes", "Challanger": "Challenger", "Headwall Forrest": "Headwall Forest", "Home Run": "Homerun",
+            "Honeycomb Canyon Trail": "Honeycomb Return Trail", "Memorial chutes": "Memorial Chutes", "Prince Of Wales": "Prince of Wales", "Scree slope": "Scree Slope",
+            "Serenity/F.I.S.": "Serenity", "Solbright": "SolBright", "Wood Lawn": "Woodlawn", "Powderhorn 2": "Powderhorn II",
+        },
+        "mixed": {"Tude-Dudes", "Inspiration", "Rumble", "Grumble", "Stumble", "Serenity"},
+        # only a label on the resort's map: an estimate, down the fall line of Evergreen Peak's northwest face
+        "add": [("Evergreen Chutes", "expert", [(40.6017, -111.5973), (40.6022, -111.5981), (40.6027, -111.5988), (40.6032, -111.5994), (40.6035, -111.5998)])],
+        "levels": {"Black Bess Chutes": "expert", "Honeycomb Chutes": "expert"},
+        "runs": {"Gary's Glade"},
+        "skip_ways": {                                # Brighton and Alta, which both touch Solitude, and outlines of chutes that OSM also has as lines
+            10125436, 44478908, 137706709, 137706711, 137706712, 137706713, 137706718, 159534650, 422522331, 422522332, 422522333,
+            422522334, 422522337, 422522339, 422522340, 422663201, 422663203, 422664875, 422672271, 422672279, 422672285,
+            422672290, 422672291, 422675138, 422675139, 422675140, 422675142, 422675144, 422675145, 422675147, 422675149,
+            422675153, 422675154, 422678579, 422678580, 422678582, 422678584, 422679154, 422679156, 422679158, 422679160,
+            911054093, 911054094, 911054095, 911054097, 976859155, 1047704530, 1047704531, 1047704550, 1125771402, 1125771403,
+            1304551685, 1304551686, 1304551701, 1304551702, 1304965831, 1304965834, 1304965837, 1305299819, 1305299850,
+            1305308266, 1305308268, 1305308275, 1305308276, 1305308277, 1305308278, 1305308310, 1305308311, 1305318972,
+            1305318973, 1305318974, 1305318976, 1305318977, 1305318994, 1305318995, 1305318996, 1305323423, 1305362514, 1362476844,
+        },
+        "fast_lifts": {"Eagle Express", "Summit Express", "Apex Express", "Moonbeam Express"},
+        "trees": (8.5, 1.15), "evergreens": (.62, 1), "forest": (1, 1), "bare": (.3, .95), "front": 8,
+        "paints": {                                                        # measured from the resort's painted map: dark green evergreens, bluer above, and golden aspens low down
+            "pine": ((62, 102, 98), (122, 158, 138), (28, 56, 58)), "snowy": ((74, 116, 134), (142, 180, 194), (36, 68, 86)),
+            "tan": ((172, 166, 120), (214, 206, 160), (112, 116, 92)), "umber": ((146, 144, 110), (190, 186, 148), (92, 100, 86)),
+            "slate": ((106, 140, 146), (160, 190, 196), (60, 92, 104)), "rime": ((126, 166, 192), (190, 214, 230), (72, 108, 136)),
+        },
+        "stone": ((42, 54, 72), (150, 176, 196)),
+        "relief": True, "widths": True, "heights": 2, "true_lifts": True, "village": (40.6145, -111.6045, 40.630, -111.585),
+        "skip_roads": {684299601, 1088874111},          # the work road to the Roundhouse: only loose bits of it would show
+        "parking": [[(40.62339, -111.59641), (40.62335, -111.5965), (40.62362, -111.59766), (40.62383, -111.59823), (40.62468, -111.60029), (40.62497, -111.6001),
+                     (40.62416, -111.598), (40.62396, -111.59748)]],                   # the Moonbeam lot, around the lanes OSM has inside it
+        "stops": {"Evening Star", "Scree Slope", "Evergreen Chutes"},                  # you climb or traverse to their tops
+        "camera": True, "margin": 700, "foreground": 1900, "backdrop": 700, "crest": 150,
+        "glades": {"Headwall Forest", "Black Forest", "Dead Tree", "Queen Bess"},
+    },
 }

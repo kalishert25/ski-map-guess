@@ -30,6 +30,7 @@ ACRES = {   # from each mountain's Wikipedia page, December 2026, unless a sourc
     "targhee": 2602,        # grandtarghee.com
     "whiteface": 299,
     "nubsnob": 248,         # nubsnob.com
+    "solitude": 1200,       # the resort's 2026-27 trail map
     "revelstoke": 3121,     # revelstokemountainresort.com
 }
 

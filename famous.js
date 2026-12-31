@@ -307,4 +307,14 @@ window.FAMOUS_TRAILS = {
     'Valley': 'A chairlift called the Blue Lift was taken down after the 2020 season. The crew then moved a lot of earth to reshape this run.', // nubsnob.com/history
     'Birch Run': 'It has a race course, with lights for racing at night, timing clocks and a hut at the start to keep racers warm.', // nubsnob.com/history, 2022
   },
+  solitude: {
+    'Barrett\'s Glade': 'Robert Barrett made a fortune mining uranium in Moab, Utah. He used it to build this ski resort, which opened in 1957.', // ksl.com, The stories behind some of Utah's most unusual ski trail names; skiutah.com, Ski Utah Resort Histories: Solitude
+    'Navarone': 'The resort used to keep a gun near here for setting off avalanches. So it named the run after a war story, The Guns of Navarone.', // sltrib.com, A coup, a band and a burger
+    'Summit Access West': 'The resort built it when the Summit Express was new, to get people from the top of the Apex Express to the bottom of that lift.', // ksl.com, Dine inside a yurt, enjoy new ski run, Jan 2016, which describes it without its name
+    'Prince of Wales': 'It’s not about the royal family. The Prince of Wales was one of the silver mines that dotted this canyon by 1875.', // ksl.com, as above; lifestyleprops.com/solitude-history
+    'Voltaire': 'It’s said to be named for a mine in the canyon, not for the French writer.', // ksl.com, as above: the only source
+    'Olympia': 'It has nothing to do with the Olympics. It’s said to be named for a mine in the canyon.', // ksl.com, as above: the only source
+    'Evening Star': 'The first mine in this area had the same name. A man named Silas Bryan found it in 1863.', // lifestyleprops.com/solitude-history, which doesn't mention the run
+    'Woodlawn': 'It shares its name with a silver mine that was here by 1875, when there were hundreds of mines nearby.', // lifestyleprops.com/solitude-history, which doesn't mention the run
+  },
 };

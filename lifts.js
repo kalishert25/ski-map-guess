@@ -321,4 +321,14 @@ window.LIFTS = {
     'Gray Lift': ['Triple', 2008, null, 1542, 279, null, 'It looks like a Riblet, but it was built after that company had closed.'], // liftblog.com/gray-nubs-nob-mi
     'JB Arena Rope Tow': ['Rope tow', null, null, 722, null, null, 'The race arena took the place of a Super Pipe, a giant halfpipe made of snow. The pipe was retired in 2010.'], // nubsnob.com/history
   },
+  solitude: { // years, makers and lengths: skiresort.com and lift-world.info, where they agree; climbs: worked out from USGS ground heights
+    'Eagle Express': ['High-speed six-pack', 2023, 'Doppelmayr', 4734, 1326, null, 'The lift it replaced opened in 1989 and was the first high-speed chairlift in Utah. The resort auctioned the old chairs and put about $150,000 into a fund for its workers.'], // skiutah.com, Solitude Mountain Completes Two Major Projects
+    'Summit Express': ['High-speed quad', 2015, 'Doppelmayr', 5098, 1333, null, 'The first Summit lift, a double from 1982, was what opened Honeycomb Canyon to people riding a lift.'], // skiutah.com, Ski Utah Resort Histories: Solitude; lifestyleprops.com/solitude-history; lift-world.info
+    'Apex Express': ['High-speed quad', 2008, 'Doppelmayr', null, 842, null, 'When the Summit Express was new, the resort built a run from the top of this lift to the bottom of that one, so you can go from one to the other.'], // ksl.com, Dine inside a yurt, enjoy new ski run
+    'Moonbeam Express': ['High-speed quad', 2008, 'Doppelmayr', null, 654, null, 'It took the place of a regular quad that ran for only four years. The resort put 29 of the old chairs up for auction in 2024.'], // liftblog.com, Sept 2024
+    'Powderhorn II': ['Quad', 2009, 'Doppelmayr', null, 1112, null, 'In 2023 the resort named the three lifts it wants to replace next. This was one of them, with Link and Sunrise.'], // liftblog.com, June 2023; year: skiresort.com and lift-world.info
+    'Honeycomb Return': ['Quad', 2002, 'Doppelmayr', 1299, 646, null, 'It carries you back out of Honeycomb Canyon. It opened only after a long study of what it would do to the environment.'], // lifestyleprops.com/solitude-history
+    'Sunrise': ['Triple', 1977, 'Thiokol', null, 809, null, 'In 2018 the plan was to replace it with a high-speed quad the next summer. That didn’t happen, and it’s the oldest chairlift here.'], // liftblog.com, June 2018; year and maker: skiresort.com
+    'Link': ['Double', 1988, 'CTEC', 1247, 146, null, 'It links the Moonbeam base with the slopes above the village. The company that planned it says it was also meant to give beginners a place of their own.'], // liftblog.com/link-solitude-ut, a comment by the planner
+  },
 };
