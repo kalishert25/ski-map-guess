@@ -21,7 +21,7 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import widths
-from art import (BARE, CARS, GREEN, PAINTED, ROADS, ROAD_LIKE, STROKES, TERMINAL, WALLS, draw_building, draw_chair, draw_gondola_car, draw_portal, draw_station, draw_terminal, draw_tower, draw_tram_cabin,
+from art import (BARE, CARS, GREEN, PAINTED, ROADS, ROADSIDE, ROAD_LIKE, STROKES, TERMINAL, WALLS, draw_building, draw_chair, draw_gondola_car, draw_portal, draw_station, draw_terminal, draw_tower, draw_tram_cabin,
                  draw_tram_tower, overlap, terminal_place, tree_sprites)
 from bend import fit_bend, level_ridge, nudge, widen
 from camera import Camera
@@ -34,6 +34,7 @@ from terrain import bands, blur, patches, sculpt, steepness
 FORWARD, LIFT = 0.56, 1.10     # oblique view: squash of ground depth, height exaggeration
 WIDTH, MARGIN = 2800, 330
 MS = 1 / 3.0                   # tree masks: pixels to a metre
+LARGER = 1.1                   # how much larger than life buildings are drawn, to be seen
 VERGE = 3                      # pixels beside a road where no tree stands; the tops of those beyond may lean over it
 BEHIND = 35                    # metres of ground shown past the crest
 HAZE = 148, 184, 216           # the air in front of what lies past a ridge, with `behind`
@@ -515,11 +516,14 @@ class Build:
     def village(self):
         self.dice = random.Random(11)
         self.count, self.known = 0, []
+        self.narrowed = {}                       # what kind of road a street was, before it was drawn narrower
+        self.houses = []                         # what `add_building` was given, and where it is in `props`
         self.drawn, self.moving = [], []         # outlines of the buildings drawn, and the lodges to move clear of a terminal
         self.find_terminals()
         self.read_scene()
         self.stand_lifts()
         self.shift_lodges()
+        self.make_room()
         self.props.sort(key=lambda p: -p[0])
         print(f"village: {self.count + len(self.moving)} buildings, named ones:", ", ".join(self.known) or "none")
 
@@ -537,19 +541,20 @@ class Build:
             if area: draw.polygon(p, fill=255)
             draw.line(p, fill=255, width=max(1, int(wide * MS)))
 
-    def footprint(self, r, f):   # stands level, at the height of its middle; drawn larger than life
-        forward, s = self.forward, self.s
-        x, y = map(float, self.plain(r.mean(), f.mean()))
+    def footprint(self, r, f, mid=None):   # stands level, at the height of its middle, or of its group's; drawn larger than life
+        forward, s = self.forward, self.s; a, c = mid if mid is not None else (r.mean(), f.mean())
+        x, y = map(float, self.plain(a, c))
         if self.layout:                           # moved and turned by the bend, but stretched only partly
             at = np.c_[self.bent(np.array([x, x + 6, x]), np.array([y, y, y + 6]))]
             turn = np.c_[at[1] - at[0], at[2] - at[0]] / 6 * (1, forward) / [[1], [forward]]             # as if from straight above
             u, size, v = np.linalg.svd(turn)
-            foot = at[0] + np.c_[r - r.mean(), f.mean() - f] @ (u * (size / math.sqrt(size[0] * size[1])) ** .5 @ v).T * (1, forward) * s * 1.25 * math.sqrt(size[0] * size[1]) ** .3
+            foot = at[0] + np.c_[r - a, c - f] @ (u * (size / math.sqrt(size[0] * size[1])) ** .5 @ v).T * (1, forward) * s * LARGER * math.sqrt(size[0] * size[1]) ** .3
             return [tuple(p) for p in foot.tolist()]
-        foot = np.c_[x + (r - r.mean()) * s * 1.25, y - (f - f.mean()) * s * 1.25 * forward]
+        foot = np.c_[x + (r - a) * s * LARGER, y - (f - c) * s * LARGER * forward]
         return [tuple(p) for p in foot.tolist()]
 
-    def add_building(self, r, f, foot, tall, wall, lit):
+    def add_building(self, r, f, foot, tall, wall, lit, group=None):
+        self.houses.append((len(self.props), r, f, foot, tall, wall, lit, group))
         self.stand(f.mean() - np.ptp(f) / 2, max(p[1] for p in foot), lambda im: draw_building(im, foot, tall * self.s, wall, lit, self.forward))
 
     def find_terminals(self):
@@ -610,6 +615,7 @@ class Build:
         for e in scene:
             if e["type"] == "way" and is_road(e.get("tags", {})):
                 for at in {spot_of(p) for p in e["geometry"]}: meets[at] = meets.get(at, 0) + 1
+        groups = self.joined(scene)
         mouths = []                              # where highways go underground, and which way
         for e in scene:
             t = e.get("tags", {})
@@ -648,7 +654,8 @@ class Build:
                 size = abs(np.dot(r[:-1], f[1:]) - np.dot(r[1:], f[:-1])) / 2
                 if size < 60: continue
                 self.clear(r, f, 22, True); wall = self.dice.choice(WALLS)
-                foot, tall = self.footprint(r[:-1], f[:-1]), 11 if size < 350 else 15 if size < 1200 else 20
+                group, mid = groups.get(e.get("id"), (None, None))
+                foot, tall = self.footprint(r[:-1], f[:-1], mid), 11 if size < 350 else 15 if size < 1200 else 20
                 taken, under = self.on_terminal(foot, tall * s)
                 lodge = size > 1000 or (size > 350 and not under) or ("name" in t and "terminal" not in t["name"].lower())
                 if size > 2500:                  # too big to move; a terminal inside it isn't seen
@@ -660,7 +667,7 @@ class Build:
                 self.count += 1
                 if "name" in t: self.known.append(t["name"])
                 self.drawn.append(self.raised(foot, tall * s * 1.75))
-                self.add_building(r[:-1], f[:-1], foot, tall, wall, size > 350)
+                self.add_building(r[:-1], f[:-1], foot, tall, wall, size > 350, group)
             elif t.get("amenity") == "parking":
                 flat.append(("parking", r, f)); self.clear(r, f, 12, True)
             elif t.get("natural") == "water":
@@ -753,6 +760,101 @@ class Build:
                 for pts in self.raised(foot, tall * s * 1.75): d.polygon(pts, fill=1)
                 self.add_building(r, f, foot, tall, wall, lit); break
             else: print(f"left out {name}: no clear spot near its terminal")
+
+    def make_room(self):
+        """Roads and buildings are both drawn larger than life, so on a tight street they meet. Such a building goes back towards its real
+        size, and a few pixels away from the road and its neighbors. Joined buildings stay together. A street that's still too tight is
+        drawn as narrow as a lane."""
+        s, big, size = self.s, self.detail, (self.wide, self.HEIGHT); ROOM = 3 * big              # pixels of snow between a road and a wall
+        lines = [[tuple(map(float, p)) for p in np.c_[tuple(self.screen(*finer(r, f, 4)))]] if k in ROADS else None for k, r, f in self.flat]
+        if not self.houses: return
+        def draw_roads(some):
+            im = Image.new("L", size); d = ImageDraw.Draw(im)
+            for n in some:
+                if lines[n]: d.line(lines[n], fill=1, width=max(1, round(ROADS[self.flat[n][0]] * s + 2 * ROOM)), joint="curve")
+            return np.asarray(im) > 0
+        def mask(shapes, grow=0):                # those pixels of the picture, as rows and columns
+            every = [p for pts in shapes for p in pts]; x0, y0 = (int(min(p[i] for p in every)) - 3 for i in (0, 1))
+            im = Image.new("L", tuple(int(max(p[i] for p in every)) + 4 - o for i, o in enumerate((x0, y0)))); d = ImageDraw.Draw(im)
+            for pts in shapes:
+                pts = [(x - x0, y - y0) for x, y in pts]; d.polygon(pts, fill=1)
+                if grow: d.line(pts + pts[:1], fill=1, width=1 + 2 * grow)
+            y, x = np.nonzero(np.asarray(im)); return y + y0, x + x0
+        def inside(at):
+            y, x = at; ok = (x >= 0) & (y >= 0) & (x < size[0]) & (y < size[1]); return y[ok], x[ok]
+        count = lambda where, at, dx=0, dy=0: int(where[inside((at[0] + dy, at[1] + dx))].sum())
+        runs = Image.new("L", size); d = ImageDraw.Draw(runs)            # a building that moves mustn't hide more of these
+        for t in self.trails.values():
+            for _, la, lo in t["parts"]:
+                if not t["glade"]: d.line([*zip(*(map(float, a) for a in self.place(*finer(*self.ground(la, lo), 15))))], fill=1, width=round(8 * big))
+        runs, taken = np.asarray(runs) > 0, np.zeros(size[::-1], "u1")       # and how many buildings stand on each pixel
+        units = {}
+        for n, h in enumerate(self.houses): units.setdefault(("group", h[7]) if h[7] is not None else n, []).append(n)
+        units = sorted(units.values(), key=lambda u: -sum(np.ptp(self.houses[n][1]) * np.ptp(self.houses[n][2]) for n in u))      # big ones first
+        first = [[self.houses[n][3] for n in u] for u in units]; feet = [list(shapes) for shapes in first]
+        for shapes in feet: taken[inside(mask(shapes))] += 1
+        spots = sorted(((math.hypot(dx, dy), dx, dy) for dx in range(-24, 25) for dy in range(-24, 25) if math.hypot(dx, dy) <= 24), key=lambda z: z[0])
+        spots = [(far, round(dx * big), round(dy * big)) for far, dx, dy in spots]
+        few = 4 * big * big                      # pixels nobody would notice
+        on_lift = lambda u, shapes: any(self.on_terminal(foot, self.houses[n][4] * s)[0] for n, foot in zip(u, shapes))
+        body = lambda u, shapes: mask([p for n, foot in zip(u, shapes) for p in self.raised(foot, self.houses[n][4] * s)])
+        def crowded(n, roads): return count(roads, mask(feet[n])), count(taken, mask(feet[n], 1)) - len(inside(mask(feet[n]))[0])
+        def settle(n, roads, reach):
+            if max(crowded(n, roads)) <= few: return
+            u, now = units[n], first[n]; taken[inside(mask(feet[n]))] -= 1
+            mid = [sum(p[i] for pts in now for p in pts) / sum(map(len, now)) for i in (0, 1)]
+            hides, blocked, best = count(runs, body(u, now)), on_lift(u, now), None
+            for k in np.linspace(1, 1 / LARGER, 4).tolist() if LARGER > 1 else (1,):         # down to its real size
+                shapes = [[tuple(c + (v - c) * k for v, c in zip(p, mid)) for p in pts] for pts in now]; low, near, whole = mask(shapes), mask(shapes, 1), body(u, shapes)
+                for far, dx, dy in spots:
+                    cost = far + (1 - k) * 40
+                    if far > reach or best and cost >= best[0]: break
+                    cost += sum(max(0, c - few) for c in (count(roads, low, dx, dy), count(taken, near, dx, dy))) * .6 / big / big
+                    if best and cost >= best[0] or (dx or dy) and count(runs, whole, dx, dy) > hides: continue
+                    there = [[(x + dx, y + dy) for x, y in pts] for pts in shapes]
+                    if blocked or not on_lift(u, there): best = cost, there
+            if best: feet[n] = best[1]
+            taken[inside(mask(feet[n]))] += 1
+        roads, narrow = draw_roads(range(len(lines))), 0
+        for n in range(len(units)): settle(n, roads, 14)
+        tight = [mask(feet[n]) for n in range(len(units)) if crowded(n, roads)[0] > few]
+        for i, (k, r, f) in enumerate(self.flat):
+            if tight and k in ("tertiary", "lane", "residential"):
+                mine = draw_roads([i])
+                if any(count(mine, at) > few for at in tight): self.flat[i] = ("service", r, f); self.narrowed[id(r)] = k; narrow += 1
+        roads = draw_roads(range(len(lines)))
+        for reach in (14, 24):                   # again, as their neighbors may have moved
+            for n in range(len(units)): settle(n, roads, reach)
+        moved = 0
+        for u, old, new in zip(units, first, feet):
+            if old == new: continue
+            for n, foot in zip(u, new):
+                i, r, f, _, tall, wall, lit, group = self.houses[n]; props, houses = self.props, self.houses; self.props, self.houses = [], []
+                self.add_building(r, f, foot, tall, wall, lit); props[i], self.props, self.houses = self.props[0], props, houses
+                self.houses[n] = i, r, f, foot, tall, wall, lit, group; moved += 1
+        still = [(max(c), np.mean([p for pts in feet[n] for p in pts], 0)) for n in range(len(units)) if max(c := crowded(n, roads)) > 6 * few and (np.mean([p for pts in feet[n] for p in pts], 0) < size).all()]
+        if moved: print(f"made room around {moved} buildings" + (f", with {narrow} streets drawn narrower" if narrow else "")
+                        + ("; still tight at " + "; ".join("{:.0f}, {:.0f}".format(*at) for _, at in still) if still else ""))
+
+    def joined(self, scene):   # buildings that share a wall: which group each is in, by its id in OSM, and the middle of that group
+        shapes = {}
+        for e in scene:
+            if e["type"] == "way" and "building" in e.get("tags", {}):
+                r, f = self.ground(*np.array([(p["lat"], p["lon"]) for p in e["geometry"]]).T)
+                if abs(np.dot(r[:-1], f[1:]) - np.dot(r[1:], f[:-1])) / 2 >= 60: shapes[e["id"]] = np.c_[r, f]
+        ids, group = list(shapes), {i: i for i in shapes}
+        low, high = (np.array([do(shapes[i], 0) for i in ids]) if ids else np.zeros((0, 2)) for do in (np.min, np.max))
+        def gap(a, b):                           # from the corners of one to the walls of the other
+            p, d = b[:-1], np.diff(b, axis=0); t = np.clip(((a[:, None] - p) * d).sum(2) / np.maximum((d * d).sum(1), 1e-9), 0, 1)
+            return np.hypot(*np.moveaxis(a[:, None] - p - t[..., None] * d, 2, 0)).min()
+        for n, i in enumerate(ids):
+            for m in np.flatnonzero((low[n] - 1 < high).all(1) & (high[n] + 1 > low).all(1)):
+                j = ids[m]
+                if m > n and group[i] != group[j] and min(gap(shapes[i], shapes[j]), gap(shapes[j], shapes[i])) < .6:
+                    old, new = group[j], group[i]; group = {k: new if g == old else g for k, g in group.items()}
+        whole = {}
+        for i, g in group.items(): whole.setdefault(g, []).append(shapes[i][:-1])
+        return {i: (g, np.concatenate(whole[g]).mean(0)) for i, g in group.items() if len(whole[g]) > 1}
 
     # --- painting
 
@@ -958,7 +1060,9 @@ class Build:
             ok = ~(seen[i, j] < f - 60)
             if ok.all(): return whole
             return [(r[k], f[k]) for k in np.split(np.arange(len(r)), np.flatnonzero(np.diff(ok.astype(int))) + 1) if ok[k[0]] and len(k) > 1]
-        order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "tertiary": 4, "secondary": 5, "motorway": 6}
+        order = {"water": 0, "parking": 1, "service": 2, "residential": 3, "lane": 3.5, "tertiary": 4, "secondary": 5, "motorway": 6}
+        was = lambda k, r: self.narrowed.get(id(r), k)            # a street drawn narrower keeps its trees where they were
+        roadside = [(was(k, r), trace(*piece)) for k, r, f in flat if k in ROADS for piece in in_sight(r, f)]
         flat.sort(key=lambda z: order[z[0]])
         for kind, r, f in flat:
             p = trace(r, f)
@@ -977,7 +1081,7 @@ class Build:
                 wide = max(2, round(ROADS[k] * s * 2)) + grow; d.line(p, fill=c, width=wide, joint="curve")
                 for x, y in p: d.ellipse((x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2), fill=c)     # no cracks at bends or joins
         verge = Image.new("L", large.size); dv = ImageDraw.Draw(verge)
-        for k, p in roads: dv.line(p, fill=255, width=max(2, round(ROADS[k] * s * 2)) + 4 * VERGE, joint="curve")
+        for k, p in roadside: dv.line(p, fill=255, width=max(2, round(ROADSIDE[k] * s * 2)) + 4 * VERGE, joint="curve")
         self.verge = np.asarray(verge)[::2, ::2] > 0
         for k, p in roads:
             if k == "secondary": d.line(p, fill=(214, 200, 140), width=1)

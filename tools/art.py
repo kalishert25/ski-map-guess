@@ -50,8 +50,9 @@ SHADES = (.80, .90, 1.0, 1.08)
 
 
 WALLS = [(118, 82, 58), (134, 98, 70), (104, 78, 64), (126, 66, 52), (112, 110, 104)]    # timber, a red one, stone
-ROADS = {"motorway": 15, "secondary": 17, "tertiary": 13, "residential": 10, "service": 8}                # metres, drawn wide to be seen
-ROAD_LIKE = {"motorway_link": "tertiary", "trunk": "secondary", "primary": "secondary", "unclassified": "tertiary"}     # OSM's other road types, drawn as these
+ROADS = {"motorway": 15, "secondary": 14, "tertiary": 11, "residential": 8, "lane": 8, "service": 7}     # metres, drawn wide to be seen
+ROADSIDE = {"motorway": 15, "secondary": 17, "tertiary": 13, "residential": 10, "lane": 13, "service": 8}      # how wide a strip trees keep off. Changing it moves every tree
+ROAD_LIKE = {"motorway_link": "tertiary", "trunk": "secondary", "primary": "secondary", "unclassified": "lane"}     # OSM's other road types, drawn as these
 CARS = [(178, 52, 44), (52, 84, 132), (60, 64, 70), (226, 228, 230), (120, 126, 132), (70, 104, 88)]
 
 
@@ -146,15 +147,17 @@ def draw_building(im, foot, high, wall, windows, flat):
         foot = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]
         ridge = up([at(u0, (v0 + v1) / 2), at(u1, (v0 + v1) / 2)], high + roof)
     tone = lambda c, k: tuple(int(min(255, x * k)) for x in c) + (255,)
+    turn = 1 if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(foot, foot[1:] + foot[:1])) > 0 else -1
 
     def paint(d, T):
         d.polygon(T([(x - high * .8, y + high * .28) for x, y in foot]), fill=(70, 92, 124, 80))        # shadow
         for p, q in sorted(zip(foot, foot[1:] + foot[:1]), key=lambda e: e[0][1] + e[1][1]):
-            if (p[1] + q[1]) / 2 < cy and oblong: continue                       # faces away
+            if (q[0] - p[0]) * turn >= 0: continue       # faces away
             k = .82 + .34 * max(-1, min(1, ((p[0] + q[0]) / 2 - cx) / (abs(p[0] - q[0]) + abs(p[1] - q[1]) + 1)))
             d.polygon(T([p, q, *up([q, p], high)]), fill=tone(wall, k))
-            n = int(math.dist(p, q) / 2.6) if windows else 0
+            across = abs(p[0] - q[0]); n = int(math.dist(p, q) / 2.6) if windows and across > 2 else 0
             for i in range(n):
+                if min(i + .5, n - i - .5) / n * across < .9: continue            # it would stick out past the corner
                 for row in ([.34, .70] if high > 7 else [.5]):
                     x, y = (p[j] + (q[j] - p[j]) * (i + .5) / n for j in (0, 1))
                     d.rectangle(T([(x - .55, y - high * row - .6), (x + .55, y - high * row + .6)]), fill=(255, 214, 130, 235))
