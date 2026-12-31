@@ -1,7 +1,7 @@
 """Finds the Street View photos for Ski-o-Guessr and lists them in tools/views/<id>.json.
 
     python tools/find_views.py loveland stowe
-    python tools/find_views.py                  every mountain
+    python tools/find_views.py                  every mountain but the drafts
     python tools/find_views.py --coverage okemo only the share of its runs with a photo, for the menus (coverage.js)
 
 Asks Google which photo is nearest to points all along the runs. Build the mountain again afterwards.
@@ -13,7 +13,7 @@ import json, math, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from build_map import Build, finer
-from mountains import MOUNTAINS
+from mountains import FINISHED
 from sources import ROOT, Dem
 
 LOOKUP = "https://maps.googleapis.com/maps/api/streetview/metadata"
@@ -128,6 +128,6 @@ if __name__ == "__main__":
     key = file.read_text("utf-8-sig").strip() if file.exists() else ""
     if not key: sys.exit("Put a Google key for the Street View Static API in lookup-key.txt first.")
     which = sys.argv[1:]; only = "--coverage" in which
-    for mid in [w for w in which if w != "--coverage"] or MOUNTAINS:
+    for mid in [w for w in which if w != "--coverage"] or FINISHED:
         if not only: find(mid, key)
         coverage(mid, key)

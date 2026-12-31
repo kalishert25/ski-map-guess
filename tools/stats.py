@@ -10,6 +10,7 @@
 The game counts trails and lifts, and finds the steepest trail, from the maps themselves."""
 import json, math
 from pathlib import Path
+from mountains import FINISHED
 
 ROOT = Path(__file__).parent.parent
 FEET = 3.28084
@@ -77,7 +78,7 @@ def stats(mid):
 
 
 def save():
-    rows = {f.stem: stats(f.stem) for f in sorted((ROOT / "heights").glob("*.js"))}
+    rows = {f.stem: stats(f.stem) for f in sorted((ROOT / "heights").glob("*.js")) if f.stem in FINISHED}
     js = "// Each mountain's figures for the Head to head game. Written by tools/stats.py, which says what they are.\nwindow.MOUNTAIN_STATS = {\n"
     js += ",\n".join(f'  "{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in rows.items()) + "\n};\n"
     (ROOT / "stats.js").write_text(js, "utf8", newline="\n")

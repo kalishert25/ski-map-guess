@@ -87,7 +87,8 @@ def save(mid, views, drawn):
 
 if __name__ == "__main__":
     import build_map
-    for mid in sys.argv[1:] or build_map.MOUNTAINS:
+    from mountains import FINISHED
+    for mid in sys.argv[1:] or FINISHED:
         text = (ROOT / "maps" / f"{mid}.js").read_text("utf8"); drawn = json.loads(text[text.index("push(") + 5:text.rindex(")")])["trails"]
         views = [build_map.Build(mid)]
         if "inset" in views[0].cfg: views[0].part = "main"; views.append(build_map.Build(mid, "inset"))

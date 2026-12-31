@@ -13,6 +13,7 @@ Each entry in `MOUNTAINS` (`tools/mountains.py`). Coordinates are `(lat, lon)`. 
 | `rename` | `{OSM name: correct name}`, for trails and lifts. `""` keeps it drawn but unnamed. Never use `""` as the OSM name: it matches everything without a name. To name one unnamed lift or trail, use `ways` |
 | `skip_ways` | OSM ids to leave out entirely, trails or lifts |
 | `glades` | Names to treat as glades when neither the name nor OSM says so |
+| `draft` | Optional. `True` for a mountain that isn't in the game yet: checks and tools that go through every mountain skip it, and it stays out of `stats.js`. Naming it still works. Delete the line when it's finished |
 
 The download is cached as `tools/cache/<id>.osm.json`. After changing `bbox`, delete that one file, or the old
 area is used again.

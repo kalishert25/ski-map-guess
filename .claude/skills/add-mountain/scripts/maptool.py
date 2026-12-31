@@ -10,8 +10,8 @@
     maptool.py angle   <id>                          which bearing needs the least bending to match that layout
     maptool.py compare <id> <image> <out.png>        the resort's map above ours with its trails drawn on
     maptool.py cliffs  <id>                          how much ground is cliff-steep, and the trails beside it
-    maptool.py regress [<id to skip> ...]            rebuild the other mountains, confirm they're identical
-    maptool.py against <commit> [<id> ...]           build with that commit's builder and yours, confirm they're identical
+    maptool.py regress [<id to skip> ...]            rebuild the other mountains, confirm they're identical. Leaves out drafts
+    maptool.py against <commit> [<id> ...]           build with that commit's builder and yours, confirm they're identical. Drafts only if named
 """
 import filecmp, json, math, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_map as bm
 import numpy as np
+from mountains import FINISHED
 from PIL import Image, ImageDraw, ImageFont
 
 ORDER = ["triple", "expert", "hard", "park", "mid2", "mid", "easy", "none"]
@@ -287,7 +288,7 @@ def against(commit, *ids):
         def job(mid):
             one, two = built(old, mid), built(new, mid)
             return alike(one, two) if one and two else f"not checked: {'your' if one else 'the old'} builder failed, or a download did"
-        return compare_all(ids or list(bm.MOUNTAINS), job)
+        return compare_all(ids or FINISHED, job)
 
 
 def regress(*skip):
@@ -297,7 +298,7 @@ def regress(*skip):
         def job(mid):
             now = built(tmp, mid)
             return alike([ROOT / "maps" / f.name for f in now], now) if now else "not checked: the build failed"
-        return compare_all([m for m in bm.MOUNTAINS if m not in skip], job)
+        return compare_all([m for m in FINISHED if m not in skip], job)
 
 
 if __name__ == "__main__":

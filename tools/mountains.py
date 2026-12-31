@@ -1537,6 +1537,7 @@ MOUNTAINS = {
     # Snow Cross and Grey Line, which aren't in OSM; the camera; insets for Symphony, 7th Heaven and Blackcomb Glacier (the builder and the
     # game only take one inset so far); trees, rock, widths and village; facts, lifts, photos and acres (8,171); the test in the game.
     "whistler": {
+        "draft": True,
         "name": "Whistler Blackcomb",
         "place": "Whistler, British Columbia",
         "bbox": (50.020, -123.015, 50.140, -122.835),
@@ -1683,3 +1684,5 @@ MOUNTAINS = {
         "glades": {"Headwall Forest", "Black Forest", "Dead Tree", "Queen Bess"},
     },
 }
+
+FINISHED = [mid for mid, cfg in MOUNTAINS.items() if not cfg.get("draft")]     # a draft is only built or checked when named

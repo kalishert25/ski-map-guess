@@ -29,6 +29,5 @@ window.MOUNTAIN_STATS = {
   "stowe": {"acres": 485, "snow": 314, "top": 3648, "foot": 1267, "long": ["Toll Road", 11402]},
   "sugarloaf": {"acres": 1360, "snow": 200, "top": 4213, "foot": 1383, "long": ["Golden Road", 14867]},
   "targhee": {"acres": 2602, "snow": 500, "top": 9841, "foot": 7603, "long": ["Teton Vista Traverse", 13707]},
-  "whistler": {"top": 7473, "foot": 2173, "long": ["Glacier Road", 19057]},
   "whiteface": {"acres": 299, "snow": 190, "top": 4594, "foot": 1221, "long": ["The Wilmington Trail", 10017]}
 };
