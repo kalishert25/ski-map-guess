@@ -264,6 +264,7 @@ Mountains already in the game without buildings stay that way unless the user as
    committed builder and with yours, from the same downloads, and confirms the pictures and trails are identical, which matters
    because they're already checked. `maptool regress <id>` compares with the maps in the game instead, so it also reports a
    mountain as changed when OSM or an image library has changed since.
+   Both list each mountain's `check:` lines under its result, and `against` marks those your builder adds as new. Look into the new ones.
 5. Serve the folder (the `trail-game` entry in `.claude/launch.json`, or `python -m http.server 8137`), reload
    without cache, and run `scripts/round-test.js` in the page. It plays every trail on every mountain (or every lift, if you open `#lifts` first) by clicking
    its middle; each `missed` list should be empty, and so should `unknown`, which lists famous

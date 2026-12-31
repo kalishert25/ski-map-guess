@@ -13,7 +13,7 @@
     maptool.py regress [<id to skip> ...]            rebuild the other mountains, confirm they're identical. Leaves out drafts
     maptool.py against <commit> [<id> ...]           build with that commit's builder and yours, confirm they're identical. Drafts only if named
 """
-import filecmp, json, math, shutil, subprocess, sys, tempfile
+import filecmp, json, math, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -246,12 +246,13 @@ def cliffs(mid):
 
 
 def built(folder, mid):
-    """Builds a mountain with the builder in `folder`, using this project's downloads. Gives the two files, or None if it failed."""
+    """Builds a mountain with the builder in `folder`, using this project's downloads. Gives the two files, or None if it failed, and its warnings."""
     code = ("import sys, pathlib; sys.path.insert(0, sys.argv[1]); import sources; sources.CACHE = pathlib.Path(sys.argv[2]); "
             "import build_map; build_map.Build(sys.argv[3]).run()")
     run = subprocess.run([sys.executable, "-B", "-c", code, str(folder / "tools"), str(ROOT / "tools" / "cache"), mid],
-                         stdout=subprocess.DEVNULL)
-    return None if run.returncode else [folder / "maps" / f"{mid}.{end}" for end in ("js", "webp")]
+                         stdout=subprocess.PIPE, encoding="utf8", env={**os.environ, "PYTHONIOENCODING": "utf8"})
+    files = None if run.returncode else [folder / "maps" / f"{mid}.{end}" for end in ("js", "webp")]
+    return files, [line for line in run.stdout.splitlines() if line.startswith("check:")]
 
 
 def copy_builder(folder):
@@ -270,10 +271,13 @@ def alike(one, two):
 
 
 def compare_all(ids, job):
-    """Three mountains at a time: more would run out of memory."""
-    bad = False
+    """Three mountains at a time: more would run out of memory. The builder's warnings go under each one, and don't count as a change."""
+    bad, warned = False, 0
+    sys.stdout.reconfigure(errors="replace")     # a name the console can't show mustn't end a long run
     with ThreadPoolExecutor(3) as pool:
-        for mid, said in zip(ids, pool.map(job, ids)): print(mid, said, flush=True); bad |= "CHANGED" in said or "not checked" in said
+        for mid, (said, warnings) in zip(ids, pool.map(job, ids)):
+            print(mid, said, *(f"\n    {w}" for w in warnings), flush=True); bad |= "CHANGED" in said or "not checked" in said; warned += sum(not w.endswith("(gone)") for w in warnings)
+    print(f"warnings: {warned}")
     return bad
 
 
@@ -286,8 +290,9 @@ def against(commit, *ids):
             if f.endswith(".py"): (old / f).write_bytes(subprocess.check_output(["git", "show", f"{commit}:{f}"], cwd=ROOT))
 
         def job(mid):
-            one, two = built(old, mid), built(new, mid)
-            return alike(one, two) if one and two else f"not checked: {'your' if one else 'the old'} builder failed, or a download did"
+            (one, before), (two, now) = built(old, mid), built(new, mid)
+            said = alike(one, two) if one and two else f"not checked: {'your' if one else 'the old'} builder failed, or a download did"
+            return said, [w if w in before else f"{w} (new)" for w in now] + ([f"{w} (gone)" for w in before if w not in now] if two else [])
         return compare_all(ids or FINISHED, job)
 
 
@@ -296,8 +301,8 @@ def regress(*skip):
         tmp = Path(tmp); copy_builder(tmp)
 
         def job(mid):
-            now = built(tmp, mid)
-            return alike([ROOT / "maps" / f.name for f in now], now) if now else "not checked: the build failed"
+            now, warnings = built(tmp, mid)
+            return alike([ROOT / "maps" / f.name for f in now], now) if now else "not checked: the build failed", warnings
         return compare_all([m for m in FINISHED if m not in skip], job)
 
 
