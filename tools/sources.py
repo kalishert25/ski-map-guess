@@ -1,5 +1,5 @@
 """Downloads: trails, lifts and buildings from OpenStreetMap, and ground heights. All kept in tools/cache."""
-import io, json, math, time, urllib.error, urllib.parse, urllib.request
+import io, json, math, struct, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -124,10 +124,70 @@ class Taller:
     def at(self, lat, lon): return self.foot + (self.dem.at(lat, lon) - self.foot) * self.times
 
 
+class Mosaic:
+    """Canada's laser heights (HRDEM), 2 m a pixel, read straight from its open files: huge TIFFs of 500 km a side, cut into small
+    blocks that can be fetched one by one. Their map projection is Canada Atlas Lambert (EPSG:3979)."""
+    SIDE, PX = 512, 2.0                          # pixels a block, metres a pixel
+
+    def __init__(self): self.files, self.blocks = [], {}
+
+    @staticmethod
+    def get(url, start=None, size=None):
+        head = {**UA, **({"Range": f"bytes={start}-{start + size - 1}"} if size else {})}
+        return urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=60).read()
+
+    @staticmethod
+    def project(lat, lon):                       # Lambert conformal conic, with parallels at 49 and 77 degrees, from 49 N, 95 W
+        e = math.sqrt(.00669438002290); a = 6378137.0
+        def t(p): return np.tan(math.pi / 4 - p / 2) / ((1 - e * np.sin(p)) / (1 + e * np.sin(p))) ** (e / 2)
+        def m(p): return math.cos(p) / math.sqrt(1 - (e * math.sin(p)) ** 2)
+        p1, p2 = math.radians(49), math.radians(77); n = (math.log(m(p1)) - math.log(m(p2))) / (math.log(t(p1)) - math.log(t(p2)))
+        k = a * m(p1) / (n * t(p1) ** n); turn = n * np.radians(lon + 95); r = k * t(np.radians(lat)) ** n
+        return r * np.sin(turn), k * t(p1) ** n - r * np.cos(turn)
+
+    def open(self, lat, lon):                    # the files around there: for each, where it starts, and where in it each block is
+        box = f"{lon - .01:.4f},{lat - .01:.4f},{lon + .01:.4f},{lat + .01:.4f}"
+        for one in json.loads(self.get(f"https://datacube.services.geo.ca/stac/api/collections/hrdem-mosaic-2m/items?bbox={box}&limit=9"))["features"]:
+            url = one["assets"]["dtm"]["href"]
+            if any(url == f["url"] for f in self.files): continue
+            head = self.get(url, 0, 4096); at, = struct.unpack("<Q", head[8:16]); tags = {}
+            for k in range(struct.unpack("<Q", head[at:at+8])[0]):
+                tag, kind, count, value = struct.unpack("<HHQQ", head[at+8+20*k:at+28+20*k]); tags[tag] = count, value
+            east, north = struct.unpack("<2d", head[tags[33922][1]+24:tags[33922][1]+40])
+            (n, starts), (_, sizes) = tags[324], tags[325]; table = self.get(url, starts, 8 * n), self.get(url, sizes, 4 * n)
+            self.files.append({"url": url, "east": east, "north": north, "wide": tags[256][1], "tall": tags[257][1],
+                               "starts": np.frombuffer(table[0], "<u8"), "sizes": np.frombuffer(table[1], "<u4")})
+
+    def block(self, f, row, col):
+        key = f["url"], row, col
+        if key not in self.blocks:
+            n = self.SIDE; k = row * -(-f["wide"] // n) + col; size = int(f["sizes"][k]); a = np.full((n, n), np.nan, "f4")
+            if size:                             # wrapped up as a small TIFF of its own, which Pillow can unpack
+                tags = [(256, 4, n), (257, 4, n), (258, 3, 32), (259, 3, 5), (262, 3, 1), (273, 4, 8 + 2 + 12 * 10 + 4), (277, 3, 1), (278, 4, n), (279, 4, size), (339, 3, 3)]
+                head = b"II*\0" + struct.pack("<IH", 8, len(tags)) + b"".join(struct.pack("<HHII", t, kind, 1, v) for t, kind, v in tags) + b"\0" * 4
+                a = np.array(Image.open(io.BytesIO(head + self.get(f["url"], int(f["starts"][k]), size)))); a[~(a > -1000)] = np.nan
+            self.blocks[key] = a
+        return self.blocks[key]
+
+    def at(self, lat, lon):
+        x, y = self.project(lat, lon); out = np.full(lat.shape, np.nan); n = self.SIDE
+        self.open(float(lat.mean()), float(lon.mean()))
+        for f in self.files:
+            u, v = (x - f["east"]) / self.PX - .5, (f["north"] - y) / self.PX - .5; i, j = np.floor(v).astype(int), np.floor(u).astype(int)
+            here = np.isnan(out) & (i >= 0) & (j >= 0) & (i < f["tall"] - 1) & (j < f["wide"] - 1)
+            if not here.any(): continue
+            i0, j0, i1, j1 = i[here].min() // n, j[here].min() // n, (i[here].max() + 1) // n, (j[here].max() + 1) // n
+            with ThreadPoolExecutor(4) as pool: got = list(pool.map(lambda q: self.block(f, *q), [(a, b) for a in range(i0, i1 + 1) for b in range(j0, j1 + 1)]))
+            wide = j1 - j0 + 1; m = np.vstack([np.hstack(got[k:k+wide]) for k in range(0, len(got), wide)])
+            a, b, p, q = i[here] - i0 * n, j[here] - j0 * n, v[here] - i[here], u[here] - j[here]
+            out[here] = m[a, b]*(1-p)*(1-q) + m[a+1, b]*p*(1-q) + m[a, b+1]*(1-p)*q + m[a+1, b+1]*p*q
+        return out
+
+
 class Laser:
     """Ground heights measured by laser, about every 2 m, for how steep the trails are. The elevation tiles smooth short headwalls
     away. The USGS covers most of the United States, and north of 49 degrees Natural Resources Canada covers much of Canada
-    (HRDEM); anywhere else, the heights come from `other`."""
+    (HRDEM, see `Mosaic`); anywhere else, the heights come from `other`."""
     SIDE, PX, EDGE = .01, 512, .0001             # degrees a side, pixels a side, overlap
 
     def __init__(self, other): self.tiles, self.other, self.missing = {}, other, False
@@ -155,18 +215,11 @@ class Laser:
             self.tiles[i, j] = np.where((a > -100) & (a < 9000), a, np.nan)
         return self.tiles[i, j]
 
-    def canada(self, i, j):                      # a tile from Canada's laser heights, which come in blocks of big-endian numbers that Pillow misreads
-        side, edge = self.SIDE, self.EDGE
-        box = ",".join(f"{v:.5f}" for v in (i * side - edge, j * side - edge, (i+1) * side + edge, (j+1) * side + edge))
-        req = urllib.request.Request("https://datacube.services.geo.ca/wrapper/ogc/elevation-hrdem-mosaic?service=WCS&version=1.1.1&request=GetCoverage"
-                                     f"&identifier=dtm&format=image/geotiff&boundingbox={box},urn:ogc:def:crs:EPSG::4326", headers=UA)
-        data = urllib.request.urlopen(req, timeout=60).read(); im = Image.open(io.BytesIO(data)); t = im.tag_v2
-        kind, (w, h) = (">f4" if data[:2] == b"MM" else "<f4"), im.size; wide, tall = t.get(322, w), t.get(323, h); across = -(-w // wide)
-        a = np.full((-(-h // tall) * tall, across * wide), np.nan, "f4")
-        for k, (at, size) in enumerate(zip(t.get(324) or t[273], t.get(325) or t[279])):
-            y, x = k // across * tall, k % across * wide; block = np.frombuffer(data, kind, size // 4, at).reshape(-1, wide); a[y:y+len(block), x:x+wide] = block
-        a = a[:h, :w]; a[~(a > -1000)] = np.nan
-        return Image.fromarray(a).resize((self.PX, self.PX), Image.BILINEAR)
+    def canada(self, i, j):                      # a tile from Canada's laser heights
+        side, edge, n = self.SIDE, self.EDGE, self.PX; step = (np.arange(n) + .5) / n * (side + 2 * edge) - edge
+        lon, lat = np.meshgrid(j * side + step, (i + 1) * side - step)
+        self.mosaic = getattr(self, "mosaic", None) or Mosaic()
+        return Image.fromarray(self.mosaic.at(lat, lon).astype("f4"))
 
     def at(self, lat, lon):
         lat, lon = np.asarray(lat, float), np.asarray(lon, float)
