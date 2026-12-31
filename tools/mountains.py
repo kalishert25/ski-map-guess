@@ -316,6 +316,7 @@ MOUNTAINS = {
         "glades": set(),
         "trees": (12, 1.2), "evergreens": (.12, .85), "forest": (.86, .85), "snow": .5,
         "village": True, "widths": True, "layout": True,
+        "stops": {"Home Run", "Stowe Derby Trail"},              # a path to the Mountain Glen road; the way to the cross-country center, left out above
     },
     "killington": {
         "name": "Killington",
@@ -368,6 +369,7 @@ MOUNTAINS = {
                        "Needle's Eye Express Quad", "Superstar Express Six"},
         "trees": (11, 1.1), "evergreens": (.42, .92), "forest": (.86, .87), "snow": .5,
         "village": True, "widths": True, "layout": True,
+        "stops": {"Fall Line", "Highridge", "Edgemont/Whiffletree", "Trail Creek", 204609690},       # at the condos
     },
     "snowridge": {
         "name": "Snow Ridge",
@@ -613,6 +615,8 @@ MOUNTAINS = {
         "skip_ways": {391115645},                   # the outline of The Lake, a flat basin and not a run
         "split": {391032260: (37.8811, -107.6508, "Sugarhill"),           # where the Cabin bowl narrows to a gully
                   391032263: (37.87815, -107.64905, "Waterfall Ramp")},   # at the cliff band
+        "extend": {391032245: [(37.885842, -107.664075)]},        # Dolores, on to the way back to base
+        "stops": {"String", "Rope", "1/2 Track", "1/4 Track"},     # their tops: you come in through the trees
         "glades": {"Larry", "Moe", "Curly", "Joey", "100 Acre Woods", "Twig Snapper", "Concussion Woods", "Super Snapper", "Ultimate Snapper"},
         # the first four are OSM's own lines, which the download leaves out because of how they're tagged. The rest aren't in OSM:
         # estimates, down the fall line from where the resort's photos point
@@ -893,6 +897,7 @@ MOUNTAINS = {
                            (40.5890, -111.6451), (40.5893, -111.6417), (40.5896, -111.6404), (40.5904, -111.6360), (40.5917, -111.6319),
                            (40.5921, -111.6283), (40.5930, -111.6246)]),
         "foreground": 1900, "backdrop": 1500,
+        "stops": {"Blackjack/Snowbird Return"},                     # at the condos on Blackjack Road
     },
     "butternut": {
         "name": "Ski Butternut",
@@ -964,6 +969,7 @@ MOUNTAINS = {
         # the photo behind the tree heights lies 12.5 m too far north here: runs, lifts, roads and buildings all agree
         "tree_shift": (0, 12.5), "front": 9,
         "village": True, "widths": True, "heights": 2, "layout": True, "margin": 650, "foreground": 2100, "backdrop": 700,
+        "stops": {"Snow Track"},              # at the houses along Snow Track North
     },
     "bachelor": {
         "name": "Mt. Bachelor",
@@ -1181,6 +1187,7 @@ MOUNTAINS = {
                            "Harbor's Natural Halfpipe", "Mr. K", "White Wing", "Highway", "Country Club", "Blue Moon", "St. Alphonse Trees",
                            "Forbidden Forest", "Powder Seeker 6", "Lone Peak Tram", 1366368874, 1366368877, 1461440213, 1461440217, 1461961700,
                            1461961719, 1463031408, 1463031409, 1463031411}},
+        "stops": {1462077746},                # a footpath to the houses on White Grass
     },
     "steamboat": {
         "name": "Steamboat",
@@ -1336,6 +1343,7 @@ MOUNTAINS = {
         "levels": {"The Landing": "easy"},
         "skip_ways": {770748719, 372778061, 770748721, 137779427},         # outlines of the sidecountry, and the tubing park's carpet
         "glades": {"Kickback", "Broccoli Garden", "Blueberry's Grove", "Rookie River", "Lower Rookie River", "Boomscooter", "Skid Road"},
+        "stops": {"Snubber Egress", 263540987},                    # at Winter Brook Lane; at the condos
     },
     "snowbird": {
         "name": "Snowbird",
@@ -1429,6 +1437,7 @@ MOUNTAINS = {
                            "Fossil Chutes", "Limber Pines", "Gheen Gully", "Niagara", "Junior's Powder Paradise", "Bookends Traverse", "Bookends Bowl",
                            "Bookmark Gully", "The Endoras", "Richie's Run", "Altar Bowl", "Alimony Chutes",
                            557341970, 557341981, 557341983, 776844963, 776844958, 1317044106}},
+        "stops": {"Condo & By-Pass Rd. Parking Access"},             # at the condos on Blackjack Road
     },
     "burke": {
         "name": "Burke Mountain",

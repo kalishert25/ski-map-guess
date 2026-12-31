@@ -1384,12 +1384,13 @@ class Build:
 
     def check_ends(self, out):   # every trail should lead to the border, the skyline, a lift, open snow, a glade or another trail that does, with no woods in the way
         k, tall, width = self.detail, self.tall, self.width; close, reach = 8 * k, 150 * k
-        lines, ends = [], []
+        lines, ends, allowed, known = [], [], set(map(str, self.cfg.get("stops", ()))), set()      # known: the pieces that really end there
         for t, own in zip(out["trails"], self.trails.values()):
-            for p, (area, la, lo) in zip(t["parts"], own["parts"]):
+            for p, (area, la, lo), key in zip(t["parts"], own["parts"], own["part_keys"]):
                 q = np.array(p["pts"], float)
                 if len(q) < 2: continue
                 n = len(lines); lines.append((q, t["name"], p["area"]))
+                if t["name"] in allowed or key.split("/")[0] in allowed: known.add(n)
                 if not p["area"]: ends += [(n, q[i], (float(la[i]), float(lo[i]))) for i in (0, -1)]
         trails = len(lines)
         # only where a lift can be boarded or left: one passing overhead leads nowhere
@@ -1423,12 +1424,12 @@ class Build:
         while todo:
             for m in links[todo.pop()]:
                 if m not in good: good.add(m); todo.append(m)
-        allowed, said = self.cfg.get("stops", ()), {}
-        for n, spot in stuck: said.setdefault(lines[n][1], []).append(("stops in the woods", spot))
+        said = {}
+        for n, spot in stuck:
+            if n not in known: said.setdefault(lines[n][1], []).append(("stops in the woods", spot))
         for n, at, spot in ends:
-            if n not in good and (n, spot) not in stuck: said.setdefault(lines[n][1], []).append(("leads nowhere", spot))
+            if n not in good and n not in known and (n, spot) not in stuck: said.setdefault(lines[n][1], []).append(("leads nowhere", spot))
         for name, what in said.items():
-            if name in allowed: continue
             for why, (la, lo) in what:
                 here = np.array([la * self.ky, lo * self.kx]); shown = {t["name"] for t in self.trails.values()}
                 joins = {t["name"] for t in self.others.values() if t["name"] and t["name"] not in shown
