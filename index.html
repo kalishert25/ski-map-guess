@@ -86,6 +86,13 @@
   <h1 id="guessrTitle">Ski-o-Guessr</h1>
   <p class="lede" id="guessrAsk"></p>
   <mountain-picker id="guessrMap" class="field"></mountain-picker>
+  <fieldset>
+    <legend>Trail and lift names</legend>
+    <div class="seg" id="guessrNames">
+      <label><input type="radio" name="named" value="on" checked><span>On the map</span></label>
+      <label><input type="radio" name="named" value="off"><span>Hidden</span></label>
+    </div>
+  </fieldset>
   <p id="guessrBest"></p>
   <ol id="guessrList" hidden></ol>
   <button id="guessrGo" class="primary" type="button"></button>

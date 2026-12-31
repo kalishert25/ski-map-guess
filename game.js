@@ -200,7 +200,7 @@
       for (const edge of [' edge', ''])
         for (const [pts, end] of [[l.pts, ''], ...[l.pts[0], l.pts.at(-1)].filter((_, i) => !l.fade?.[i]).map(q => [spot(q), ' end'])])
           over.push({ el: el('path', { d: path(pts), class: `lift${end}${edge}` }, $('lifts')), pts, fade: end ? undefined : l.fade });
-      if (l.name && !daily) addName(l.name, l.pts, 'lift'); // a lift's name can give the mountain away
+      if (l.name && !daily) nameLift(l); // a lift's name can give the mountain away
     }
     const add = list => list.map(t => {
       const g = el('g', { class: `trail ${t.level}${t.glade ? ' glade' : ''}${t.spot ? ' spot' : ''}` }, $('trails'));
@@ -375,6 +375,7 @@
       }
     }
   }
+  function nameLift(l) { addName(l.name, l.pts, 'lift'); }
   function clearNames() { newest = null; names = names.filter(n => n.lift); blank(); }
   function rest() { clearTimeout(pause); cancelAnimationFrame(job); }
   function blank() { // take the names off now, and place them afresh next time
@@ -1188,20 +1189,27 @@
     const want = $('mapSelect').value, m = guessable.find(m => m.id === want) || guessable[0];
     if (map !== m) loadMap(m);
     trails.forEach(t => t.g.classList.remove('done', 'wrong', 'right', 'reveal', 'off'));
-    setPins([]); clearNames(); nameAll(trails.filter(t => t.name)); $('tag').textContent = '';
+    setPins([]); guessrNames(!saved.unnamed); $('tag').textContent = '';
     guessr = { queue: [], done: [], spot: null, held: false };
-    $('guessrMap').value = m.id;
+    $('guessrMap').value = m.id; document.querySelector(`[name=named][value=${saved.unnamed ? 'off' : 'on'}]`).checked = true;
     guessrPanel(); screen('guessr');
   }
+  function guessrNames(on) { // both the runs' and the lifts', or neither
+    names = []; clearNames();
+    if (!on) return;
+    map.lifts.filter(l => l.name).forEach(nameLift); nameAll(trails.filter(t => t.name));
+  }
+  // each version keeps its own best scores, as it's harder without names
+  const bests = () => saved[saved.unnamed ? 'guessrUnnamed' : 'guessr'] || {};
   function closeGuessr() {
-    guessr = null; $('photo').replaceChildren(); setPins([]); clearNames();
+    guessr = null; $('photo').replaceChildren(); setPins([]); guessrNames(true); clearNames(); // the lifts' stay
     if (map.id !== $('mapSelect').value) loadMap(maps.find(m => m.id === $('mapSelect').value));
   }
   function guessrPanel(record) { // before a round, or after one
-    const over = guessr.done.length > 0, best = saved.guessr?.[map.id];
+    const over = guessr.done.length > 0, best = bests()[map.id];
     $('guessrTitle').textContent = over ? `${comma(total())} points` : 'Ski-o-Guessr';
     $('guessrAsk').textContent = over ? `Out of ${comma(FULL * PHOTOS)}.${record ? ' Your best yet!' : ''}` : 'You\u2019re standing somewhere on the mountain. Look around, then find the spot on the map.';
-    $('guessrBest').textContent = best == null || record ? '' : `Your best here: ${comma(best)} points`;
+    $('guessrBest').textContent = best == null || record ? '' : `Your best here${saved.unnamed ? ' without names' : ''}: ${comma(best)} points`;
     $('guessrList').hidden = !over;
     $('guessrList').replaceChildren(...guessr.done.map(g => {
       const li = document.createElement('li');
@@ -1245,8 +1253,8 @@
     setPins([guessr.done.at(-1)]); flip('pin');
   }
   function endGuessr() {
-    const best = saved.guessr?.[map.id], record = best == null || total() > best;
-    if (record) { saved.guessr = { ...saved.guessr, [map.id]: total() }; persist(); }
+    const best = bests()[map.id], record = best == null || total() > best;
+    if (record) { saved[saved.unnamed ? 'guessrUnnamed' : 'guessr'] = { ...bests(), [map.id]: total() }; persist(); }
     guessr.held = false; $('photo').replaceChildren();
     setPins(guessr.done, true); guessrPanel(record); screen('guessr');
   }
@@ -1271,6 +1279,7 @@
       else for (const [a, v] of [['x1', X(p.from)], ['y1', Y(p.from)], ['x2', X(p.to)], ['y2', Y(p.to)]]) p.line.setAttribute(a, v);
   }
   $('guessrGo').onclick = startGuessr;
+  $('guessrNames').onchange = e => { saved.unnamed = e.target.value === 'off'; persist(); openGuessr(); };
   $('guessrMap').onchange = e => { chooseMap(e.target.value); openGuessr(); };
   $('guessReset').onclick = () => loadPhoto(guessr.queue[guessr.done.length]);
   $('guessFlip').onclick = () => flip('photo');
