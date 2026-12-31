@@ -3,6 +3,7 @@
     python tools/stats.py
 
   acres  skiable acres, from the list below. Left out of the game when it's None
+  snow   average inches of snow a year, as published, from the list below. Left out the same way
   top    the highest and lowest points of the named trails, in feet, from the laser heights in heights/<id>.js. Resorts
   foot   round theirs up, some by more than 200 feet, so measured ones are fairer to compare
   long   the longest single way down one trail: its name, and its length along the snow in feet
@@ -33,6 +34,29 @@ ACRES = {   # from each mountain's Wikipedia page, December 2026, unless a sourc
     "solitude": 1200,       # the resort's 2026-27 trail map
     "revelstoke": 3121,     # revelstokemountainresort.com
 }
+SNOW = {    # what each resort publishes, from its Wikipedia page, December 2026, unless a source is given. Snow reports on
+            # onthesnow.com add up to much less nearly everywhere (Big Sky 265, Belleayre 96), so never mix the two
+    "alta": 545, "bachelor": 462,
+    "belleayre": 141,       # nyskiblog.com, as advertised
+    "bigsky": 400,          # bigskyresort.com, visitors guide
+    "burke": 217,           # nyskiblog.com has 200 as advertised
+    "butternut": 115, "creek": 65, "gore": 150,
+    "hickory": 80,          # skicentral.com and indyskipass.com; nyskiblog.com has 75
+    "hunter": 120, "jackson": 459, "jaypeak": 359, "killington": 250, "loveland": 422, "madriver": 250,
+    "magic": 145,           # magicmtn.com
+    "okemo": 200,           # onthesnow.com, the resort's own figure
+    "plattekill": 175,
+    "silverton": 400,       # coloradoski.com; Wikipedia has 450 to 500
+    "smuggs": 314,          # onthesnow.com, the resort's own figure; Wikipedia has 312
+    "snowbird": 500,
+    "snowridge": 230,       # snowridge.com
+    "steamboat": 400,
+    "stowe": 314,           # stowe.com
+    "sugarloaf": 200, "targhee": 500, "whiteface": 190,
+    "nubsnob": 123,         # also visitcharlevoix.com
+    "solitude": 500,
+    "revelstoke": 413,      # 10.5 metres
+}
 
 
 def stats(mid):
@@ -48,7 +72,8 @@ def stats(mid):
             if snow > long[1]: long = (name, snow)
     row = {"top": round(top * FEET), "foot": round(foot * FEET), "long": [long[0], round(long[1] * FEET)]}
     if mid not in ACRES: print(f"check: {mid} has no skiable acres in tools/stats.py, so Head to head won't ask about them")
-    return {"acres": ACRES[mid], **row} if ACRES.get(mid) else row
+    if mid not in SNOW: print(f"check: {mid} has no yearly snowfall in tools/stats.py, so Head to head won't ask about it")
+    return {k: v[mid] for k, v in (("acres", ACRES), ("snow", SNOW)) if v.get(mid)} | row
 
 
 def save():

@@ -258,8 +258,8 @@ Mountains already in the game without buildings stay that way unless the user as
    Never print the key or commit it. With 5 photos the mountain joins **Ski-o-Guessr**, and with 5 whose labels can't name the place
    it joins **Mystery mountain**; both happen by themselves. With fewer it stays out of them, which is normal: most small mountains
    have none. See "Street View photos" in `references/settings.md` for how to check them.
-   For **Head to head**, add the mountain's published skiable acres, with the source, to `ACRES` in `tools/stats.py` and run it.
-   Use `None` when sources disagree by much. Its other figures come from the maps and heights.
+   For **Head to head**, add the mountain's published skiable acres and average yearly snowfall, with the sources, to `ACRES` and `SNOW` in
+   `tools/stats.py` and run it. For snowfall, use the resort's own figure, not a total of its snow reports, which is much lower. Use `None` when sources disagree by much. Its other figures come from the maps and heights.
 4. If you changed the builder itself, and not only `mountains.py`, run `maptool against HEAD`. It builds each mountain with the
    committed builder and with yours, from the same downloads, and confirms the pictures and trails are identical, which matters
    because they're already checked. `maptool regress <id>` compares with the maps in the game instead, so it also reports a

@@ -1297,9 +1297,10 @@
   const WITHIN = .15, APART = .02; // how far below the higher figure the lower one can be, and must be, so no answer rests on rounding
   const steepestOf = m => m.trails.filter(t => t.name && t.steep && (!t.glade || t.slide) && t.parts.some(p => p.pts.length > 1)).reduce((a, t) => t.steep > a.steep ? t : a, { steep: 0 });
   const countNames = list => new Set(list.map(t => t.name)).size, unit = word => n => `${comma(n)} ${word}`;
-  // of: the figure, from the map m and its row s in stats.js. more: what it belongs to, shown with the answer. within: where few mountains are close
+  // of: the figure, from the map m and its row s in stats.js. more: what it belongs to, shown with the answer. within: where few mountains are close. apart: where sources differ
   const FIGURES = [
     { ask: 'Which has more skiable acres?', of: (m, s) => s.acres, say: unit('acres'), within: .2, note: 'Skiable acres are as published. Resorts don\u2019t all count the woods between trails the same way.' },
+    { ask: 'Which gets more snow a year?', of: (m, s) => s.snow, say: unit('inches'), within: .3, apart: .1, note: 'This is the average yearly snowfall, as published. Resorts measure it in different places and over different years, so it\u2019s a rough figure.' },
     { ask: 'Which has the higher summit?', of: (m, s) => s.top, say: unit('ft'), note: 'This is the highest point of any trail on our map, measured by laser. A peak you can\u2019t ski from doesn\u2019t count.' },
     { ask: 'Which has the bigger vertical drop?', of: (m, s) => s.top - s.foot, say: unit('ft'), note: 'This is from the highest point of any trail on our map to the lowest, measured by laser, so it can differ from what the resort says.' },
     { ask: 'Which has more lifts?', of: m => new Set(m.lifts.map((l, i) => l.name?.replace(STAGE, '') ?? i)).size, say: unit('lifts'), within: .2, note: 'These are the lifts on our map. Beginner carpets aren\u2019t counted.' },
@@ -1309,7 +1310,7 @@
     { ask: 'Which one\u2019s longest trail is longer?', of: (m, s) => s.long?.[1], say: n => `${(n / 5280).toFixed(2)} mi`, more: (m, s) => s.long[0], note: 'This is one trail by itself, under one name. Resorts often add several together for their longest run.' },
   ].map(f => ({ ...f, on: new Map(maps.map(m => [m, f.of(m, window.MOUNTAIN_STATS?.[m.id] || {})]).filter(([, n]) => n)) }));
   const PAIRS = FIGURES.flatMap(f => [...f.on].flatMap(([a, x], i, all) => all.slice(i + 1).map(([b, y]) => ({ f, sides: [a, b], short: 1 - Math.min(x, y) / Math.max(x, y) }))))
-    .filter(({ f, short }) => short >= APART && short <= (f.within || WITHIN));
+    .filter(({ f, short }) => short >= (f.apart || APART) && short <= (f.within || WITHIN));
   function openVersus() { versus = { used: versus?.used || new Set(), now: versus?.now, right: 0, wrong: 0, picked: null }; askVersus(); screen('versus'); }
   function askVersus() {
     const { used, now } = versus;
@@ -1417,7 +1418,7 @@
     { id: 'lifts', name: 'Name the lifts', about: 'Match every chairlift, gondola and tram to its name, and get a fun fact about each one.',
       note: () => `${maps.reduce((n, m) => n + liftsOf(m).length, 0)} lifts`, open: menu,
       art: scene('#c9dbe6', '#2c5560', '<path d="M0 118L320 14" stroke="#14282d" stroke-width="3"/><path d="M160 66v26" stroke="#14282d" stroke-width="4"/><rect x="126" y="90" width="68" height="48" rx="11" fill="#b3261e"/><path d="M134 98h25v18h-25zM161 98h25v18h-25z" fill="#f6fafc"/>') },
-    { id: 'versus', name: 'Head to head', about: 'Two mountains, one question: which has more acres, more lifts, a steeper trail? The answers are always close. Three misses and the round is over.',
+    { id: 'versus', name: 'Head to head', about: 'Two mountains, one question: which has more snow, more lifts, a steeper trail? The answers are always close. Three misses and the round is over.',
       note: () => saved.versus ? `Your best: ${saved.versus} right` : `${maps.length} mountains`, open: openVersus,
       art: '<rect width="320" height="150" fill="#b7d2e3"/><path d="M0 150V112L74 34l86 92v24z" fill="#17343a"/><path d="M74 34l30 32-16 8-14-11-13 13-17-10z" fill="#f6fafc"/><path d="M160 150v-20l88-104 72 82v42z" fill="#3f6b57"/><path d="M248 26l29 33-15 9-14-12-15 14-15-10z" fill="#f6fafc"/>'
         + '<circle cx="160" cy="84" r="30" fill="#d6402b" stroke="#fff" stroke-width="4"/><text x="160" y="95" text-anchor="middle" font-size="31" font-weight="700" fill="#fff">vs</text>' },
